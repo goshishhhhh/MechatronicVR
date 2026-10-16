@@ -13,6 +13,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.XR;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+using ShadowCastingMode = UnityEngine.Rendering.ShadowCastingMode;
 using UnityEngine.XR.Management;
 using UnityEngine.XR.OpenXR;
 using UnityEngine.XR.OpenXR.Features.Interactions;
@@ -34,14 +35,24 @@ namespace Ferry.EditorTools
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             Directory.CreateDirectory(MaterialsDir);
-            Material water = CreateLit("Water", new Color(0.012f, 0.045f, 0.07f), 0.55f);
-            // Без отражений неба вода остаётся тёмной, блики дают только луна и фонарь.
-            water.SetFloat("_EnvironmentReflections", 0f);
-            water.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            // Море: свой шейдер с вырезом под корпус, чтобы вода не просвечивала внутри лодки.
+            Material water = LoadOrCreate("Water", "Ferry/Sea");
+            water.shader = Shader.Find("Ferry/Sea");
+            water.SetColor("_BaseColor", new Color(0.012f, 0.045f, 0.07f));
+            water.SetFloat("_Smoothness", 0.55f);
             EditorUtility.SetDirty(water);
             Material wood = CreateLit("Boat_Wood", new Color(0.50f, 0.30f, 0.16f), 0.2f);
             Material woodDark = CreateLit("Boat_WoodDark", new Color(0.30f, 0.18f, 0.10f), 0.2f);
             Material metal = CreateLit("Boat_Metal", new Color(0.18f, 0.18f, 0.20f), 0.5f);
+
+            // Доски: процедурная текстура, цвет берётся из неё.
+            Texture2D woodTex = CreateWoodTexture();
+            wood.SetTexture("_BaseMap", woodTex);
+            wood.SetColor("_BaseColor", Color.white);
+            woodDark.SetTexture("_BaseMap", woodTex);
+            woodDark.SetColor("_BaseColor", new Color(0.62f, 0.58f, 0.55f));
+            EditorUtility.SetDirty(wood);
+            EditorUtility.SetDirty(woodDark);
             Material glow = CreateLit("Lantern_Glow", new Color(1f, 0.65f, 0.25f), 0.3f);
             // Unlit: стекло светится всегда, независимо от ключей эмиссии у Lit.
             glow.shader = Shader.Find("Universal Render Pipeline/Unlit");
@@ -57,6 +68,7 @@ namespace Ferry.EditorTools
             // Лодка
             var boatRoot = new GameObject("Ferry");
             var motion = boatRoot.AddComponent<BoatMotion>();
+            boatRoot.AddComponent<HullWaterCutout>();
             var controller = boatRoot.AddComponent<BoatController>();
             SetField(controller, "boat", motion);
 
@@ -81,7 +93,7 @@ namespace Ferry.EditorTools
             lanternLight.transform.localPosition = new Vector3(0f, 1.05f, 1.4f);
             var light = lanternLight.AddComponent<Light>();
             light.type = LightType.Point;
-            light.color = new Color(1f, 0.62f, 0.28f);
+            light.color = new Color(1f, 0.72f, 0.42f);
             light.intensity = 2.2f;
             light.range = 9f;
             light.shadows = LightShadows.Soft;
@@ -124,6 +136,69 @@ namespace Ferry.EditorTools
             mat.SetFloat("_Metallic", 0f);
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        private static Material LoadOrCreate(string name, string shaderName)
+        {
+            string path = $"{MaterialsDir}/{name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find(shaderName));
+                AssetDatabase.CreateAsset(mat, path);
+            }
+
+            return mat;
+        }
+
+        /// <summary>Тайлящаяся текстура досок: 4 доски на плитку, волокна, швы между досками.</summary>
+        private static Texture2D CreateWoodTexture()
+        {
+            const int size = 256;
+            const int planks = 4;
+            var tex = new Texture2D(size, size, TextureFormat.RGB24, true);
+            var rng = new System.Random(7);
+            var plankTint = new float[planks];
+            var plankPhase = new float[planks];
+            for (int i = 0; i < planks; i++)
+            {
+                plankTint[i] = 0.86f + (float)rng.NextDouble() * 0.26f;
+                plankPhase[i] = (float)rng.NextDouble();
+            }
+
+            var baseColor = new Color(0.36f, 0.21f, 0.11f);
+            for (int y = 0; y < size; y++)
+            {
+                float v = y / (float)size;
+                int plank = Mathf.Min(planks - 1, (int)(v * planks));
+                float local = v * planks - plank;
+                for (int x = 0; x < size; x++)
+                {
+                    float u = x / (float)size;
+                    // Периодические гармоники, чтобы плитка стыковалась без швов.
+                    float g = 0.5f
+                        + 0.22f * Mathf.Sin(2f * Mathf.PI * (2f * u + 0.35f * Mathf.Sin(2f * Mathf.PI * (3f * v + plankPhase[plank]))))
+                        + 0.14f * Mathf.Sin(2f * Mathf.PI * (5f * u + plankPhase[plank] * 3f + 0.2f * Mathf.Sin(2f * Mathf.PI * 7f * v)))
+                        + 0.08f * Mathf.Sin(2f * Mathf.PI * (11f * u + 0.4f * Mathf.Sin(2f * Mathf.PI * 13f * v)));
+                    float shade = plankTint[plank] * (0.80f + 0.34f * g);
+                    float noise = 1f + ((float)rng.NextDouble() - 0.5f) * 0.06f;
+
+                    // Шов между досками
+                    float seam = Mathf.Min(local, 1f - local);
+                    float seamDark = seam < 0.045f ? Mathf.Lerp(0.38f, 1f, seam / 0.045f) : 1f;
+
+                    Color c = baseColor * (shade * noise * seamDark);
+                    c.a = 1f;
+                    tex.SetPixel(x, y, c);
+                }
+            }
+
+            tex.Apply();
+            Directory.CreateDirectory("Assets/Textures");
+            const string path = "Assets/Textures/Wood.png";
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            AssetDatabase.ImportAsset(path);
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         private static void AssignMaterials(GameObject model, params Material[] materials)

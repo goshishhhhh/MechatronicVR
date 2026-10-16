@@ -59,6 +59,38 @@ Shader "Ferry/NightSky"
                 return frac((p.x + p.y) * p.z);
             }
 
+            float Hash12(float2 p)
+            {
+                float3 p3 = frac(float3(p.xyx) * 0.1031);
+                p3 += dot(p3, p3.yzx + 33.33);
+                return frac((p3.x + p3.y) * p3.z);
+            }
+
+            float ValueNoise(float2 p)
+            {
+                float2 i = floor(p);
+                float2 f = frac(p);
+                f = f * f * (3.0 - 2.0 * f);
+                float a = Hash12(i);
+                float b = Hash12(i + float2(1, 0));
+                float c = Hash12(i + float2(0, 1));
+                float d = Hash12(i + float2(1, 1));
+                return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+            }
+
+            float Fbm(float2 p)
+            {
+                float v = 0.0;
+                float amp = 0.5;
+                for (int k = 0; k < 4; k++)
+                {
+                    v += amp * ValueNoise(p);
+                    p *= 2.03;
+                    amp *= 0.5;
+                }
+                return v;
+            }
+
             Varyings vert(Attributes v)
             {
                 Varyings o;
@@ -95,9 +127,17 @@ Shader "Ferry/NightSky"
 
                 col += _MoonColor.rgb * halo * 0.35;
 
-                float disc = smoothstep(_MoonSize, _MoonSize * 0.93, ang);
-                float limb = lerp(0.82, 1.0, saturate(1.0 - ang / _MoonSize));
-                col = lerp(col, _MoonColor.rgb * limb * 1.6, disc);
+                // Поверхность луны: тёмные «моря» и мелкие кратеры в плоскости диска.
+                float3 mRight = normalize(cross(float3(0.0, 1.0, 0.0), moonDir));
+                float3 mUp = cross(moonDir, mRight);
+                float2 ml = float2(dot(dir, mRight), dot(dir, mUp)) / _MoonSize;
+                float maria = smoothstep(0.46, 0.66, Fbm(ml * 1.7 + 3.1));
+                float craters = Fbm(ml * 7.0 + 11.0);
+                float surface = lerp(1.0, 0.62, maria * 0.85) * (1.0 - 0.14 * smoothstep(0.55, 0.85, craters));
+
+                float disc = smoothstep(_MoonSize, _MoonSize * 0.88, ang);
+                float limb = lerp(0.70, 1.0, smoothstep(1.0, 0.25, ang / _MoonSize));
+                col = lerp(col, _MoonColor.rgb * limb * surface * 1.45, disc);
 
                 return half4(col, 1.0);
             }
