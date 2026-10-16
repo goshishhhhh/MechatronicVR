@@ -1,0 +1,75 @@
+using Ferry.Water;
+using UnityEngine;
+
+namespace Ferry.Boat
+{
+    /// <summary>
+    /// Лодка на волнах: по четырём точкам корпуса берёт высоту воды,
+    /// строит плоскость и плавно наклоняет лодку. Кинематика вместо Rigidbody —
+    /// так движение предсказуемо и комфортно для VR и платформы.
+    /// </summary>
+    public class BoatMotion : MonoBehaviour
+    {
+        [Header("Геометрия опоры")]
+        [SerializeField] private float halfLength = 1.8f;
+        [SerializeField] private float halfWidth = 0.6f;
+        [SerializeField] private float draftOffset = -0.02f;
+
+        [Header("Отклик")]
+        [SerializeField, Min(0.1f)] private float tiltSmoothing = 4f;
+        [SerializeField, Min(0.1f)] private float heaveSmoothing = 6f;
+        [SerializeField, Range(0f, 1.5f)] private float tiltGain = 1f;
+
+        private float _yaw;
+        private float _heave;
+        private Quaternion _tilt = Quaternion.identity;
+
+        /// <summary>Тангаж, градусы. Положительный — нос вверх.</summary>
+        public float PitchDeg { get; private set; }
+
+        /// <summary>Крен, градусы. Положительный — правый борт вверх.</summary>
+        public float RollDeg { get; private set; }
+
+        private void Awake()
+        {
+            _yaw = transform.eulerAngles.y;
+            _heave = transform.position.y;
+        }
+
+        private void Update()
+        {
+            float dt = Time.deltaTime;
+            Quaternion heading = Quaternion.Euler(0f, _yaw, 0f);
+            Vector3 pos = transform.position;
+            float t = Time.time;
+
+            Vector3 bow = Sample(pos + heading * new Vector3(0f, 0f, halfLength), t);
+            Vector3 stern = Sample(pos + heading * new Vector3(0f, 0f, -halfLength), t);
+            Vector3 port = Sample(pos + heading * new Vector3(-halfWidth, 0f, 0f), t);
+            Vector3 starboard = Sample(pos + heading * new Vector3(halfWidth, 0f, 0f), t);
+
+            Vector3 forward = (bow - stern).normalized;
+            Vector3 right = (starboard - port).normalized;
+            Vector3 up = Vector3.Cross(forward, right).normalized;
+
+            Quaternion targetTilt = Quaternion.FromToRotation(Vector3.up, Vector3.Slerp(Vector3.up, up, tiltGain));
+            float targetHeave = (bow.y + stern.y + port.y + starboard.y) * 0.25f + draftOffset;
+
+            _tilt = Quaternion.Slerp(_tilt, targetTilt, 1f - Mathf.Exp(-tiltSmoothing * dt));
+            _heave = Mathf.Lerp(_heave, targetHeave, 1f - Mathf.Exp(-heaveSmoothing * dt));
+
+            transform.SetPositionAndRotation(new Vector3(pos.x, _heave, pos.z), _tilt * heading);
+
+            Vector3 f = transform.forward;
+            Vector3 r = transform.right;
+            PitchDeg = Mathf.Asin(Mathf.Clamp(f.y, -1f, 1f)) * Mathf.Rad2Deg;
+            RollDeg = Mathf.Asin(Mathf.Clamp(r.y, -1f, 1f)) * Mathf.Rad2Deg;
+        }
+
+        private static Vector3 Sample(Vector3 p, float t)
+        {
+            p.y = WaveField.Height(p.x, p.z, t);
+            return p;
+        }
+    }
+}
