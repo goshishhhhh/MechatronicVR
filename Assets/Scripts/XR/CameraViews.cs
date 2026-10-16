@@ -1,0 +1,210 @@
+using Ferry.Boat;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Ferry.XR
+{
+    /// <summary>
+    /// Смена ракурсов для теста без шлема: от первого лица, сзади, сбоку, сверху и свободный облёт.
+    /// Переключение: кнопка на экране, клавиша C, цифры 1–5, кнопка Y геймпада.
+    /// В шлеме компонент отключается: чужой ракурс в VR вызывает укачивание.
+    /// </summary>
+    public class CameraViews : MonoBehaviour
+    {
+        private enum View { Seat, Chase, Side, Top, Orbit }
+
+        private static readonly string[] Names =
+        {
+            "От первого лица", "Сзади", "Сбоку", "Сверху", "Свободный"
+        };
+
+        [SerializeField] private BoatMotion boat;
+        [SerializeField] private Camera seatCamera;
+        [SerializeField, Min(0.1f)] private float followSharpness = 5f;
+
+        private Camera _observer;
+        private AudioListener _seatListener;
+        private AudioListener _observerListener;
+        private View _view = View.Seat;
+        private InputAction _cycle;
+        private InputAction _orbitDelta;
+        private InputAction _orbitHold;
+        private InputAction _zoom;
+        private InputAction[] _direct;
+
+        private float _orbitYaw = 200f;
+        private float _orbitPitch = 22f;
+        private float _orbitDistance = 7f;
+        private float _heading;
+
+        private void Start()
+        {
+            if (!DesktopLook.Active || boat == null || seatCamera == null)
+            {
+                enabled = false;
+                return;
+            }
+
+            _seatListener = seatCamera.GetComponent<AudioListener>();
+
+            var go = new GameObject("ObserverCamera");
+            _observer = go.AddComponent<Camera>();
+            _observer.fieldOfView = 60f;
+            _observer.nearClipPlane = 0.1f;
+            _observer.farClipPlane = 400f;
+            _observer.clearFlags = CameraClearFlags.Skybox;
+            _observerListener = go.AddComponent<AudioListener>();
+            _observerListener.enabled = false;
+            _observer.enabled = false;
+
+            _heading = boat.Heading.eulerAngles.y;
+
+            _cycle = new InputAction("CycleView", InputActionType.Button);
+            _cycle.AddBinding("<Keyboard>/c");
+            _cycle.AddBinding("<Gamepad>/buttonNorth");
+            _cycle.Enable();
+
+            _orbitDelta = new InputAction("OrbitDelta", InputActionType.Value, "<Mouse>/delta");
+            _orbitHold = new InputAction("OrbitHold", InputActionType.Button, "<Mouse>/rightButton");
+            _zoom = new InputAction("Zoom", InputActionType.Value, "<Mouse>/scroll/y");
+            _orbitDelta.Enable();
+            _orbitHold.Enable();
+            _zoom.Enable();
+
+            var keys = new[] { "1", "2", "3", "4", "5" };
+            _direct = new InputAction[keys.Length];
+            for (int i = 0; i < keys.Length; i++)
+            {
+                _direct[i] = new InputAction("View" + keys[i], InputActionType.Button, "<Keyboard>/" + keys[i]);
+                _direct[i].Enable();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            _cycle?.Dispose();
+            _orbitDelta?.Dispose();
+            _orbitHold?.Dispose();
+            _zoom?.Dispose();
+            if (_direct != null)
+            {
+                foreach (var a in _direct)
+                {
+                    a.Dispose();
+                }
+            }
+        }
+
+        private void Update()
+        {
+            if (_cycle.WasPressedThisFrame())
+            {
+                SetView((View)(((int)_view + 1) % Names.Length));
+            }
+
+            for (int i = 0; i < _direct.Length; i++)
+            {
+                if (_direct[i].WasPressedThisFrame())
+                {
+                    SetView((View)i);
+                }
+            }
+
+            if (_view == View.Orbit)
+            {
+                if (_orbitHold.IsPressed())
+                {
+                    Vector2 d = _orbitDelta.ReadValue<Vector2>() * 0.2f;
+                    _orbitYaw += d.x;
+                    _orbitPitch = Mathf.Clamp(_orbitPitch - d.y, -5f, 85f);
+                }
+
+                float scroll = _zoom.ReadValue<float>();
+                if (Mathf.Abs(scroll) > 0.01f)
+                {
+                    _orbitDistance = Mathf.Clamp(_orbitDistance - Mathf.Sign(scroll) * 0.8f, 2.5f, 30f);
+                }
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (_view == View.Seat)
+            {
+                return;
+            }
+
+            float targetHeading = boat.Heading.eulerAngles.y;
+            _heading = Mathf.LerpAngle(_heading, targetHeading, 1f - Mathf.Exp(-followSharpness * 0.4f * Time.deltaTime));
+            Quaternion heading = Quaternion.Euler(0f, _heading, 0f);
+
+            Vector3 focus = boat.transform.position + Vector3.up * 0.6f;
+            Vector3 position;
+            switch (_view)
+            {
+                case View.Chase:
+                    position = focus + heading * new Vector3(0f, 2.2f, -6.5f);
+                    break;
+                case View.Side:
+                    position = focus + heading * new Vector3(7f, 1.6f, 0f);
+                    break;
+                case View.Top:
+                    position = focus + new Vector3(0f, 16f, 0f);
+                    break;
+                default:
+                    position = focus + Quaternion.Euler(_orbitPitch, _orbitYaw, 0f) * new Vector3(0f, 0f, -_orbitDistance);
+                    break;
+            }
+
+            position.y = Mathf.Max(position.y, 0.6f);
+            Transform t = _observer.transform;
+            t.position = Vector3.Lerp(t.position, position, 1f - Mathf.Exp(-followSharpness * Time.deltaTime));
+
+            Vector3 up = _view == View.Top ? heading * Vector3.forward : Vector3.up;
+            t.rotation = Quaternion.LookRotation(focus - t.position, up);
+        }
+
+        private void SetView(View view)
+        {
+            _view = view;
+            bool seat = view == View.Seat;
+            seatCamera.enabled = seat;
+            if (_seatListener != null)
+            {
+                _seatListener.enabled = seat;
+            }
+
+            _observer.enabled = !seat;
+            _observerListener.enabled = !seat;
+
+            if (!seat)
+            {
+                // Камера сразу встаёт на место, без пролёта через всю сцену.
+                _heading = boat.Heading.eulerAngles.y;
+                _observer.transform.position = boat.transform.position + Vector3.up * 3f;
+            }
+        }
+
+        private void OnGUI()
+        {
+            if (!enabled || _observer == null)
+            {
+                return;
+            }
+
+            const float w = 230f;
+            const float h = 34f;
+            var rect = new Rect(Screen.width - w - 12f, 12f, w, h);
+            string label = $"Вид: {Names[(int)_view]}  [C]";
+            if (GUI.Button(rect, label))
+            {
+                SetView((View)(((int)_view + 1) % Names.Length));
+            }
+
+            if (_view == View.Orbit)
+            {
+                GUI.Label(new Rect(rect.x, rect.yMax + 4f, w, 40f), "ПКМ + мышь — вращать, колесо — приблизить");
+            }
+        }
+    }
+}

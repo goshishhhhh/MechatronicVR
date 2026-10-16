@@ -87,7 +87,7 @@ namespace Ferry.EditorTools
             light.shadows = LightShadows.Soft;
 
             // XR-рига: игрок сидит на среднем сиденье
-            BuildXrRig(boatRoot.transform);
+            Camera seatCamera = BuildXrRig(boatRoot.transform);
 
             // Системы: мост к платформе и экранный индикатор
             var systems = new GameObject("Systems");
@@ -95,6 +95,9 @@ namespace Ferry.EditorTools
             SetField(bridge, "boat", motion);
             var hud = systems.AddComponent<PlatformDebugHud>();
             SetField(hud, "bridge", bridge);
+            var views = systems.AddComponent<CameraViews>();
+            SetField(views, "boat", motion);
+            SetField(views, "seatCamera", seatCamera);
 
             waterGo.GetComponent<WaterSurface>().SetTarget(boatRoot.transform);
 
@@ -175,7 +178,7 @@ namespace Ferry.EditorTools
             RenderSettings.sun = light;
         }
 
-        private static void BuildXrRig(Transform parent)
+        private static Camera BuildXrRig(Transform parent)
         {
             var originGo = new GameObject("XR Origin");
             originGo.transform.SetParent(parent, false);
@@ -211,6 +214,7 @@ namespace Ferry.EditorTools
             var calibrator = originGo.AddComponent<SeatCalibrator>();
             SetField(calibrator, "cameraOffset", offset.transform);
             SetField(calibrator, "head", camGo.transform);
+            return cam;
         }
 
         private static void ConfigureXr()
