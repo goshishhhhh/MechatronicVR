@@ -2,6 +2,7 @@ using System.IO;
 using Ferry.Boat;
 using Ferry.Platform;
 using Ferry.Water;
+using Ferry.XR;
 using Unity.XR.CoreUtils;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -38,9 +39,9 @@ namespace Ferry.EditorTools
             Material woodDark = CreateLit("Boat_WoodDark", new Color(0.30f, 0.18f, 0.10f), 0.2f);
             Material metal = CreateLit("Boat_Metal", new Color(0.18f, 0.18f, 0.20f), 0.5f);
             Material glow = CreateLit("Lantern_Glow", new Color(1f, 0.65f, 0.25f), 0.3f);
-            glow.EnableKeyword("_EMISSION");
-            glow.SetColor("_EmissionColor", new Color(1f, 0.55f, 0.15f) * 3f);
-            glow.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            // Unlit: стекло светится всегда, независимо от ключей эмиссии у Lit.
+            glow.shader = Shader.Find("Universal Render Pipeline/Unlit");
+            glow.SetColor("_BaseColor", new Color(1f, 0.62f, 0.22f));
             EditorUtility.SetDirty(glow);
 
             ConfigureEnvironment();
@@ -52,6 +53,8 @@ namespace Ferry.EditorTools
             // Лодка
             var boatRoot = new GameObject("Ferry");
             var motion = boatRoot.AddComponent<BoatMotion>();
+            var controller = boatRoot.AddComponent<BoatController>();
+            SetField(controller, "boat", motion);
 
             var modelAsset = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
             if (modelAsset == null)
@@ -63,6 +66,8 @@ namespace Ferry.EditorTools
                 var model = (GameObject)PrefabUtility.InstantiatePrefab(modelAsset);
                 model.name = "Model";
                 model.transform.SetParent(boatRoot.transform, false);
+                // Импортёр кладёт на корень FBX поворот на 180°, а внутри модель уже смотрит носом в +Z.
+                model.transform.localRotation = Quaternion.identity;
                 AssignMaterials(model, wood, woodDark, metal, glow);
             }
 
@@ -174,6 +179,7 @@ namespace Ferry.EditorTools
 
             var offset = new GameObject("Camera Offset");
             offset.transform.SetParent(originGo.transform, false);
+            offset.transform.localPosition = new Vector3(0f, 0.95f, 0f);
 
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
             camGo.transform.SetParent(offset.transform, false);
@@ -194,6 +200,10 @@ namespace Ferry.EditorTools
             origin.Camera = cam;
             origin.RequestedTrackingOriginMode = XROrigin.TrackingOriginMode.Device;
             origin.CameraYOffset = 0.95f;
+
+            var calibrator = originGo.AddComponent<SeatCalibrator>();
+            SetField(calibrator, "cameraOffset", offset.transform);
+            SetField(calibrator, "head", camGo.transform);
         }
 
         private static void ConfigureXr()

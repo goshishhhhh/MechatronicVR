@@ -30,6 +30,12 @@ namespace Ferry.Boat
         /// <summary>Крен, градусы. Положительный — правый борт вверх.</summary>
         public float RollDeg { get; private set; }
 
+        /// <summary>Курс лодки без учёта наклона на волнах.</summary>
+        public Quaternion Heading => Quaternion.Euler(0f, _yaw, 0f);
+
+        /// <summary>Повернуть лодку по курсу на указанное число градусов.</summary>
+        public void AddYaw(float degrees) => _yaw = Mathf.Repeat(_yaw + degrees, 360f);
+
         private void Awake()
         {
             _yaw = transform.eulerAngles.y;

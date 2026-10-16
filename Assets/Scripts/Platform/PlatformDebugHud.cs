@@ -33,8 +33,8 @@ namespace Ferry.Platform
                 return;
             }
 
-            const float w = 260f;
-            const float h = 118f;
+            const float w = 300f;
+            const float h = 176f;
             GUI.color = new Color(0f, 0f, 0f, 0.55f);
             GUI.DrawTexture(new Rect(12, 12, w, h), _pixel);
             GUI.color = Color.white;
@@ -42,10 +42,13 @@ namespace Ferry.Platform
             string mode = bridge.SendToHardware
                 ? (bridge.HardwareConnected ? "платформа: связь есть" : "платформа: нет связи")
                 : "симуляция (без железа)";
-            GUI.Label(new Rect(22, 18, w - 20, 20), mode);
+            GUI.Label(new Rect(22, 16, w - 20, 20), mode);
 
-            Bar(new Rect(22, 46, w - 20, 14), "Pitch", bridge.Pitch, bridge.PitchLimits.x, bridge.PitchLimits.y);
-            Bar(new Rect(22, 84, w - 20, 14), "Roll", bridge.Roll, -bridge.RollLimit, bridge.RollLimit);
+            Bar(new Rect(22, 62, w - 20, 14), "Pitch", bridge.Pitch, bridge.PitchLimits.x, bridge.PitchLimits.y);
+            Bar(new Rect(22, 102, w - 20, 14), "Roll", bridge.Roll, -bridge.RollLimit, bridge.RollLimit);
+
+            GUI.Label(new Rect(22, 126, w - 20, 54),
+                "Ход: W/S/A/D, стрелки, стик\nКалибровка позы: R или кнопка B\nF1 — скрыть панель");
         }
 
         private void Bar(Rect r, string label, float value, float min, float max)
