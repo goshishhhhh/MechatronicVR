@@ -40,7 +40,9 @@ namespace Ferry.EditorTools
             Material water = LoadOrCreate("Water", "Ferry/Sea");
             water.shader = Shader.Find("Ferry/Sea");
             water.SetColor("_BaseColor", new Color(0.012f, 0.045f, 0.07f));
-            water.SetFloat("_Smoothness", 0.8f);
+            water.SetFloat("_Smoothness", 0.62f);
+            water.SetFloat("_DetailStrength", 0.55f);
+            water.SetFloat("_ReflectionStrength", 1.0f);
             EditorUtility.SetDirty(water);
             Material wood = CreateLit("Boat_Wood", new Color(0.50f, 0.30f, 0.16f), 0.2f);
             Material woodDark = CreateLit("Boat_WoodDark", new Color(0.30f, 0.18f, 0.10f), 0.2f);
@@ -51,7 +53,7 @@ namespace Ferry.EditorTools
             wood.SetTexture("_BaseMap", woodTex);
             wood.SetColor("_BaseColor", Color.white);
             woodDark.SetTexture("_BaseMap", woodTex);
-            woodDark.SetColor("_BaseColor", new Color(0.62f, 0.58f, 0.55f));
+            woodDark.SetColor("_BaseColor", new Color(0.78f, 0.74f, 0.70f));
             EditorUtility.SetDirty(wood);
             EditorUtility.SetDirty(woodDark);
             Material glow = CreateLit("Lantern_Glow", new Color(1f, 0.65f, 0.25f), 0.3f);
@@ -73,6 +75,7 @@ namespace Ferry.EditorTools
             var controller = boatRoot.AddComponent<BoatController>();
             SetField(controller, "boat", motion);
 
+            Transform oarPivotL = null, oarPivotR = null;
             var modelAsset = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
             if (modelAsset == null)
             {
@@ -86,7 +89,14 @@ namespace Ferry.EditorTools
                 // Импортёр кладёт на корень FBX поворот на 180°, а внутри модель уже смотрит носом в +Z.
                 model.transform.localRotation = Quaternion.identity;
                 AssignMaterials(model, wood, woodDark, metal, glow);
+                oarPivotL = CreateOarPivot(model.transform, "OarPivot_L", "Oarlock_L", "Oar_L");
+                oarPivotR = CreateOarPivot(model.transform, "OarPivot_R", "Oarlock_R", "Oar_R");
             }
+
+            var rowing = boatRoot.AddComponent<OarRowing>();
+            SetField(rowing, "boat", controller);
+            SetField(rowing, "leftPivot", oarPivotL);
+            SetField(rowing, "rightPivot", oarPivotR);
 
             // Свет фонаря
             var lanternLight = new GameObject("LanternLight");
@@ -208,14 +218,14 @@ namespace Ferry.EditorTools
             PlaceRock("Rock_C", new Vector3(9.5f, 0f, 52f), 40f, 0.9f, world.transform, all);
             PlaceRock("Rock_C", new Vector3(6f, 0f, 132f), 110f, 0.9f, world.transform, all);
             PlaceRock("Rock_C", new Vector3(-2f, 0f, 172f), 200f, 0.9f, world.transform, all);
-            PlaceRock("Rock_A", new Vector3(16f, 0f, 38f), 15f, 1.7f, world.transform, all);
-            PlaceRock("Rock_B", new Vector3(-9f, 0f, 58f), 70f, 1.2f, world.transform, all);
-            PlaceRock("Rock_A", new Vector3(-6f, 0f, 90f), 140f, 1.7f, world.transform, all);
-            PlaceRock("Rock_B", new Vector3(20f, 0f, 78f), 5f, 1.2f, world.transform, all);
-            PlaceRock("Rock_A", new Vector3(24f, 0f, 150f), 60f, 1.7f, world.transform, all);
-            PlaceRock("Rock_B", new Vector3(-14f, 0f, 160f), 95f, 1.2f, world.transform, all);
-            PlaceRock("Rock_A", new Vector3(-26f, 0f, 190f), 250f, 1.7f, world.transform, all);
-            PlaceRock("Rock_B", new Vector3(-9f, 0f, 204f), 33f, 1.2f, world.transform, all);
+            PlaceRock("Rock_A", new Vector3(16f, 0f, 38f), 15f, 1.9f, world.transform, all);
+            PlaceRock("Rock_B", new Vector3(-9f, 0f, 58f), 70f, 1.4f, world.transform, all);
+            PlaceRock("Rock_A", new Vector3(-6f, 0f, 90f), 140f, 1.9f, world.transform, all);
+            PlaceRock("Rock_B", new Vector3(20f, 0f, 78f), 5f, 1.4f, world.transform, all);
+            PlaceRock("Rock_A", new Vector3(24f, 0f, 150f), 60f, 1.9f, world.transform, all);
+            PlaceRock("Rock_B", new Vector3(-14f, 0f, 160f), 95f, 1.4f, world.transform, all);
+            PlaceRock("Rock_A", new Vector3(-26f, 0f, 190f), 250f, 1.9f, world.transform, all);
+            PlaceRock("Rock_B", new Vector3(-9f, 0f, 204f), 33f, 1.4f, world.transform, all);
 
             // Далёкие острова для глубины горизонта
             PlaceIsland("Island_B", new Vector3(70f, 0f, 40f), 20f, world.transform, all);
@@ -244,7 +254,7 @@ namespace Ferry.EditorTools
             root.transform.SetPositionAndRotation(tip, Quaternion.Euler(0f, yaw, 0f));
 
             GameObject pier = PlaceModel("Pier", root.transform, Vector3.zero, 0f, mats, local: true);
-            GameObject land = PlaceModel(island, root.transform, new Vector3(0f, 0f, -10.5f), 0f, mats, local: true);
+            GameObject land = PlaceModel(island, root.transform, new Vector3(0f, 0f, -12.5f), 0f, mats, local: true);
             land.transform.localRotation = Quaternion.Euler(0f, yaw * 3f, 0f);
 
             var lampGo = new GameObject("DockLight");
@@ -268,7 +278,17 @@ namespace Ferry.EditorTools
             SetField(dock, "ring", ring);
 
             var obstacle = land.AddComponent<Obstacle2D>();
-            SetFloat(obstacle, "radius", island == "Island_A" ? 6.3f : 4.6f);
+            SetFloat(obstacle, "radius", island == "Island_A" ? 7.6f : 5.6f);
+
+            // Сам причал: цепочка кругов вдоль настила, чтобы нельзя было проплыть сквозь него
+            for (int i = 0; i < 5; i++)
+            {
+                var part = new GameObject("PierCollider" + i);
+                part.transform.SetParent(root.transform, false);
+                part.transform.localPosition = new Vector3(0f, 0f, -0.8f - i * 1.6f);
+                SetFloat(part.AddComponent<Obstacle2D>(), "radius", 1.15f);
+            }
+
             return dock;
         }
 
@@ -338,7 +358,7 @@ namespace Ferry.EditorTools
         {
             GameObject island = PlaceModel(model, parent, position, yaw, mats);
             var obstacle = island.AddComponent<Obstacle2D>();
-            SetFloat(obstacle, "radius", model == "Island_A" ? 6.3f : 4.6f);
+            SetFloat(obstacle, "radius", model == "Island_A" ? 7.8f : 5.8f);
         }
 
         private static void PlaceBuoys(Vector3[] route, Vector3[] avoid, Transform parent, Material[] mats)
@@ -425,6 +445,24 @@ namespace Ferry.EditorTools
             }
 
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Шарнир весла в точке уключины: вёсла вращаются вокруг него.</summary>
+        private static Transform CreateOarPivot(Transform model, string pivotName, string lockName, string oarName)
+        {
+            Transform lockT = model.Find(lockName);
+            Transform oar = model.Find(oarName);
+            if (lockT == null || oar == null)
+            {
+                Debug.LogError($"Не найдены {lockName} или {oarName} в модели лодки");
+                return null;
+            }
+
+            var pivot = new GameObject(pivotName).transform;
+            pivot.SetParent(model, false);
+            pivot.position = lockT.position;
+            oar.SetParent(pivot, true);
+            return pivot;
         }
 
         private static Material LoadOrCreate(string name, string shaderName)
@@ -522,7 +560,7 @@ namespace Ferry.EditorTools
 
             RenderSettings.skybox = sky;
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.12f, 0.15f, 0.24f);
+            RenderSettings.ambientLight = new Color(0.20f, 0.24f, 0.35f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = new Color(0.05f, 0.08f, 0.12f);

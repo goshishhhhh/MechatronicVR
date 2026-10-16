@@ -4,7 +4,7 @@ Shader "Ferry/Sea"
     {
         _BaseColor ("Color", Color) = (0.012, 0.045, 0.07, 1)
         _Smoothness ("Smoothness", Range(0, 1)) = 0.8
-        _DetailStrength ("Ripple strength", Range(0, 2)) = 1.0
+        _DetailStrength ("Ripple strength", Range(0, 2)) = 0.55
         _FoamColor ("Foam", Color) = (0.55, 0.62, 0.70, 1)
 
         [Header(Sky reflected in water)]
@@ -14,7 +14,7 @@ Shader "Ferry/Sea"
         _MoonSize ("Moon angular radius (rad)", Range(0.005, 0.2)) = 0.045
         _HaloSize ("Halo angular radius (rad)", Range(0.02, 1.0)) = 0.30
         _HaloStrength ("Halo strength", Range(0, 2)) = 0.55
-        _ReflectionStrength ("Reflection strength", Range(0, 3)) = 1.4
+        _ReflectionStrength ("Reflection strength", Range(0, 3)) = 1.0
     }
 
     SubShader
@@ -118,7 +118,7 @@ Shader "Ferry/Sea"
                 float rnd = Hash13(cell);
                 float star = step(0.955, rnd) * lerp(0.35, 1.0, Hash13(cell + 17.0)) * smoothstep(0.28, 0.0, length(local));
                 star *= smoothstep(0.02, 0.25, h) * saturate(1.0 - halo * 1.5);
-                col += star * 2.2;
+                col += star * 0.6;
 
                 float disc = smoothstep(_MoonSize, _MoonSize * 0.88, ang);
                 col = lerp(col, _MoonColor.rgb * 1.45, disc);
