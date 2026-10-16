@@ -89,6 +89,11 @@ namespace Ferry.EditorTools
                 // Импортёр кладёт на корень FBX поворот на 180°, а внутри модель уже смотрит носом в +Z.
                 model.transform.localRotation = Quaternion.identity;
                 AssignMaterials(model, wood, woodDark, metal, glow);
+
+                // Части экземпляра префаба нельзя перепривязывать к другим объектам (Unity молча отказывает),
+                // а вёслам нужны шарниры. Поэтому распаковываем модель лодки в обычную иерархию.
+                PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+
                 oarPivotL = CreateOarPivot(model.transform, "OarPivot_L", "Oarlock_L", "Oar_L");
                 oarPivotR = CreateOarPivot(model.transform, "OarPivot_R", "Oarlock_R", "Oar_R");
             }
@@ -537,6 +542,11 @@ namespace Ferry.EditorTools
             pivot.SetParent(model, false);
             pivot.position = lockT.position;
             oar.SetParent(pivot, true);
+            if (oar.parent != pivot)
+            {
+                Debug.LogError($"Весло {oarName} не удалось вложить в шарнир {pivotName}");
+            }
+
             return pivot;
         }
 
