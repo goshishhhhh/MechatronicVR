@@ -65,8 +65,10 @@ namespace Ferry.XR
             }
 
             // Поза головы относительно Camera Offset (так её отдаёт шлем).
-            Vector3 headLocal = head.localPosition;
-            float yaw = head.localEulerAngles.y;
+            // Без шлема голова неподвижна, поза от мыши в калибровку не входит.
+            bool headset = !DesktopLook.Active;
+            Vector3 headLocal = headset ? head.localPosition : Vector3.zero;
+            float yaw = headset ? head.localEulerAngles.y : 0f;
 
             Quaternion rotation = Quaternion.Euler(0f, -yaw, 0f);
             Vector3 target = new Vector3(0f, eyeHeight, 0f);

@@ -34,7 +34,7 @@ namespace Ferry.Platform
             }
 
             const float w = 300f;
-            const float h = 176f;
+            const float h = 192f;
             GUI.color = new Color(0f, 0f, 0f, 0.55f);
             GUI.DrawTexture(new Rect(12, 12, w, h), _pixel);
             GUI.color = Color.white;
@@ -47,8 +47,8 @@ namespace Ferry.Platform
             Bar(new Rect(22, 62, w - 20, 14), "Pitch", bridge.Pitch, bridge.PitchLimits.x, bridge.PitchLimits.y);
             Bar(new Rect(22, 102, w - 20, 14), "Roll", bridge.Roll, -bridge.RollLimit, bridge.RollLimit);
 
-            GUI.Label(new Rect(22, 126, w - 20, 54),
-                "Ход: W/S/A/D, стрелки, стик\nКалибровка позы: R или кнопка B\nF1 — скрыть панель");
+            GUI.Label(new Rect(22, 126, w - 20, 70),
+                "Ход: W/S/A/D, стрелки, стик\nОбзор без шлема: ПКМ + мышь\nКалибровка позы: R или кнопка B\nF1 — скрыть панель");
         }
 
         private void Bar(Rect r, string label, float value, float min, float max)

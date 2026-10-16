@@ -34,7 +34,11 @@ namespace Ferry.EditorTools
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             Directory.CreateDirectory(MaterialsDir);
-            Material water = CreateLit("Water", new Color(0.03f, 0.10f, 0.14f), 0.9f);
+            Material water = CreateLit("Water", new Color(0.012f, 0.045f, 0.07f), 0.55f);
+            // Без отражений неба вода остаётся тёмной, блики дают только луна и фонарь.
+            water.SetFloat("_EnvironmentReflections", 0f);
+            water.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            EditorUtility.SetDirty(water);
             Material wood = CreateLit("Boat_Wood", new Color(0.50f, 0.30f, 0.16f), 0.2f);
             Material woodDark = CreateLit("Boat_WoodDark", new Color(0.30f, 0.18f, 0.10f), 0.2f);
             Material metal = CreateLit("Boat_Metal", new Color(0.18f, 0.18f, 0.20f), 0.5f);
@@ -78,8 +82,8 @@ namespace Ferry.EditorTools
             var light = lanternLight.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = new Color(1f, 0.62f, 0.28f);
-            light.intensity = 6f;
-            light.range = 12f;
+            light.intensity = 2.2f;
+            light.range = 9f;
             light.shadows = LightShadows.Soft;
 
             // XR-рига: игрок сидит на среднем сиденье
@@ -166,7 +170,7 @@ namespace Ferry.EditorTools
             var light = moon.AddComponent<Light>();
             light.type = LightType.Directional;
             light.color = new Color(0.50f, 0.60f, 0.90f);
-            light.intensity = 1.4f;
+            light.intensity = 1.8f;
             light.shadows = LightShadows.Soft;
             RenderSettings.sun = light;
         }
@@ -193,6 +197,9 @@ namespace Ferry.EditorTools
             driver.positionInput = new InputActionProperty(new InputAction("Position", binding: "<XRHMD>/centerEyePosition"));
             driver.rotationInput = new InputActionProperty(new InputAction("Rotation", binding: "<XRHMD>/centerEyeRotation"));
             driver.trackingStateInput = new InputActionProperty(new InputAction("Tracking State", binding: "<XRHMD>/trackingState"));
+
+            var desktopLook = camGo.AddComponent<DesktopLook>();
+            SetField(desktopLook, "poseDriver", driver);
 
             var origin = originGo.AddComponent<XROrigin>();
             origin.Origin = originGo;
