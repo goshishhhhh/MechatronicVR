@@ -110,6 +110,10 @@ namespace Ferry.EditorTools
             SetField(rowing, "ferryman", ferrymanModel.GetComponent<Animator>());
             SetField(rowing, "leftPivot", oarPivotL);
             SetField(rowing, "rightPivot", oarPivotR);
+            Material splashMat = LoadOrCreate("Splash", "Ferry/Foam");
+            splashMat.SetColor("_Color", new Color(0.62f, 0.70f, 0.82f));
+            EditorUtility.SetDirty(splashMat);
+            SetField(rowing, "splashMaterial", splashMat);
 
             var view = boatRoot.AddComponent<FerrymanView>();
             Transform headT = ferrymanModel.transform.Find("Ferryman_Head");

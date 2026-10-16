@@ -15,6 +15,10 @@ namespace Ferry.XR
         [SerializeField, Min(0.01f)] private float sensitivity = 0.12f;
         [SerializeField] private float maxYaw = 110f;
         [SerializeField] private float maxPitch = 60f;
+        [Tooltip("Начальный наклон взгляда вниз без шлема, чтобы в кадре были руки и вёсла.")]
+        [SerializeField] private float startPitch = 16f;
+        [Tooltip("Вертикальный угол обзора без шлема: шире, чтобы видеть вёсла по бокам.")]
+        [SerializeField] private float desktopFov = 82f;
 
         private InputAction _delta;
         private InputAction _hold;
@@ -30,6 +34,16 @@ namespace Ferry.XR
             if (Active && poseDriver != null)
             {
                 poseDriver.enabled = false;
+            }
+
+            if (Active)
+            {
+                _pitch = startPitch;
+                var cam = GetComponent<Camera>();
+                if (cam != null)
+                {
+                    cam.fieldOfView = desktopFov;
+                }
             }
 
             _delta = new InputAction("LookDelta", InputActionType.Value, "<Mouse>/delta");

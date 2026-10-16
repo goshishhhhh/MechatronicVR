@@ -23,11 +23,24 @@ namespace Ferry.Boat
         private static readonly int RowingId = Animator.StringToHash("Rowing");
         private static readonly int RowSpeedId = Animator.StringToHash("RowSpeed");
 
+        [Header("Брызги у лопасти")]
+        [SerializeField] private Material splashMaterial;
+        [SerializeField, Min(0.5f)] private float bladeDistance = 1.55f;
+        [SerializeField] private float splashRate = 40f;
+
         private Transform _handLeft;
         private Transform _handRight;
+        private ParticleSystem _splashLeft;
+        private ParticleSystem _splashRight;
 
         private void Start()
         {
+            if (splashMaterial != null)
+            {
+                _splashLeft = CreateSplash("SplashLeft");
+                _splashRight = CreateSplash("SplashRight");
+            }
+
             if (ferryman == null)
             {
                 return;
@@ -60,6 +73,74 @@ namespace Ferry.Boat
         {
             Follow(rightPivot, _handRight, +1f);
             Follow(leftPivot, _handLeft, -1f);
+            Splash(rightPivot, _splashRight, +1f);
+            Splash(leftPivot, _splashLeft, -1f);
+        }
+
+        private ParticleSystem CreateSplash(string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            var ps = go.AddComponent<ParticleSystem>();
+
+            var main = ps.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = 1.3f;
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.18f, 0.4f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startColor = new Color(1f, 1f, 1f, 0.55f);
+            main.maxParticles = 120;
+            main.playOnAwake = false;
+
+            var emission = ps.emission;
+            emission.enabled = false;
+            var shape = ps.shape;
+            shape.enabled = false;
+
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.5f), new Keyframe(1f, 3f)));
+
+            var color = ps.colorOverLifetime;
+            color.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.08f), new GradientAlphaKey(0f, 1f) });
+            color.color = gradient;
+
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+            renderer.sharedMaterial = splashMaterial;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return ps;
+        }
+
+        /// <summary>Пока лопасть в воде — рождаем расходящиеся круги пены у её центра.</summary>
+        private void Splash(Transform pivot, ParticleSystem ps, float side)
+        {
+            if (pivot == null || ps == null)
+            {
+                return;
+            }
+
+            Vector3 outboard = pivot.TransformDirection(new Vector3(side, 0f, 0f));
+            Vector3 blade = pivot.position + outboard * bladeDistance;
+            float water = Ferry.Water.WaveField.Height(blade.x, blade.z, Time.time);
+            if (blade.y > water + 0.12f)
+            {
+                return;
+            }
+
+            var emitParams = new ParticleSystem.EmitParams
+            {
+                position = new Vector3(blade.x, water + 0.05f, blade.z),
+                applyShapeToPosition = false,
+            };
+            int count = Mathf.RoundToInt(splashRate * Time.deltaTime + Random.value);
+            ps.Emit(emitParams, count);
         }
 
         /// <summary>side = +1 для правого борта, −1 для левого: наружу от уключины по оси X лодки.</summary>
