@@ -1,5 +1,6 @@
 using System.IO;
 using Ferry.Boat;
+using Ferry.Game;
 using Ferry.Platform;
 using Ferry.Water;
 using Ferry.XR;
@@ -114,6 +115,9 @@ namespace Ferry.EditorTools
 
             waterGo.GetComponent<WaterSurface>().SetTarget(boatRoot.transform);
 
+            boatRoot.AddComponent<BoatCollision>();
+            BuildLevel(boatRoot, systems, new[] { wood, woodDark, metal, glow });
+
             Directory.CreateDirectory("Assets/Scenes");
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -136,6 +140,289 @@ namespace Ferry.EditorTools
             mat.SetFloat("_Metallic", 0f);
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        // ------------------------------------------------------------------ уровень
+
+        private const string WorldDir = "Assets/Models/World/";
+
+        private static void BuildLevel(GameObject boatRoot, GameObject systems, Material[] baseMaterials)
+        {
+            var mats = new System.Collections.Generic.List<Material>(baseMaterials)
+            {
+                CreateLit("Cloak_A", new Color(0.10f, 0.11f, 0.16f), 0.15f),
+                CreateLit("Cloak_B", new Color(0.24f, 0.11f, 0.10f), 0.15f),
+                CreateLit("Rock_Stone", new Color(0.20f, 0.22f, 0.27f), 0.2f),
+                CreateLit("Buoy_Red", new Color(0.72f, 0.10f, 0.08f), 0.4f),
+                CreateLit("Buoy_White", new Color(0.84f, 0.84f, 0.82f), 0.4f),
+                CreateLit("Island_Grass", new Color(0.05f, 0.10f, 0.06f), 0.1f),
+                CreateLit("Tree_Pine", new Color(0.03f, 0.08f, 0.055f), 0.1f),
+            };
+            Material cloakB = mats.Find(m => m.name == "Cloak_B");
+            Material[] all = mats.ToArray();
+
+            Material beamMat = CreateGlowMaterial("Glow_Beam", new Color(1f, 0.70f, 0.30f) * 1.1f, 1.6f, 0.7f);
+            Material ringMat = CreateGlowMaterial("Glow_Ring", new Color(1f, 0.68f, 0.28f) * 1.8f, 1.0f, 0.9f);
+
+            var world = new GameObject("World");
+
+            // Причалы: кончик, поворот, сторона швартовки, имя, остров
+            DockStop dockA = BuildDock("Старт", new Vector3(-8f, 0f, 2f), 90f, +1f, "Island_A", world.transform, all, beamMat, ringMat);
+            DockStop dockB = BuildDock("Мельница", new Vector3(22f, 0f, 110f), -90f, -1f, "Island_B", world.transform, all, beamMat, ringMat);
+            DockStop dockC = BuildDock("Старая пристань", new Vector3(-20f, 0f, 230f), 90f, +1f, "Island_A", world.transform, all, beamMat, ringMat);
+
+            // Пассажиры: двое стоят на причале «Мельница», двое сидячих — на кормовом сиденье лодки
+            var standing = new Transform[2];
+            var seated = new Transform[2];
+            string[] models = { "Passenger_A", "Passenger_B" };
+            for (int i = 0; i < 2; i++)
+            {
+                GameObject p = PlaceModel(models[i], world.transform, dockB.PierSpot(i), dockB.transform.eulerAngles.y, all);
+                p.transform.SetParent(dockB.transform, true);
+                standing[i] = p.transform;
+
+                GameObject sp = PlaceModel("Passenger_Seated", boatRoot.transform, Vector3.zero, 0f, all, local: true);
+                sp.transform.localPosition = new Vector3(i == 0 ? -0.26f : 0.26f, 0.165f, -1.35f);
+                if (i == 1)
+                {
+                    foreach (var r in sp.GetComponentsInChildren<Renderer>())
+                    {
+                        if (r.name.EndsWith("_Cloak") || r.name.EndsWith("_Hood")) r.sharedMaterial = cloakB;
+                    }
+                }
+
+                sp.SetActive(false);
+                seated[i] = sp.transform;
+            }
+
+            // Фарватер: буи вдоль ломаной, пары через ~28 м, не ближе 15 м от мест швартовки
+            Vector3[] route =
+            {
+                new Vector3(-2f, 0f, 0f), new Vector3(4f, 0f, 35f), new Vector3(10f, 0f, 70f), new Vector3(16f, 0f, 100f),
+                new Vector3(14f, 0f, 125f), new Vector3(4f, 0f, 150f), new Vector3(-6f, 0f, 180f),
+                new Vector3(-14f, 0f, 208f), new Vector3(-20f, 0f, 224f),
+            };
+            PlaceBuoys(route, new[] { dockB.BerthPosition, dockC.BerthPosition, dockA.BerthPosition }, world.transform, all);
+
+            // Скалы: три «ворот» на пути и несколько для обстановки
+            PlaceRock("Rock_C", new Vector3(9.5f, 0f, 52f), 40f, 0.9f, world.transform, all);
+            PlaceRock("Rock_C", new Vector3(6f, 0f, 132f), 110f, 0.9f, world.transform, all);
+            PlaceRock("Rock_C", new Vector3(-2f, 0f, 172f), 200f, 0.9f, world.transform, all);
+            PlaceRock("Rock_A", new Vector3(16f, 0f, 38f), 15f, 1.7f, world.transform, all);
+            PlaceRock("Rock_B", new Vector3(-9f, 0f, 58f), 70f, 1.2f, world.transform, all);
+            PlaceRock("Rock_A", new Vector3(-6f, 0f, 90f), 140f, 1.7f, world.transform, all);
+            PlaceRock("Rock_B", new Vector3(20f, 0f, 78f), 5f, 1.2f, world.transform, all);
+            PlaceRock("Rock_A", new Vector3(24f, 0f, 150f), 60f, 1.7f, world.transform, all);
+            PlaceRock("Rock_B", new Vector3(-14f, 0f, 160f), 95f, 1.2f, world.transform, all);
+            PlaceRock("Rock_A", new Vector3(-26f, 0f, 190f), 250f, 1.7f, world.transform, all);
+            PlaceRock("Rock_B", new Vector3(-9f, 0f, 204f), 33f, 1.2f, world.transform, all);
+
+            // Далёкие острова для глубины горизонта
+            PlaceIsland("Island_B", new Vector3(70f, 0f, 40f), 20f, world.transform, all);
+            PlaceIsland("Island_A", new Vector3(-62f, 0f, 96f), 70f, world.transform, all);
+            PlaceIsland("Island_B", new Vector3(68f, 0f, 175f), 150f, world.transform, all);
+            PlaceIsland("Island_A", new Vector3(-52f, 0f, 270f), 210f, world.transform, all);
+            PlaceIsland("Island_B", new Vector3(30f, 0f, 300f), 90f, world.transform, all);
+            PlaceIsland("Island_A", new Vector3(80f, 0f, -45f), 300f, world.transform, all);
+            PlaceIsland("Island_B", new Vector3(-70f, 0f, -20f), 40f, world.transform, all);
+
+            // Директор уровня
+            var director = systems.AddComponent<LevelDirector>();
+            SetField(director, "boat", boatRoot.GetComponent<BoatController>());
+            SetField(director, "collision", boatRoot.GetComponent<BoatCollision>());
+            SetField(director, "pickupDock", dockB);
+            SetField(director, "dropoffDock", dockC);
+            SetObjectArray(director, "standing", standing);
+            SetObjectArray(director, "seated", seated);
+        }
+
+        private static DockStop BuildDock(string name, Vector3 tip, float yaw, float side, string island,
+            Transform parent, Material[] mats, Material beamMat, Material ringMat)
+        {
+            var root = new GameObject("Dock_" + name);
+            root.transform.SetParent(parent, false);
+            root.transform.SetPositionAndRotation(tip, Quaternion.Euler(0f, yaw, 0f));
+
+            GameObject pier = PlaceModel("Pier", root.transform, Vector3.zero, 0f, mats, local: true);
+            GameObject land = PlaceModel(island, root.transform, new Vector3(0f, 0f, -10.5f), 0f, mats, local: true);
+            land.transform.localRotation = Quaternion.Euler(0f, yaw * 3f, 0f);
+
+            var lampGo = new GameObject("DockLight");
+            lampGo.transform.SetParent(root.transform, false);
+            lampGo.transform.localPosition = new Vector3(-0.95f, 2.7f, -0.4f);
+            var lamp = lampGo.AddComponent<Light>();
+            lamp.type = LightType.Point;
+            lamp.color = new Color(1f, 0.72f, 0.42f);
+            lamp.intensity = 3f;
+            lamp.range = 14f;
+            lamp.shadows = LightShadows.None;
+
+            GameObject beacon = CreateGlow("Beacon", root.transform, ProceduralGlow.Kind.Beam, 0.35f, 28f, beamMat);
+            GameObject ring = CreateGlow("BerthRing", root.transform, ProceduralGlow.Kind.Ring, 1f, 1f, ringMat);
+
+            var dock = root.AddComponent<DockStop>();
+            SetString(dock, "stopName", name);
+            SetVector3(dock, "berthLocal", new Vector3(2.2f * side, 0f, -2.2f));
+            SetFloat(dock, "berthRadius", 3.0f);
+            SetField(dock, "beacon", beacon);
+            SetField(dock, "ring", ring);
+
+            var obstacle = land.AddComponent<Obstacle2D>();
+            SetFloat(obstacle, "radius", island == "Island_A" ? 6.3f : 4.6f);
+            return dock;
+        }
+
+        private static GameObject CreateGlow(string name, Transform parent, ProceduralGlow.Kind kind, float size, float height, Material mat)
+        {
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer), typeof(ProceduralGlow));
+            go.transform.SetParent(parent, false);
+            var glow = go.GetComponent<ProceduralGlow>();
+            var so = new SerializedObject(glow);
+            so.FindProperty("kind").enumValueIndex = (int)kind;
+            so.FindProperty("size").floatValue = size;
+            so.FindProperty("height").floatValue = height;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            var r = go.GetComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            return go;
+        }
+
+        private static Material CreateGlowMaterial(string name, Color color, float fade, float pulse)
+        {
+            Material m = LoadOrCreate(name, "Ferry/Glow");
+            m.shader = Shader.Find("Ferry/Glow");
+            m.SetColor("_Color", color);
+            m.SetFloat("_FadePower", fade);
+            m.SetFloat("_PulseSpeed", pulse);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        private static GameObject PlaceModel(string modelName, Transform parent, Vector3 position, float yaw, Material[] mats, bool local = false)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(WorldDir + modelName + ".fbx");
+            if (asset == null)
+            {
+                Debug.LogError("Не найдена модель " + modelName);
+                return new GameObject(modelName + "_missing");
+            }
+
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(asset);
+            go.name = modelName;
+            go.transform.SetParent(parent, false);
+            if (local)
+            {
+                go.transform.localPosition = position;
+                go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            }
+            else
+            {
+                go.transform.position = position;
+                go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            }
+
+            AssignMaterials(go, mats);
+            return go;
+        }
+
+        private static void PlaceRock(string model, Vector3 position, float yaw, float radius, Transform parent, Material[] mats)
+        {
+            GameObject rock = PlaceModel(model, parent, position, yaw, mats);
+            var obstacle = rock.AddComponent<Obstacle2D>();
+            SetFloat(obstacle, "radius", radius);
+        }
+
+        private static void PlaceIsland(string model, Vector3 position, float yaw, Transform parent, Material[] mats)
+        {
+            GameObject island = PlaceModel(model, parent, position, yaw, mats);
+            var obstacle = island.AddComponent<Obstacle2D>();
+            SetFloat(obstacle, "radius", model == "Island_A" ? 6.3f : 4.6f);
+        }
+
+        private static void PlaceBuoys(Vector3[] route, Vector3[] avoid, Transform parent, Material[] mats)
+        {
+            const float spacing = 28f;
+            const float lateral = 6.5f;
+            float nextAt = spacing * 0.5f;
+            float walked = 0f;
+            int index = 0;
+
+            for (int i = 0; i < route.Length - 1; i++)
+            {
+                Vector3 a = route[i], b = route[i + 1];
+                float len = Vector3.Distance(a, b);
+                Vector3 dir = (b - a).normalized;
+                Vector3 normal = new Vector3(dir.z, 0f, -dir.x);
+
+                while (nextAt <= walked + len)
+                {
+                    Vector3 c = a + dir * (nextAt - walked);
+                    nextAt += spacing;
+
+                    bool near = false;
+                    foreach (var p in avoid)
+                    {
+                        if (Vector3.Distance(c, p) < 15f) near = true;
+                    }
+
+                    if (near)
+                    {
+                        continue;
+                    }
+
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        GameObject buoy = PlaceModel("Buoy", parent, c + normal * (s * lateral), 0f, mats);
+                        buoy.AddComponent<FloatOnWaves>();
+                        Transform glowT = buoy.transform.Find("Buoy_Glow");
+                        if (glowT != null)
+                        {
+                            var blink = glowT.gameObject.AddComponent<BlinkLight>();
+                            SetFloat(blink, "phase", index * 0.37f + (s > 0 ? 0.9f : 0f));
+                        }
+
+                        index++;
+                    }
+                }
+
+                walked += len;
+            }
+        }
+
+        private static void SetString(Object target, string field, string value)
+        {
+            var so = new SerializedObject(target);
+            so.FindProperty(field).stringValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetFloat(Object target, string field, float value)
+        {
+            var so = new SerializedObject(target);
+            so.FindProperty(field).floatValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetVector3(Object target, string field, Vector3 value)
+        {
+            var so = new SerializedObject(target);
+            so.FindProperty(field).vector3Value = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetObjectArray(Object target, string field, Object[] values)
+        {
+            var so = new SerializedObject(target);
+            SerializedProperty array = so.FindProperty(field);
+            array.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++)
+            {
+                array.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+            }
+
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static Material LoadOrCreate(string name, string shaderName)

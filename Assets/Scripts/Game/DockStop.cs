@@ -1,0 +1,74 @@
+using UnityEngine;
+
+namespace Ferry.Game
+{
+    /// <summary>
+    /// Причал уровня: где швартоваться, где стоят и куда выходят пассажиры.
+    /// Начало координат объекта — кончик причала, пирс уходит назад по локальной оси −Z.
+    /// </summary>
+    public class DockStop : MonoBehaviour
+    {
+        [SerializeField] private string stopName = "Причал";
+        [Tooltip("Место швартовки лодки в локальных координатах причала.")]
+        [SerializeField] private Vector3 berthLocal = new Vector3(2.2f, 0f, -2.2f);
+        [SerializeField, Min(0.5f)] private float berthRadius = 3.0f;
+        [SerializeField] private GameObject beacon;
+        [SerializeField] private GameObject ring;
+
+        public string StopName => stopName;
+        public float BerthRadius => berthRadius;
+
+        public Vector3 BerthPosition
+        {
+            get
+            {
+                Vector3 p = transform.TransformPoint(berthLocal);
+                p.y = 0f;
+                return p;
+            }
+        }
+
+        /// <summary>Точка на настиле, где стоит или куда выходит пассажир номер index.</summary>
+        public Vector3 PierSpot(int index)
+        {
+            float x = index % 2 == 0 ? -0.4f : 0.4f;
+            float z = -1.4f - 0.55f * (index / 2);
+            return transform.TransformPoint(new Vector3(x, 0.57f, z));
+        }
+
+        private void Awake()
+        {
+            if (ring != null)
+            {
+                ring.transform.position = BerthPosition + Vector3.up * 0.12f;
+                ring.transform.localScale = Vector3.one * berthRadius;
+            }
+
+            if (beacon != null)
+            {
+                beacon.transform.position = BerthPosition;
+            }
+
+            SetTargeted(false);
+        }
+
+        public void SetTargeted(bool targeted)
+        {
+            if (beacon != null)
+            {
+                beacon.SetActive(targeted);
+            }
+
+            if (ring != null)
+            {
+                ring.SetActive(targeted);
+            }
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawWireSphere(Application.isPlaying ? BerthPosition : transform.TransformPoint(berthLocal), berthRadius);
+        }
+    }
+}

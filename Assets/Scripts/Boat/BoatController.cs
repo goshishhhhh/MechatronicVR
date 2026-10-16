@@ -29,6 +29,12 @@ namespace Ferry.Boat
         /// <summary>Текущая скорость, м/с. Положительная — вперёд.</summary>
         public float Speed => _speed;
 
+        /// <summary>Удар: оставить долю скорости (0 — остановиться, 1 — ничего не потерять).</summary>
+        public void Bump(float speedKept) => _speed *= Mathf.Clamp01(speedKept);
+
+        /// <summary>Мгновенно остановить лодку (посадка, финиш).</summary>
+        public void Stop() => _speed = 0f;
+
         private void Awake()
         {
             if (boat == null)
