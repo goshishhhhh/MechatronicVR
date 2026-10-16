@@ -1,0 +1,107 @@
+Shader "Ferry/NightSky"
+{
+    Properties
+    {
+        _ZenithColor ("Zenith", Color) = (0.01, 0.02, 0.06, 1)
+        _HorizonColor ("Horizon", Color) = (0.10, 0.15, 0.27, 1)
+        _GroundColor ("Ground", Color) = (0.03, 0.05, 0.08, 1)
+        _MoonColor ("Moon", Color) = (0.93, 0.95, 1.0, 1)
+        _MoonSize ("Moon angular radius (rad)", Range(0.005, 0.2)) = 0.045
+        _HaloSize ("Halo angular radius (rad)", Range(0.02, 1.0)) = 0.30
+        _HaloStrength ("Halo strength", Range(0, 2)) = 0.55
+        _StarDensity ("Star density", Range(0, 0.2)) = 0.045
+        _StarBrightness ("Star brightness", Range(0, 4)) = 1.6
+    }
+
+    SubShader
+    {
+        Tags { "Queue" = "Background" "RenderType" = "Background" "PreviewType" = "Skybox" "RenderPipeline" = "UniversalPipeline" }
+        Cull Off
+        ZWrite Off
+
+        Pass
+        {
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 dir : TEXCOORD0;
+            };
+
+            CBUFFER_START(UnityPerMaterial)
+                half4 _ZenithColor;
+                half4 _HorizonColor;
+                half4 _GroundColor;
+                half4 _MoonColor;
+                float _MoonSize;
+                float _HaloSize;
+                float _HaloStrength;
+                float _StarDensity;
+                float _StarBrightness;
+            CBUFFER_END
+
+            // Направление на луну в мире, задаётся скриптом SkyMoon.
+            float4 _FerryMoonDir;
+
+            float Hash13(float3 p)
+            {
+                p = frac(p * 0.1031);
+                p += dot(p, p.zyx + 31.32);
+                return frac((p.x + p.y) * p.z);
+            }
+
+            Varyings vert(Attributes v)
+            {
+                Varyings o;
+                o.positionCS = TransformObjectToHClip(v.positionOS.xyz);
+                o.dir = v.positionOS.xyz;
+                return o;
+            }
+
+            half4 frag(Varyings i) : SV_Target
+            {
+                float3 dir = normalize(i.dir);
+                float h = dir.y;
+
+                float3 col = lerp(_HorizonColor.rgb, _ZenithColor.rgb, pow(saturate(h), 0.45));
+                col = lerp(col, _GroundColor.rgb, saturate(-h * 5.0));
+
+                float3 moonDir = normalize(_FerryMoonDir.xyz);
+                float ang = acos(clamp(dot(dir, moonDir), -1.0, 1.0));
+
+                float halo = exp(-pow(ang / _HaloSize, 1.4)) * _HaloStrength;
+                halo += exp(-pow(ang / (_MoonSize * 2.2), 1.2)) * 0.5;
+
+                // Звёзды: яркие точки на ячейках сферы, гаснут у горизонта и у луны.
+                float3 p = dir * 140.0;
+                float3 cell = floor(p);
+                float3 local = frac(p) - 0.5;
+                float rnd = Hash13(cell);
+                float isStar = step(1.0 - _StarDensity, rnd);
+                float bright = lerp(0.35, 1.0, Hash13(cell + 17.0));
+                float star = isStar * bright * smoothstep(0.28, 0.0, length(local));
+                star *= smoothstep(0.02, 0.25, h);
+                star *= saturate(1.0 - halo * 1.5);
+                col += star * _StarBrightness;
+
+                col += _MoonColor.rgb * halo * 0.35;
+
+                float disc = smoothstep(_MoonSize, _MoonSize * 0.93, ang);
+                float limb = lerp(0.82, 1.0, saturate(1.0 - ang / _MoonSize));
+                col = lerp(col, _MoonColor.rgb * limb * 1.6, disc);
+
+                return half4(col, 1.0);
+            }
+            ENDHLSL
+        }
+    }
+}

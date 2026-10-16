@@ -203,7 +203,7 @@ namespace Ferry.XR
 
             if (_view == View.Orbit)
             {
-                GUI.Label(new Rect(rect.x, rect.yMax + 4f, w, 40f), "ПКМ + мышь — вращать, колесо — приблизить");
+                GUI.Label(new Rect(rect.x, rect.yMax + 44f, w, 40f), "ПКМ + мышь — вращать, колесо — приблизить");
             }
         }
     }

@@ -95,6 +95,7 @@ namespace Ferry.EditorTools
             SetField(bridge, "boat", motion);
             var hud = systems.AddComponent<PlatformDebugHud>();
             SetField(hud, "bridge", bridge);
+            systems.AddComponent<FullscreenToggle>();
             var views = systems.AddComponent<CameraViews>();
             SetField(views, "boat", motion);
             SetField(views, "seatCamera", seatCamera);
@@ -152,12 +153,7 @@ namespace Ferry.EditorTools
 
         private static void ConfigureEnvironment()
         {
-            var sky = new Material(Shader.Find("Skybox/Procedural"));
-            sky.SetColor("_SkyTint", new Color(0.10f, 0.14f, 0.26f));
-            sky.SetColor("_GroundColor", new Color(0.03f, 0.05f, 0.08f));
-            sky.SetFloat("_Exposure", 0.45f);
-            sky.SetFloat("_AtmosphereThickness", 0.55f);
-            sky.SetFloat("_SunSize", 0f);
+            var sky = new Material(Shader.Find("Ferry/NightSky"));
             AssetDatabase.CreateAsset(sky, $"{MaterialsDir}/Sky.mat");
 
             RenderSettings.skybox = sky;
@@ -169,13 +165,15 @@ namespace Ferry.EditorTools
             RenderSettings.fogDensity = 0.028f;
 
             var moon = new GameObject("Moonlight");
-            moon.transform.rotation = Quaternion.Euler(38f, -28f, 0f);
+            // Свет идёт к игроку: луна стоит впереди над горизонтом, блик на воде ведёт к лодке.
+            moon.transform.rotation = Quaternion.Euler(21f, 205f, 0f);
             var light = moon.AddComponent<Light>();
             light.type = LightType.Directional;
             light.color = new Color(0.50f, 0.60f, 0.90f);
             light.intensity = 1.8f;
             light.shadows = LightShadows.Soft;
             RenderSettings.sun = light;
+            moon.AddComponent<SkyMoon>();
         }
 
         private static Camera BuildXrRig(Transform parent)
