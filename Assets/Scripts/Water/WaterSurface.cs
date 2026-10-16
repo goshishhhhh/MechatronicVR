@@ -10,8 +10,8 @@ namespace Ferry.Water
     public class WaterSurface : MonoBehaviour
     {
         [SerializeField] private Transform target;
-        [SerializeField, Min(8)] private int cells = 64;
-        [SerializeField, Min(0.25f)] private float cellSize = 1.5f;
+        [SerializeField, Min(8)] private int cells = 96;
+        [SerializeField, Min(0.25f)] private float cellSize = 1.0f;
 
         private Mesh _mesh;
         private Vector3[] _vertices;

@@ -40,7 +40,7 @@ namespace Ferry.EditorTools
             Material water = LoadOrCreate("Water", "Ferry/Sea");
             water.shader = Shader.Find("Ferry/Sea");
             water.SetColor("_BaseColor", new Color(0.012f, 0.045f, 0.07f));
-            water.SetFloat("_Smoothness", 0.55f);
+            water.SetFloat("_Smoothness", 0.8f);
             EditorUtility.SetDirty(water);
             Material wood = CreateLit("Boat_Wood", new Color(0.50f, 0.30f, 0.16f), 0.2f);
             Material woodDark = CreateLit("Boat_WoodDark", new Color(0.30f, 0.18f, 0.10f), 0.2f);
@@ -376,6 +376,8 @@ namespace Ferry.EditorTools
                     {
                         GameObject buoy = PlaceModel("Buoy", parent, c + normal * (s * lateral), 0f, mats);
                         buoy.AddComponent<FloatOnWaves>();
+                        var buoyObstacle = buoy.AddComponent<Obstacle2D>();
+                        SetFloat(buoyObstacle, "radius", 0.5f);
                         Transform glowT = buoy.transform.Find("Buoy_Glow");
                         if (glowT != null)
                         {
