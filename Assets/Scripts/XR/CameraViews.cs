@@ -13,6 +13,9 @@ namespace Ferry.XR
     {
         private enum View { Seat, Chase, Side, Top, Orbit }
 
+        /// <summary>True, когда активна не камера гребца, а внешний ракурс.</summary>
+        public static bool ObserverActive { get; private set; }
+
         private static readonly string[] Names =
         {
             "От первого лица", "Сзади", "Сбоку", "Сверху", "Свободный"
@@ -39,6 +42,7 @@ namespace Ferry.XR
 
         private void Start()
         {
+            ObserverActive = false;
             if (!DesktopLook.Active || boat == null || seatCamera == null)
             {
                 enabled = false;
@@ -168,6 +172,7 @@ namespace Ferry.XR
         {
             _view = view;
             bool seat = view == View.Seat;
+            ObserverActive = !seat;
             seatCamera.enabled = seat;
             if (_seatListener != null)
             {

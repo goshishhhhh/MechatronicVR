@@ -93,10 +93,34 @@ namespace Ferry.EditorTools
                 oarPivotR = CreateOarPivot(model.transform, "OarPivot_R", "Oarlock_R", "Oar_R");
             }
 
+            // Гребец сидит на среднем сиденье; вёсла следуют за его руками
+            var characterMats = new[]
+            {
+                CreateLit("Cloak_A", new Color(0.10f, 0.11f, 0.16f), 0.15f),
+                CreateLit("Skin", new Color(0.62f, 0.45f, 0.34f), 0.2f),
+                CreateLit("Hat_Felt", new Color(0.14f, 0.09f, 0.07f), 0.15f),
+            };
+            var ferrymanRoot = new GameObject("FerrymanSeat");
+            ferrymanRoot.transform.SetParent(boatRoot.transform, false);
+            ferrymanRoot.transform.localPosition = new Vector3(0f, 0.145f, -0.35f);
+            GameObject ferrymanModel = PlaceCharacter("Ferryman", ferrymanRoot.transform, characterMats, "Assets/Animation/Ferryman.controller");
+
             var rowing = boatRoot.AddComponent<OarRowing>();
             SetField(rowing, "boat", controller);
+            SetField(rowing, "ferryman", ferrymanModel.GetComponent<Animator>());
             SetField(rowing, "leftPivot", oarPivotL);
             SetField(rowing, "rightPivot", oarPivotR);
+
+            var view = boatRoot.AddComponent<FerrymanView>();
+            Transform headT = ferrymanModel.transform.Find("Ferryman_Head");
+            SetObjectArray(view, "headRenderers", headT != null ? new Object[] { headT.GetComponent<Renderer>() } : new Object[0]);
+
+            var wake = boatRoot.AddComponent<BoatWake>();
+            SetField(wake, "boat", controller);
+            Material foamMat = LoadOrCreate("Foam", "Ferry/Foam");
+            foamMat.SetColor("_Color", new Color(0.50f, 0.58f, 0.70f));
+            EditorUtility.SetDirty(foamMat);
+            SetField(wake, "foamMaterial", foamMat);
 
             // Свет фонаря
             var lanternLight = new GameObject("LanternLight");
@@ -108,6 +132,7 @@ namespace Ferry.EditorTools
             light.intensity = 2.2f;
             light.range = 9f;
             light.shadows = LightShadows.Soft;
+            lanternLight.AddComponent<FlickerLight>();
 
             // XR-рига: игрок сидит на среднем сиденье
             Camera seatCamera = BuildXrRig(boatRoot.transform);
@@ -181,28 +206,39 @@ namespace Ferry.EditorTools
             DockStop dockB = BuildDock("Мельница", new Vector3(22f, 0f, 110f), -90f, -1f, "Island_B", world.transform, all, beamMat, ringMat);
             DockStop dockC = BuildDock("Старая пристань", new Vector3(-20f, 0f, 230f), 90f, +1f, "Island_A", world.transform, all, beamMat, ringMat);
 
-            // Пассажиры: двое стоят на причале «Мельница», двое сидячих — на кормовом сиденье лодки
-            var standing = new Transform[2];
-            var seated = new Transform[2];
-            string[] models = { "Passenger_A", "Passenger_B" };
+            // Пассажиры: двое стоят на причале «Мельница» (аниматор: покой, ходьба, сидит),
+            // места для них — на кормовом сиденье лодки
+            var passengers = new Transform[2];
+            var seatAnchors = new Transform[2];
             for (int i = 0; i < 2; i++)
             {
-                GameObject p = PlaceModel(models[i], world.transform, dockB.PierSpot(i), dockB.transform.eulerAngles.y, all);
-                p.transform.SetParent(dockB.transform, true);
-                standing[i] = p.transform;
+                var root = new GameObject(i == 0 ? "Passenger_A" : "Passenger_B");
+                root.transform.SetParent(world.transform, false);
+                root.transform.SetPositionAndRotation(dockB.PierSpot(i), dockB.transform.rotation);
+                root.transform.SetParent(dockB.transform, true);
 
-                GameObject sp = PlaceModel("Passenger_Seated", boatRoot.transform, Vector3.zero, 0f, all, local: true);
-                sp.transform.localPosition = new Vector3(i == 0 ? -0.26f : 0.26f, 0.165f, -1.35f);
+                GameObject model = PlaceCharacter("Passenger", root.transform, all, "Assets/Animation/Passenger.controller");
+                model.transform.Find("Passenger_Hat")?.gameObject.SetActive(i == 1);
                 if (i == 1)
                 {
-                    foreach (var r in sp.GetComponentsInChildren<Renderer>())
+                    foreach (var r in model.GetComponentsInChildren<Renderer>(true))
                     {
-                        if (r.name.EndsWith("_Cloak") || r.name.EndsWith("_Hood")) r.sharedMaterial = cloakB;
+                        var slots = r.sharedMaterials;
+                        for (int k = 0; k < slots.Length; k++)
+                        {
+                            if (slots[k] != null && slots[k].name == "Cloak_A") slots[k] = cloakB;
+                        }
+
+                        r.sharedMaterials = slots;
                     }
                 }
 
-                sp.SetActive(false);
-                seated[i] = sp.transform;
+                passengers[i] = root.transform;
+
+                var seat = new GameObject("PassengerSeat" + i);
+                seat.transform.SetParent(boatRoot.transform, false);
+                seat.transform.localPosition = new Vector3(i == 0 ? -0.26f : 0.26f, 0.17f, -1.35f);
+                seatAnchors[i] = seat.transform;
             }
 
             // Фарватер: буи вдоль ломаной, пары через ~28 м, не ближе 15 м от мест швартовки
@@ -242,8 +278,8 @@ namespace Ferry.EditorTools
             SetField(director, "collision", boatRoot.GetComponent<BoatCollision>());
             SetField(director, "pickupDock", dockB);
             SetField(director, "dropoffDock", dockC);
-            SetObjectArray(director, "standing", standing);
-            SetObjectArray(director, "seated", seated);
+            SetObjectArray(director, "passengers", passengers);
+            SetObjectArray(director, "seatAnchors", seatAnchors);
         }
 
         private static DockStop BuildDock(string name, Vector3 tip, float yaw, float side, string island,
@@ -266,6 +302,7 @@ namespace Ferry.EditorTools
             lamp.intensity = 3f;
             lamp.range = 14f;
             lamp.shadows = LightShadows.None;
+            lampGo.AddComponent<FlickerLight>();
 
             GameObject beacon = CreateGlow("Beacon", root.transform, ProceduralGlow.Kind.Beam, 0.35f, 28f, beamMat);
             GameObject ring = CreateGlow("BerthRing", root.transform, ProceduralGlow.Kind.Ring, 1f, 1f, ringMat);
@@ -318,6 +355,40 @@ namespace Ferry.EditorTools
             m.SetFloat("_PulseSpeed", pulse);
             EditorUtility.SetDirty(m);
             return m;
+        }
+
+        /// <summary>
+        /// Персонаж с костями и аниматором. Модель из Blender смотрит в −Z, поэтому разворачиваем её на 180°:
+        /// родитель (корень персонажа) смотрит вперёд по +Z.
+        /// </summary>
+        private static GameObject PlaceCharacter(string modelName, Transform parent, Material[] mats, string controllerPath)
+        {
+            string fbx = $"Assets/Models/Characters/{modelName}.fbx";
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(fbx);
+            if (asset == null)
+            {
+                Debug.LogError("Не найден персонаж " + fbx);
+                return new GameObject(modelName + "_missing");
+            }
+
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(asset);
+            go.name = modelName;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = Vector3.zero;
+            go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            AssignMaterials(go, mats);
+
+            var animator = go.GetComponent<Animator>();
+            if (animator == null)
+            {
+                animator = go.AddComponent<Animator>();
+            }
+
+            animator.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(controllerPath);
+            animator.avatar = System.Linq.Enumerable.FirstOrDefault(System.Linq.Enumerable.OfType<Avatar>(AssetDatabase.LoadAllAssetsAtPath(fbx)));
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            return go;
         }
 
         private static GameObject PlaceModel(string modelName, Transform parent, Vector3 position, float yaw, Material[] mats, bool local = false)

@@ -1,0 +1,63 @@
+Shader "Ferry/Foam"
+{
+    Properties
+    {
+        _Color ("Tint", Color) = (0.85, 0.92, 1.0, 1)
+        _Softness ("Edge softness", Range(0.2, 3)) = 1.4
+    }
+
+    SubShader
+    {
+        Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" }
+        Blend SrcAlpha OneMinusSrcAlpha
+        ZWrite Off
+        Cull Off
+
+        Pass
+        {
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float2 uv : TEXCOORD0;
+                float4 color : COLOR;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                float4 color : TEXCOORD1;
+                half fog : TEXCOORD2;
+            };
+
+            CBUFFER_START(UnityPerMaterial)
+                half4 _Color;
+                half _Softness;
+            CBUFFER_END
+
+            Varyings vert(Attributes v)
+            {
+                Varyings o;
+                o.positionCS = TransformObjectToHClip(v.positionOS.xyz);
+                o.uv = v.uv;
+                o.color = v.color;
+                o.fog = ComputeFogFactor(o.positionCS.z);
+                return o;
+            }
+
+            half4 frag(Varyings i) : SV_Target
+            {
+                float d = length(i.uv - 0.5) * 2.0;
+                float alpha = pow(saturate(1.0 - d), _Softness) * i.color.a;
+                half3 rgb = MixFog(_Color.rgb * i.color.rgb, i.fog);
+                return half4(rgb, alpha);
+            }
+            ENDHLSL
+        }
+    }
+}

@@ -1,3 +1,4 @@
+using System.Linq;
 using Ferry.Boat;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -21,9 +22,9 @@ namespace Ferry.Game
         [SerializeField] private DockStop pickupDock;
         [SerializeField] private DockStop dropoffDock;
 
-        [Header("Пассажиры")]
-        [SerializeField] private Transform[] standing;
-        [SerializeField] private Transform[] seated;
+        [Header("Пассажиры (с аниматорами) и места в лодке")]
+        [SerializeField] private Transform[] passengers;
+        [SerializeField] private Transform[] seatAnchors;
 
         [Header("Параметры")]
         [SerializeField] private float introTime = 4.5f;
@@ -37,6 +38,10 @@ namespace Ferry.Game
         private float _elapsed;
         private bool _running;
         private Vector3[] _from;
+        private Animator[] _animators;
+
+        private static readonly int WalkingId = Animator.StringToHash("Walking");
+        private static readonly int SeatedId = Animator.StringToHash("Seated");
 
         private GUIStyle _title;
         private GUIStyle _body;
@@ -48,11 +53,8 @@ namespace Ferry.Game
 
         private void Start()
         {
-            _from = new Vector3[standing.Length];
-            foreach (var s in seated)
-            {
-                s.gameObject.SetActive(false);
-            }
+            _from = new Vector3[passengers.Length];
+            _animators = passengers.Select(p => p.GetComponentInChildren<Animator>()).ToArray();
 
             pickupDock.SetTargeted(false);
             dropoffDock.SetTargeted(false);
@@ -131,10 +133,11 @@ namespace Ferry.Game
                 case State.Boarding:
                     LockBoat();
                     pickupDock.SetTargeted(false);
-                    for (int i = 0; i < standing.Length; i++)
+                    for (int i = 0; i < passengers.Length; i++)
                     {
-                        _from[i] = standing[i].position;
-                        standing[i].SetParent(null, true);
+                        _from[i] = passengers[i].position;
+                        passengers[i].SetParent(null, true);
+                        SetPassengerState(i, walking: true, seated: false);
                     }
 
                     break;
@@ -145,12 +148,11 @@ namespace Ferry.Game
                 case State.Unloading:
                     LockBoat();
                     dropoffDock.SetTargeted(false);
-                    for (int i = 0; i < standing.Length; i++)
+                    for (int i = 0; i < passengers.Length; i++)
                     {
-                        seated[i].gameObject.SetActive(false);
-                        standing[i].gameObject.SetActive(true);
-                        standing[i].position = seated[i].position;
-                        _from[i] = standing[i].position;
+                        _from[i] = passengers[i].position;
+                        passengers[i].SetParent(null, true);
+                        SetPassengerState(i, walking: true, seated: false);
                     }
 
                     break;
@@ -183,21 +185,21 @@ namespace Ferry.Game
             _timer += dt;
             bool allDone = true;
 
-            for (int i = 0; i < standing.Length; i++)
+            for (int i = 0; i < passengers.Length; i++)
             {
                 float t = Mathf.Clamp01((_timer - i * 0.35f) / (transferTime - 0.7f));
                 float eased = t * t * (3f - 2f * t);
 
-                Vector3 to = board ? seated[i].position : dropoffDock.PierSpot(i);
-                Vector3 pos = Vector3.Lerp(_from[i], to, eased) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * 0.45f);
+                Vector3 to = board ? seatAnchors[i].position : dropoffDock.PierSpot(i);
+                Vector3 pos = Vector3.Lerp(_from[i], to, eased) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * 0.35f);
                 Vector3 dir = to - _from[i];
                 dir.y = 0f;
                 if (dir.sqrMagnitude > 0.01f && t < 1f)
                 {
-                    standing[i].rotation = Quaternion.Slerp(standing[i].rotation, Quaternion.LookRotation(dir), 10f * dt);
+                    passengers[i].rotation = Quaternion.Slerp(passengers[i].rotation, Quaternion.LookRotation(dir), 10f * dt);
                 }
 
-                standing[i].position = pos;
+                passengers[i].position = pos;
 
                 if (t < 1f)
                 {
@@ -210,20 +212,38 @@ namespace Ferry.Game
                 return false;
             }
 
-            for (int i = 0; i < standing.Length; i++)
+            for (int i = 0; i < passengers.Length; i++)
             {
                 if (board)
                 {
-                    standing[i].gameObject.SetActive(false);
-                    seated[i].gameObject.SetActive(true);
+                    // Садятся на место: становятся частью лодки и играют «Сидит».
+                    passengers[i].SetParent(seatAnchors[i], false);
+                    passengers[i].localPosition = Vector3.zero;
+                    passengers[i].localRotation = Quaternion.identity;
+                    SetPassengerState(i, walking: false, seated: true);
                 }
                 else
                 {
-                    standing[i].SetParent(dropoffDock.transform, true);
+                    // Вышли на причал: разворачиваются к воде и стоят.
+                    passengers[i].SetParent(dropoffDock.transform, true);
+                    passengers[i].rotation = dropoffDock.transform.rotation;
+                    SetPassengerState(i, walking: false, seated: false);
                 }
             }
 
             return true;
+        }
+
+        private void SetPassengerState(int index, bool walking, bool seated)
+        {
+            Animator a = _animators[index];
+            if (a == null)
+            {
+                return;
+            }
+
+            a.SetBool(WalkingId, walking);
+            a.SetBool(SeatedId, seated);
         }
 
         // ---------------------------------------------------------------- интерфейс
