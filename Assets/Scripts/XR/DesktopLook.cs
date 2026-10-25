@@ -83,7 +83,10 @@ namespace Ferry.XR
                 _pitch = Mathf.Clamp(_pitch - d.y, -maxPitch, maxPitch);
             }
 
-            transform.localRotation = Quaternion.Euler(_pitch, _yaw, 0f);
+            // Наклон корпуса игрока (Q/E): камера чуть смещается и кренится в ту же сторону.
+            float lean = Ferry.Boat.BoatBalance.Lean;
+            transform.localPosition = new Vector3(lean * 0.12f, 0f, 0f);
+            transform.localRotation = Quaternion.Euler(_pitch, _yaw, -lean * 4f);
         }
     }
 }

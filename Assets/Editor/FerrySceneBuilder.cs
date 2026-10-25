@@ -281,8 +281,17 @@ namespace Ferry.EditorTools
             PlaceIsland("Island_A", new Vector3(80f, 0f, -45f), 300f, world.transform, all);
             PlaceIsland("Island_B", new Vector3(-70f, 0f, -20f), 40f, world.transform, all);
 
+            // Баланс с грузом: пассажиры смещаются, игрок гасит крен наклоном корпуса
+            var balance = boatRoot.AddComponent<BoatBalance>();
+            SetField(balance, "motion", boatRoot.GetComponent<BoatMotion>());
+            SetField(balance, "controller", boatRoot.GetComponent<BoatController>());
+            SetField(balance, "head", boatRoot.transform.Find("XR Origin/Camera Offset/Main Camera"));
+            SetField(balance, "ferrymanSeat", boatRoot.transform.Find("FerrymanSeat"));
+            SetObjectArray(balance, "passengerSeats", seatAnchors);
+
             // Директор уровня
             var director = systems.AddComponent<LevelDirector>();
+            SetField(director, "balance", balance);
             SetField(director, "boat", boatRoot.GetComponent<BoatController>());
             SetField(director, "collision", boatRoot.GetComponent<BoatCollision>());
             SetField(director, "pickupDock", dockB);

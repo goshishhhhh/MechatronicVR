@@ -28,6 +28,11 @@ namespace Ferry.Boat
         /// <summary>Резко качнуть лодку (удар о скалу). Углы в градусах, затухают за пару секунд.</summary>
         public void Kick(float pitchDeg, float rollDeg) => _kick += new Vector2(pitchDeg, rollDeg);
 
+        private Vector2 _bias; // постоянный наклон от баланса (тангаж, крен), градусы
+
+        /// <summary>Задать постоянный наклон: крен положительный — правый борт вверх.</summary>
+        public void SetBias(float pitchDeg, float rollDeg) => _bias = new Vector2(pitchDeg, rollDeg);
+
         /// <summary>Тангаж, градусы. Положительный — нос вверх.</summary>
         public float PitchDeg { get; private set; }
 
@@ -69,6 +74,11 @@ namespace Ferry.Boat
                 Quaternion kickLocal = Quaternion.Euler(_kick.x, 0f, _kick.y);
                 targetTilt = heading * kickLocal * Quaternion.Inverse(heading) * targetTilt;
                 _kick = Vector2.Lerp(_kick, Vector2.zero, 1f - Mathf.Exp(-2.5f * dt));
+            }
+
+            if (_bias.sqrMagnitude > 0.0001f)
+            {
+                targetTilt = heading * Quaternion.Euler(_bias.x, 0f, _bias.y) * Quaternion.Inverse(heading) * targetTilt;
             }
             float targetHeave = (bow.y + stern.y + port.y + starboard.y) * 0.25f + draftOffset;
 

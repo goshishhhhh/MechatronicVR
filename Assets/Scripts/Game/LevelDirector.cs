@@ -22,6 +22,9 @@ namespace Ferry.Game
         [SerializeField] private DockStop pickupDock;
         [SerializeField] private DockStop dropoffDock;
 
+        [Header("Баланс с грузом")]
+        [SerializeField] private BoatBalance balance;
+
         [Header("Пассажиры (с аниматорами) и места в лодке")]
         [SerializeField] private Transform[] passengers;
         [SerializeField] private Transform[] seatAnchors;
@@ -144,9 +147,14 @@ namespace Ferry.Game
                 case State.ToDropoff:
                     boat.enabled = true;
                     dropoffDock.SetTargeted(true);
+                    // Пассажиры на борту: лодка становится валкой, начинается испытание баланса.
+                    balance.ResetBalance();
+                    balance.Load = 1f;
+                    balance.Active = true;
                     break;
                 case State.Unloading:
                     LockBoat();
+                    balance.Active = false;
                     dropoffDock.SetTargeted(false);
                     for (int i = 0; i < passengers.Length; i++)
                     {
@@ -366,6 +374,11 @@ namespace Ferry.Game
                 GUI.color = Color.white;
             }
 
+            if (balance != null && balance.Active)
+            {
+                DrawBalance(w);
+            }
+
             if (!transferring)
             {
                 Vector3 fwd = boat.transform.forward;
@@ -379,6 +392,53 @@ namespace Ferry.Game
             }
         }
 
+        /// <summary>Шкала баланса внизу экрана: зелёная зона — ровно, жёлтая — опасно, красная — зачерпнёте воду.</summary>
+        private void DrawBalance(float w)
+        {
+            const float scale = 260f / 16f; // пикселей на градус
+            const float barW = 520f;
+            const float barH = 18f;
+            float cx = w / 2f;
+            float y = 1080f - 120f;
+
+            GUI.color = new Color(0f, 0f, 0f, 0.5f);
+            GUI.DrawTexture(new Rect(cx - barW / 2 - 24, y - 56, barW + 48, 112), _pixel);
+
+            float warn = balance.WarnDegrees * scale;
+            float spill = balance.SpillDegrees * scale;
+            GUI.color = new Color(0.8f, 0.25f, 0.2f, 0.85f);
+            GUI.DrawTexture(new Rect(cx - barW / 2, y, barW, barH), _pixel);
+            GUI.color = new Color(0.95f, 0.7f, 0.25f, 0.9f);
+            GUI.DrawTexture(new Rect(cx - spill, y, spill * 2f, barH), _pixel);
+            GUI.color = new Color(0.35f, 0.75f, 0.45f, 0.95f);
+            GUI.DrawTexture(new Rect(cx - warn, y, warn * 2f, barH), _pixel);
+
+            // Центр и текущий крен
+            GUI.color = new Color(1f, 1f, 1f, 0.7f);
+            GUI.DrawTexture(new Rect(cx - 1, y - 6, 2, barH + 12), _pixel);
+            float marker = Mathf.Clamp(balance.RollBias, -16f, 16f) * scale;
+            GUI.color = Color.white;
+            GUI.DrawTexture(new Rect(cx + marker - 5, y - 10, 10, barH + 20), _pixel);
+
+            // Куда ваш наклон и куда сместились пассажиры
+            float lean = BoatBalance.Lean * 120f;
+            GUI.color = new Color(0.55f, 0.8f, 1f, 0.95f);
+            GUI.DrawTexture(new Rect(cx + lean - 4, y + barH + 6, 8, 8), _pixel);
+            GUI.color = new Color(1f, 0.72f, 0.4f, 0.95f);
+            GUI.DrawTexture(new Rect(cx - balance.Shift * 120f - 4, y + barH + 6, 8, 8), _pixel);
+
+            GUI.color = Color.white;
+            GUI.Label(new Rect(cx - 400, y - 52, 800, 36), "Держите лодку ровно: наклон корпуса Q / E (в шлеме — смещением головы)", _small);
+            GUI.Label(new Rect(cx - 400, y + barH + 14, 800, 30), $"Комфорт пассажиров: {Mathf.RoundToInt(balance.ComfortPercent)}%", _small);
+
+            if (balance.SpillToast)
+            {
+                GUI.color = new Color(1f, 0.55f, 0.4f);
+                GUI.Label(new Rect(cx - 500, 560, 1000, 70), "Зачерпнули воду! Выровняйте лодку", _body);
+                GUI.color = Color.white;
+            }
+        }
+
         private void DrawFinish(float w, float h)
         {
             GUI.color = new Color(0f, 0f, 0f, 0.6f);
@@ -387,7 +447,9 @@ namespace Ferry.Game
             GUI.Label(new Rect(w / 2 - 700, h / 2 - 190, 1400, 90), "РЕЙС ЗАВЕРШЁН", _title);
             GUI.Label(new Rect(w / 2 - 700, h / 2 - 70, 1400, 50), $"Время: {FormatTime(_elapsed)}", _body);
             GUI.Label(new Rect(w / 2 - 700, h / 2 - 20, 1400, 50), $"Ударов о скалы: {collision.Hits}", _body);
-            GUI.Label(new Rect(w / 2 - 700, h / 2 + 60, 1400, 40), "Enter — плыть заново", _small);
+            GUI.Label(new Rect(w / 2 - 700, h / 2 + 30, 1400, 50),
+                $"Комфорт пассажиров: {Mathf.RoundToInt(balance.ComfortPercent)}%  ·  зачерпнули воду: {balance.Spills}", _body);
+            GUI.Label(new Rect(w / 2 - 700, h / 2 + 110, 1400, 40), "Enter — плыть заново", _small);
         }
 
         private static string FormatTime(float seconds)

@@ -29,6 +29,9 @@ namespace Ferry.Boat
         /// <summary>Текущая скорость, м/с. Положительная — вперёд.</summary>
         public float Speed => _speed;
 
+        /// <summary>Поворот руля, −1…1 (положительный — вправо).</summary>
+        public float TurnInput { get; private set; }
+
         /// <summary>Удар: оставить долю скорости (0 — остановиться, 1 — ничего не потерять).</summary>
         public void Bump(float speedKept) => _speed *= Mathf.Clamp01(speedKept);
 
@@ -73,6 +76,7 @@ namespace Ferry.Boat
 
             float dt = Time.deltaTime;
             Vector2 input = Vector2.ClampMagnitude(_move.ReadValue<Vector2>(), 1f);
+            TurnInput = input.x;
 
             float targetSpeed = input.y >= 0f ? input.y * maxForwardSpeed : input.y * maxReverseSpeed;
             float rate = Mathf.Abs(targetSpeed) > Mathf.Abs(_speed) ? acceleration : drag;
