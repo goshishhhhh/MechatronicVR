@@ -34,7 +34,7 @@ namespace Ferry.Audio
 
         [Header("Громкость")]
         [SerializeField, Range(0f, 1f)] private float masterVolume = 1f;
-        [SerializeField, Range(0f, 1f)] private float musicVolume = 0.32f;
+        [SerializeField, Range(0f, 1f)] private float musicVolume = 0.26f;
 
         private const int PoolSize = 10;
 

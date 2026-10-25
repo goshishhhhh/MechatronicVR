@@ -192,7 +192,11 @@ namespace Ferry.EditorTools
 
         private const string WorldDir = "Assets/Models/World/";
 
-        private static AudioClip LoadClip(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Audio/{name}.wav");
+        private static AudioClip LoadClip(string name)
+        {
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Audio/{name}.wav");
+            return clip != null ? clip : AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Audio/{name}.ogg");
+        }
 
         /// <summary>Потрескивание огня как объёмный зацикленный источник на лампе или фонаре.</summary>
         private static void AddFireSound(GameObject lamp, float volume, float maxDistance)
@@ -313,7 +317,7 @@ namespace Ferry.EditorTools
             SetField(audio, "windAmbience", LoadClip("wind_ambience"));
             SetField(audio, "music", LoadClip("music_night"));
             SetObjectArray(audio, "oarSplashes", new Object[] { LoadClip("oar_splash_0"), LoadClip("oar_splash_1"), LoadClip("oar_splash_2"), LoadClip("oar_splash_3") });
-            SetObjectArray(audio, "oarCreaks", new Object[] { LoadClip("oar_creak_0"), LoadClip("oar_creak_1") });
+            SetObjectArray(audio, "oarCreaks", new Object[] { LoadClip("oar_creak_0"), LoadClip("oar_creak_1"), LoadClip("oar_creak_2") });
             SetObjectArray(audio, "hullCreaks", new Object[] { LoadClip("hull_creak_0"), LoadClip("hull_creak_1") });
             SetObjectArray(audio, "footsteps", new Object[] { LoadClip("footstep_0"), LoadClip("footstep_1"), LoadClip("footstep_2"), LoadClip("footstep_3"), LoadClip("footstep_4") });
             SetObjectArray(audio, "hitWoods", new Object[] { LoadClip("hit_wood_0"), LoadClip("hit_wood_1"), LoadClip("hit_wood_2") });
