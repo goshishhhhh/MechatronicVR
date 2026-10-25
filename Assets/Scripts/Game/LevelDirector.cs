@@ -42,6 +42,7 @@ namespace Ferry.Game
         private bool _running;
         private Vector3[] _from;
         private Animator[] _animators;
+        private float[] _stepTimer;
 
         private static readonly int WalkingId = Animator.StringToHash("Walking");
         private static readonly int SeatedId = Animator.StringToHash("Seated");
@@ -57,6 +58,7 @@ namespace Ferry.Game
         private void Start()
         {
             _from = new Vector3[passengers.Length];
+            _stepTimer = new float[passengers.Length];
             _animators = passengers.Select(p => p.GetComponentInChildren<Animator>()).ToArray();
 
             pickupDock.SetTargeted(false);
@@ -135,6 +137,7 @@ namespace Ferry.Game
                     break;
                 case State.Boarding:
                     LockBoat();
+                    Ferry.Audio.BoatAudio.Instance?.PlayDock(boat.transform.position);
                     pickupDock.SetTargeted(false);
                     for (int i = 0; i < passengers.Length; i++)
                     {
@@ -154,6 +157,7 @@ namespace Ferry.Game
                     break;
                 case State.Unloading:
                     LockBoat();
+                    Ferry.Audio.BoatAudio.Instance?.PlayDock(boat.transform.position);
                     balance.Active = false;
                     dropoffDock.SetTargeted(false);
                     for (int i = 0; i < passengers.Length; i++)
@@ -167,6 +171,7 @@ namespace Ferry.Game
                 case State.Finished:
                     _running = false;
                     boat.enabled = true;
+                    Ferry.Audio.BoatAudio.Instance?.PlayChime();
                     break;
             }
         }
@@ -208,6 +213,17 @@ namespace Ferry.Game
                 }
 
                 passengers[i].position = pos;
+
+                // Шаги по настилу, пока пассажир идёт
+                if (t > 0f && t < 1f)
+                {
+                    _stepTimer[i] -= dt;
+                    if (_stepTimer[i] <= 0f)
+                    {
+                        _stepTimer[i] = 0.42f;
+                        Ferry.Audio.BoatAudio.Instance?.PlayFootstep(passengers[i].position);
+                    }
+                }
 
                 if (t < 1f)
                 {

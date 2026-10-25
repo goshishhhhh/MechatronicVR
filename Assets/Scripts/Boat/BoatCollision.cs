@@ -70,6 +70,7 @@ namespace Ferry.Boat
                 float side = Vector3.Dot(push.normalized, transform.right);
                 float pitch = -Mathf.Sign(Vector3.Dot(push, forward)) * kickDegrees * 0.5f;
                 _motion.Kick(pitch, -side * kickDegrees);
+                Ferry.Audio.BoatAudio.Instance?.PlayHit(Mathf.Clamp01(Mathf.Abs(_controller.Speed) / 3f));
                 _controller.Bump(speedKept);
             }
         }

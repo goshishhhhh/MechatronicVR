@@ -188,6 +188,7 @@ namespace Ferry.Boat
                     _toastUntil = Time.time + 2.2f;
                     _discomfort += 1.5f;
                     _spillTimer = 0f;
+                    Ferry.Audio.BoatAudio.Instance?.PlaySpill();
                     controller.Bump(0.55f);
                 }
             }

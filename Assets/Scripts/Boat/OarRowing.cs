@@ -32,6 +32,8 @@ namespace Ferry.Boat
         private Transform _handRight;
         private ParticleSystem _splashLeft;
         private ParticleSystem _splashRight;
+        private bool _inWaterLeft;
+        private bool _inWaterRight;
 
         private void Start()
         {
@@ -73,8 +75,8 @@ namespace Ferry.Boat
         {
             Follow(rightPivot, _handRight, +1f);
             Follow(leftPivot, _handLeft, -1f);
-            Splash(rightPivot, _splashRight, +1f);
-            Splash(leftPivot, _splashLeft, -1f);
+            Splash(rightPivot, _splashRight, +1f, ref _inWaterRight);
+            Splash(leftPivot, _splashLeft, -1f, ref _inWaterLeft);
         }
 
         private ParticleSystem CreateSplash(string name)
@@ -119,7 +121,7 @@ namespace Ferry.Boat
         }
 
         /// <summary>Пока лопасть в воде — рождаем расходящиеся круги пены у её центра.</summary>
-        private void Splash(Transform pivot, ParticleSystem ps, float side)
+        private void Splash(Transform pivot, ParticleSystem ps, float side, ref bool inWater)
         {
             if (pivot == null || ps == null)
             {
@@ -129,7 +131,16 @@ namespace Ferry.Boat
             Vector3 outboard = pivot.TransformDirection(new Vector3(side, 0f, 0f));
             Vector3 blade = pivot.position + outboard * bladeDistance;
             float water = Ferry.Water.WaveField.Height(blade.x, blade.z, Time.time);
-            if (blade.y > water + 0.12f)
+            bool now = blade.y <= water + 0.12f;
+
+            // Момент входа лопасти в воду — звук плеска.
+            if (now && !inWater && Ferry.Audio.BoatAudio.Instance != null && boat != null)
+            {
+                Ferry.Audio.BoatAudio.Instance.PlaySplash(blade, Mathf.Clamp01(Mathf.Abs(boat.Speed) / 3f));
+            }
+
+            inWater = now;
+            if (!now)
             {
                 return;
             }

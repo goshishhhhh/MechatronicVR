@@ -1,4 +1,5 @@
 using System.IO;
+using Ferry.Audio;
 using Ferry.Boat;
 using Ferry.Game;
 using Ferry.Platform;
@@ -142,6 +143,7 @@ namespace Ferry.EditorTools
             light.range = 9f;
             light.shadows = LightShadows.Soft;
             lanternLight.AddComponent<FlickerLight>();
+            AddFireSound(lanternLight, 0.35f, 12f);
 
             // XR-рига: игрок сидит на среднем сиденье
             Camera seatCamera = BuildXrRig(boatRoot.transform);
@@ -190,6 +192,25 @@ namespace Ferry.EditorTools
 
         private const string WorldDir = "Assets/Models/World/";
 
+        private static AudioClip LoadClip(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Audio/{name}.wav");
+
+        /// <summary>Потрескивание огня как объёмный зацикленный источник на лампе или фонаре.</summary>
+        private static void AddFireSound(GameObject lamp, float volume, float maxDistance)
+        {
+            var fire = lamp.AddComponent<AudioSource>();
+            fire.clip = LoadClip("fire_crackle");
+            fire.loop = true;
+            fire.playOnAwake = true;
+            fire.spatialBlend = 1f;
+            fire.rolloffMode = AudioRolloffMode.Linear;
+            fire.minDistance = 1f;
+            fire.maxDistance = maxDistance;
+            fire.volume = volume;
+        }
+
+        private static AudioClip _bellClip;
+        private static AudioClip _bellClip2;
+
         private static void BuildLevel(GameObject boatRoot, GameObject systems, Material[] baseMaterials)
         {
             var mats = new System.Collections.Generic.List<Material>(baseMaterials)
@@ -205,6 +226,8 @@ namespace Ferry.EditorTools
             Material cloakB = mats.Find(m => m.name == "Cloak_B");
             Material[] all = mats.ToArray();
 
+            _bellClip = LoadClip("bell_buoy_0");
+            _bellClip2 = LoadClip("bell_buoy_1");
             Material beamMat = CreateGlowMaterial("Glow_Beam", new Color(1f, 0.70f, 0.30f) * 1.1f, 1.6f, 0.7f);
             Material ringMat = CreateGlowMaterial("Glow_Ring", new Color(1f, 0.68f, 0.28f) * 1.8f, 1.0f, 0.9f);
 
@@ -281,6 +304,23 @@ namespace Ferry.EditorTools
             PlaceIsland("Island_A", new Vector3(80f, 0f, -45f), 300f, world.transform, all);
             PlaceIsland("Island_B", new Vector3(-70f, 0f, -20f), 40f, world.transform, all);
 
+            // Звук: петли воды, ветра и музыки, разовые звуки событий
+            var audioGo = new GameObject("Audio");
+            var audio = audioGo.AddComponent<BoatAudio>();
+            SetField(audio, "boat", boatRoot.GetComponent<BoatController>());
+            SetField(audio, "motion", boatRoot.GetComponent<BoatMotion>());
+            SetField(audio, "waterAmbience", LoadClip("water_ambience"));
+            SetField(audio, "windAmbience", LoadClip("wind_ambience"));
+            SetField(audio, "music", LoadClip("music_night"));
+            SetObjectArray(audio, "oarSplashes", new Object[] { LoadClip("oar_splash_0"), LoadClip("oar_splash_1"), LoadClip("oar_splash_2"), LoadClip("oar_splash_3") });
+            SetObjectArray(audio, "oarCreaks", new Object[] { LoadClip("oar_creak_0"), LoadClip("oar_creak_1") });
+            SetObjectArray(audio, "hullCreaks", new Object[] { LoadClip("hull_creak_0"), LoadClip("hull_creak_1") });
+            SetObjectArray(audio, "footsteps", new Object[] { LoadClip("footstep_0"), LoadClip("footstep_1"), LoadClip("footstep_2"), LoadClip("footstep_3"), LoadClip("footstep_4") });
+            SetObjectArray(audio, "hitWoods", new Object[] { LoadClip("hit_wood_0"), LoadClip("hit_wood_1"), LoadClip("hit_wood_2") });
+            SetField(audio, "dockThump", LoadClip("dock_thump"));
+            SetField(audio, "spill", LoadClip("spill"));
+            SetField(audio, "chime", LoadClip("chime_arrive"));
+
             // Баланс с грузом: пассажиры смещаются, игрок гасит крен наклоном корпуса
             var balance = boatRoot.AddComponent<BoatBalance>();
             SetField(balance, "motion", boatRoot.GetComponent<BoatMotion>());
@@ -321,6 +361,7 @@ namespace Ferry.EditorTools
             lamp.range = 14f;
             lamp.shadows = LightShadows.None;
             lampGo.AddComponent<FlickerLight>();
+            AddFireSound(lampGo, 0.25f, 16f);
 
             GameObject beacon = CreateGlow("Beacon", root.transform, ProceduralGlow.Kind.Beam, 0.35f, 28f, beamMat);
             GameObject ring = CreateGlow("BerthRing", root.transform, ProceduralGlow.Kind.Ring, 1f, 1f, ringMat);
@@ -487,6 +528,11 @@ namespace Ferry.EditorTools
                         buoy.AddComponent<FloatOnWaves>();
                         var buoyObstacle = buoy.AddComponent<Obstacle2D>();
                         SetFloat(buoyObstacle, "radius", 0.5f);
+
+                        var bell = buoy.AddComponent<AudioSource>();
+                        bell.clip = index % 2 == 0 ? _bellClip : _bellClip2;
+                        bell.playOnAwake = false;
+                        buoy.AddComponent<BuoyBell>();
                         Transform glowT = buoy.transform.Find("Buoy_Glow");
                         if (glowT != null)
                         {
