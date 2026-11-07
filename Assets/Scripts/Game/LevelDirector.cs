@@ -68,6 +68,7 @@ namespace Ferry.Game
 
         private void Update()
         {
+            if (Ferry.Game.GameMenu.IsBlocking) return;
             float dt = Time.deltaTime;
             if (_running)
             {
@@ -115,7 +116,7 @@ namespace Ferry.Game
                 case State.Finished:
                     if (Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame)
                     {
-                        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+                        GameMenu.Reload(true);
                     }
 
                     break;
@@ -310,6 +311,7 @@ namespace Ferry.Game
 
         private void OnGUI()
         {
+            if (Ferry.Game.GameMenu.IsBlocking) return;
             if (_pixel == null)
             {
                 return;

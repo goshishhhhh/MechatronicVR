@@ -110,6 +110,7 @@ namespace Ferry.Boat
 
         private void Update()
         {
+            if (Ferry.Game.GameMenu.IsBlocking) return;
             float dt = Time.deltaTime;
 
             float target = _leanOverride ?? ReadLean();

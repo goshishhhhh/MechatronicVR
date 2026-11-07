@@ -101,6 +101,7 @@ namespace Ferry.XR
 
         private void Update()
         {
+            if (Ferry.Game.GameMenu.IsBlocking) return;
             if (_cycle.WasPressedThisFrame())
             {
                 SetView((View)(((int)_view + 1) % Names.Length));
@@ -192,6 +193,7 @@ namespace Ferry.XR
 
         private void OnGUI()
         {
+            if (Ferry.Game.GameMenu.IsBlocking) return;
             if (!enabled || _observer == null)
             {
                 return;

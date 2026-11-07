@@ -28,6 +28,7 @@ namespace Ferry.Platform
 
         private void OnGUI()
         {
+            if (Ferry.Game.GameMenu.IsBlocking) return;
             if (!visible || bridge == null)
             {
                 return;
@@ -48,7 +49,7 @@ namespace Ferry.Platform
             Bar(new Rect(22, 102, w - 20, 14), "Roll", bridge.Roll, -bridge.RollLimit, bridge.RollLimit);
 
             GUI.Label(new Rect(22, 126, w - 20, 118),
-                "Ход: W/S/A/D, стрелки, стик\nНаклон корпуса (баланс): Q / E\nОбзор без шлема: ПКМ + мышь\nСмена вида: C или кнопка справа\nПолный экран: F11, Esc — выход\nКалибровка позы: R или кнопка B\nЗвук вкл/выкл: M   ·   F1 — скрыть панель");
+                "Ход: W/S/A/D, стрелки, стик\nНаклон корпуса (баланс): Q / E\nОбзор без шлема: ПКМ + мышь\nСмена вида: C или кнопка справа\nПолный экран: F11, Esc — пауза\nКалибровка позы: R или кнопка B\nЗвук вкл/выкл: M   ·   F1 — скрыть панель");
         }
 
         private void Bar(Rect r, string label, float value, float min, float max)

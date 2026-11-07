@@ -1,6 +1,6 @@
 using Ferry.Boat;
 using UnityEngine;
-using UnityEngine.InputSystem;
+using Ferry.Game;
 
 namespace Ferry.Audio
 {
@@ -33,7 +33,6 @@ namespace Ferry.Audio
         [SerializeField] private AudioClip chime;
 
         [Header("Громкость")]
-        [SerializeField, Range(0f, 1f)] private float masterVolume = 1f;
         [SerializeField, Range(0f, 1f)] private float musicVolume = 0.26f;
 
         private const int PoolSize = 10;
@@ -43,8 +42,6 @@ namespace Ferry.Audio
         private AudioSource _music;
         private AudioSource[] _pool;
         private int _poolIndex;
-        private InputAction _mute;
-        private bool _muted;
         private float _nextCreak;
         private float _windSeed;
 
@@ -63,23 +60,18 @@ namespace Ferry.Audio
                 _pool[i] = CreateSource("OneShot" + i, spatial: 1f, maxDistance: 45f);
             }
 
-            _mute = new InputAction("Mute", InputActionType.Button, "<Keyboard>/m");
+            _music.GetComponent<AudioLevel>().Music = true;
+            _music.ignoreListenerPause = true;
             _nextCreak = Time.time + 3f;
         }
 
-        private void OnEnable() => _mute.Enable();
-
-        private void OnDisable() => _mute.Disable();
-
         private void OnDestroy()
         {
-            _mute.Dispose();
             if (Instance == this)
             {
                 Instance = null;
             }
 
-            AudioListener.volume = 1f;
         }
 
         private AudioSource CreateSource(string name, float spatial, float maxDistance)
@@ -100,7 +92,7 @@ namespace Ferry.Audio
             AudioSource s = CreateSource(name, spatial: 0f, maxDistance: 500f);
             s.clip = clip;
             s.loop = true;
-            s.volume = volume;
+            AudioLevel.SetVolume(s, volume);
             if (clip != null)
             {
                 s.timeSamples = Random.Range(0, clip.samples);
@@ -112,22 +104,15 @@ namespace Ferry.Audio
 
         private void Update()
         {
-            if (_mute.WasPressedThisFrame())
-            {
-                _muted = !_muted;
-            }
-
-            AudioListener.volume = _muted ? 0f : masterVolume;
-
             float speed01 = boat != null ? Mathf.Clamp01(Mathf.Abs(boat.Speed) / 3f) : 0f;
             float gust = Mathf.PerlinNoise(Time.time * 0.15f + _windSeed, 0.7f);
 
-            _water.volume = Mathf.Lerp(0.55f, 1f, speed01);
+            AudioLevel.SetVolume(_water, Mathf.Lerp(0.55f, 1f, speed01));
             _water.pitch = Mathf.Lerp(0.97f, 1.06f, speed01);
-            _wind.volume = 0.18f + gust * 0.35f + speed01 * 0.3f;
-            _music.volume = musicVolume;
+            AudioLevel.SetVolume(_wind, 0.18f + gust * 0.35f + speed01 * 0.3f);
+            AudioLevel.SetVolume(_music, musicVolume);
 
-            UpdateHullCreak(speed01);
+            if (!GameMenu.IsBlocking) UpdateHullCreak(speed01);
         }
 
         private void UpdateHullCreak(float speed01)
@@ -152,7 +137,7 @@ namespace Ferry.Audio
 
         public void PlayAt(AudioClip clip, Vector3 position, float volume = 1f, float pitch = 1f)
         {
-            if (clip == null)
+            if (clip == null || GameMenu.IsBlocking)
             {
                 return;
             }
@@ -161,7 +146,7 @@ namespace Ferry.Audio
             _poolIndex = (_poolIndex + 1) % PoolSize;
             s.transform.position = position;
             s.pitch = pitch;
-            s.volume = volume;
+            AudioLevel.SetVolume(s, volume);
             s.clip = clip;
             s.Play();
         }

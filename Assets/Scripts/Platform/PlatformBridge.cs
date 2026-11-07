@@ -86,7 +86,8 @@ namespace Ferry.Platform
             targetPitch = Mathf.Clamp(targetPitch, pitchLimits.x, pitchLimits.y);
             targetRoll = Mathf.Clamp(targetRoll, -rollLimit, rollLimit);
 
-            float k = 1f - Mathf.Exp(-smoothing * Time.deltaTime);
+            if (Ferry.Game.GameMenu.IsBlocking) { targetPitch = 0f; targetRoll = 0f; }
+            float k = 1f - Mathf.Exp(-smoothing * Time.unscaledDeltaTime);
             _pitch = Mathf.Lerp(_pitch, targetPitch, k);
             _roll = Mathf.Lerp(_roll, targetRoll, k);
 

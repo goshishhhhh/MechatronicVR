@@ -53,6 +53,7 @@ namespace Ferry.Boat
 
         private void Update()
         {
+            if (Ferry.Game.GameMenu.IsBlocking) return;
             float dt = Time.deltaTime;
             Quaternion heading = Quaternion.Euler(0f, _yaw, 0f);
             Vector3 pos = transform.position;
@@ -67,11 +68,11 @@ namespace Ferry.Boat
             Vector3 right = (starboard - port).normalized;
             Vector3 up = Vector3.Cross(forward, right).normalized;
 
-            Quaternion targetTilt = Quaternion.FromToRotation(Vector3.up, Vector3.Slerp(Vector3.up, up, tiltGain));
+            Quaternion targetTilt = Quaternion.FromToRotation(Vector3.up, Vector3.Slerp(Vector3.up, up, tiltGain * Ferry.Game.GameSettings.Rocking));
 
             if (_kick.sqrMagnitude > 0.0001f)
             {
-                Quaternion kickLocal = Quaternion.Euler(_kick.x, 0f, _kick.y);
+                Quaternion kickLocal = Quaternion.Euler(_kick.x * Ferry.Game.GameSettings.Rocking, 0f, _kick.y * Ferry.Game.GameSettings.Rocking);
                 targetTilt = heading * kickLocal * Quaternion.Inverse(heading) * targetTilt;
                 _kick = Vector2.Lerp(_kick, Vector2.zero, 1f - Mathf.Exp(-2.5f * dt));
             }

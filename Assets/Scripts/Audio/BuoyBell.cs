@@ -21,13 +21,13 @@ namespace Ferry.Audio
             _source.minDistance = 4f;
             _source.maxDistance = 70f;
             _source.pitch = Random.Range(0.93f, 1.08f);
-            _source.volume = volume;
+            AudioLevel.SetVolume(_source, volume);
             _next = Time.time + Random.Range(0f, interval.y);
         }
 
         private void Update()
         {
-            if (Time.time < _next)
+            if (Ferry.Game.GameMenu.IsBlocking || Time.time < _next)
             {
                 return;
             }

@@ -69,6 +69,7 @@ namespace Ferry.Boat
 
         private void Update()
         {
+            if (Ferry.Game.GameMenu.IsBlocking) return;
             if (boat == null)
             {
                 return;

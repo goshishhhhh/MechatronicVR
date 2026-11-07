@@ -155,6 +155,7 @@ namespace Ferry.EditorTools
             var hud = systems.AddComponent<PlatformDebugHud>();
             SetField(hud, "bridge", bridge);
             systems.AddComponent<FullscreenToggle>();
+            systems.AddComponent<GameMenu>();
             var views = systems.AddComponent<CameraViews>();
             SetField(views, "boat", motion);
             SetField(views, "seatCamera", seatCamera);
@@ -210,6 +211,7 @@ namespace Ferry.EditorTools
             fire.minDistance = 1f;
             fire.maxDistance = maxDistance;
             fire.volume = volume;
+            lamp.AddComponent<AudioLevel>();
         }
 
         private static AudioClip _bellClip;
