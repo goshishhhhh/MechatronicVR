@@ -23,7 +23,7 @@ using UnityEngine.XR.OpenXR.Features.Interactions;
 namespace Ferry.EditorTools
 {
     /// <summary>Собирает основную сцену «Паромщика» и настраивает XR одной командой меню.</summary>
-    public static class FerrySceneBuilder
+    public static partial class FerrySceneBuilder
     {
         private const string ScenePath = "Assets/Scenes/Main.unity";
         private const string ModelPath = "Assets/Models/Ferry/FerryBoat.fbx";
@@ -40,14 +40,20 @@ namespace Ferry.EditorTools
             // Море: свой шейдер с вырезом под корпус, чтобы вода не просвечивала внутри лодки.
             Material water = LoadOrCreate("Water", "Ferry/Sea");
             water.shader = Shader.Find("Ferry/Sea");
-            water.SetColor("_BaseColor", new Color(0.012f, 0.045f, 0.07f));
-            water.SetFloat("_Smoothness", 0.62f);
-            water.SetFloat("_DetailStrength", 0.55f);
-            water.SetFloat("_ReflectionStrength", 1.0f);
+            water.SetColor("_BaseColor", new Color(.033f, .075f, .088f));
+            water.SetColor("_ZenithColor", new Color(.018f, .034f, .065f));
+            water.SetColor("_HorizonColor", new Color(.115f, .18f, .22f));
+            water.SetColor("_MoonColor", new Color(.87f, .94f, 1f));
+            water.SetColor("_FoamColor", new Color(.40f, .56f, .62f));
+            water.SetFloat("_MoonSize", .037f);
+            water.SetFloat("_Smoothness", .57f);
+            water.SetFloat("_DetailStrength", .63f);
+            water.SetFloat("_ReflectionStrength", .83f);
             EditorUtility.SetDirty(water);
             Material wood = CreateLit("Boat_Wood", new Color(0.50f, 0.30f, 0.16f), 0.2f);
             Material woodDark = CreateLit("Boat_WoodDark", new Color(0.30f, 0.18f, 0.10f), 0.2f);
-            Material metal = CreateLit("Boat_Metal", new Color(0.18f, 0.18f, 0.20f), 0.5f);
+            Material metal = CreateLit("Boat_Metal", new Color(.12f, .14f, .15f), .44f);
+            metal.SetFloat("_Metallic", .23f);
 
             // Доски: процедурная текстура, цвет берётся из неё.
             Texture2D woodTex = CreateWoodTexture();
@@ -97,12 +103,13 @@ namespace Ferry.EditorTools
 
                 oarPivotL = CreateOarPivot(model.transform, "OarPivot_L", "Oarlock_L", "Oar_L");
                 oarPivotR = CreateOarPivot(model.transform, "OarPivot_R", "Oarlock_R", "Oar_R");
+                AddLanternFrame(model.transform, metal);
             }
 
             // Гребец сидит на среднем сиденье; вёсла следуют за его руками
             var characterMats = new[]
             {
-                CreateLit("Cloak_A", new Color(0.10f, 0.11f, 0.16f), 0.15f),
+                CreateLit("Cloak_A", new Color(.15f, .19f, .22f), .18f),
                 CreateLit("Skin", new Color(0.62f, 0.45f, 0.34f), 0.2f),
                 CreateLit("Hat_Felt", new Color(0.14f, 0.09f, 0.07f), 0.15f),
             };
@@ -138,8 +145,8 @@ namespace Ferry.EditorTools
             lanternLight.transform.localPosition = new Vector3(0f, 1.05f, 1.4f);
             var light = lanternLight.AddComponent<Light>();
             light.type = LightType.Point;
-            light.color = new Color(1f, 0.72f, 0.42f);
-            light.intensity = 2.2f;
+            light.color = new Color(1f, .77f, .48f);
+            light.intensity = 1.7f;
             light.range = 9f;
             light.shadows = LightShadows.Soft;
             lanternLight.AddComponent<FlickerLight>();
@@ -166,7 +173,7 @@ namespace Ferry.EditorTools
             waterGo.GetComponent<WaterSurface>().SetTarget(boatRoot.transform);
 
             boatRoot.AddComponent<BoatCollision>();
-            BuildLevel(boatRoot, systems, new[] { wood, woodDark, metal, glow });
+            BuildLevel(boatRoot, systems, waterGo.GetComponent<WaterSurface>(), new[] { wood, woodDark, metal, glow });
             var headsetHud = systems.AddComponent<VoyageHeadsetHud>();
             SetField(headsetHud, "head", seatCamera);
             SetField(headsetHud, "voyage", systems.GetComponent<LevelDirector>());
@@ -223,24 +230,24 @@ namespace Ferry.EditorTools
         private static AudioClip _bellClip;
         private static AudioClip _bellClip2;
 
-        private static void BuildLevel(GameObject boatRoot, GameObject systems, Material[] baseMaterials)
+        private static void BuildLevel(GameObject boatRoot, GameObject systems, WaterSurface water, Material[] baseMaterials)
         {
             var mats = new System.Collections.Generic.List<Material>(baseMaterials)
             {
-                CreateLit("Cloak_A", new Color(0.10f, 0.11f, 0.16f), 0.15f),
-                CreateLit("Cloak_B", new Color(0.24f, 0.11f, 0.10f), 0.15f),
-                CreateLit("Rock_Stone", new Color(0.20f, 0.22f, 0.27f), 0.2f),
+                CreateLit("Cloak_A", new Color(.15f, .19f, .22f), .18f),
+                CreateLit("Cloak_B", new Color(.27f, .14f, .105f), .17f),
+                CreateLit("Rock_Stone", new Color(.28f, .31f, .32f), .24f),
                 CreateLit("Buoy_Red", new Color(0.72f, 0.10f, 0.08f), 0.4f),
                 CreateLit("Buoy_White", new Color(0.84f, 0.84f, 0.82f), 0.4f),
-                CreateLit("Island_Grass", new Color(0.05f, 0.10f, 0.06f), 0.1f),
-                CreateLit("Tree_Pine", new Color(0.03f, 0.08f, 0.055f), 0.1f),
+                CreateLit("Island_Grass", new Color(.13f, .20f, .16f), .12f),
+                CreateLit("Tree_Pine", new Color(.085f, .15f, .135f), .14f),
             };
             Material cloakB = mats.Find(m => m.name == "Cloak_B");
             Material[] all = mats.ToArray();
 
             _bellClip = LoadClip("bell_buoy_0");
             _bellClip2 = LoadClip("bell_buoy_1");
-            Material beamMat = CreateGlowMaterial("Glow_Beam", new Color(1f, 0.70f, 0.30f) * 1.1f, 1.6f, 0.7f);
+            Material beamMat = CreateGlowMaterial("Glow_Beam", new Color(1f, .70f, .30f) * .67f, 1.8f, .47f);
             Material ringMat = CreateGlowMaterial("Glow_Ring", new Color(1f, 0.68f, 0.28f) * 1.8f, 1.0f, 0.9f);
 
             var world = new GameObject("World");
@@ -249,6 +256,13 @@ namespace Ferry.EditorTools
             DockStop dockA = BuildDock("Старт", new Vector3(-8f, 0f, 2f), 90f, +1f, "Island_A", world.transform, all, beamMat, ringMat);
             DockStop dockB = BuildDock("Мельница", new Vector3(22f, 0f, 110f), -90f, -1f, "Island_B", world.transform, all, beamMat, ringMat);
             DockStop dockC = BuildDock("Старая пристань", new Vector3(-20f, 0f, 230f), 90f, +1f, "Island_A", world.transform, all, beamMat, ringMat);
+            AddRiverLandmarks(dockA, dockB, dockC, baseMaterials[1], baseMaterials[3]);
+            SetObjectArray(water, "banks", new Object[]
+            {
+                dockA.GetComponentInChildren<Obstacle2D>(),
+                dockB.GetComponentInChildren<Obstacle2D>(),
+                dockC.GetComponentInChildren<Obstacle2D>(),
+            });
 
             // Пассажиры: двое стоят на причале «Мельница» (аниматор: покой, ходьба, сидит),
             // места для них — на кормовом сиденье лодки
@@ -318,6 +332,11 @@ namespace Ferry.EditorTools
             PlaceIsland("Island_B", new Vector3(30f, 0f, 300f), 90f, world.transform, all);
             PlaceIsland("Island_A", new Vector3(80f, 0f, -45f), 300f, world.transform, all);
             PlaceIsland("Island_B", new Vector3(-70f, 0f, -20f), 40f, world.transform, all);
+
+            PlaceIsland("Island_A", new Vector3(-41f, 0f, 40f), 37f, world.transform, all);
+            PlaceIsland("Island_B", new Vector3(-50f, 0f, 58f), 16f, world.transform, all);
+            PlaceIsland("Island_A", new Vector3(48f, 0f, 57f), 72f, world.transform, all);
+            PlaceIsland("Island_B", new Vector3(57f, 0f, 72f), 105f, world.transform, all);
 
             // Звук: петли воды, ветра и музыки, разовые звуки событий
             var audioGo = new GameObject("Audio");
@@ -391,20 +410,34 @@ namespace Ferry.EditorTools
             falls.transform.SetParent(parent, false);
             falls.transform.position = new Vector3(-12f, 0f, 258f);
             Material flowingWater = LoadOrCreate("Waterfall", "Ferry/Waterfall");
+            Material poolFoam = LoadOrCreate("Waterfall_Foam", "Ferry/Foam");
+            poolFoam.SetColor("_Color", new Color(.54f, .67f, .73f));
+            poolFoam.SetFloat("_Softness", 1.7f);
+            EditorUtility.SetDirty(poolFoam);
             for (int i = 0; i < 5; i++)
             {
-                float x = (i - 2) * 3.4f;
-                float height = 6.8f - Mathf.Abs(i - 2) * .75f;
-                Vector3 at = falls.transform.position + new Vector3(x, height * .45f, .2f * i);
-                GameObject cliff = PlaceModel("Rock_A", falls.transform, at + new Vector3(0f, 0f, 2.4f), i * 34f, materials);
-                cliff.transform.localScale = new Vector3(2.65f, 4.2f, 2.1f);
-                var curtain = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                curtain.name = "Water curtain";
-                Object.DestroyImmediate(curtain.GetComponent<Collider>());
-                curtain.transform.SetParent(falls.transform, false);
-                curtain.transform.position = at;
-                curtain.transform.localScale = new Vector3(3.8f, height, 1f);
-                curtain.GetComponent<Renderer>().sharedMaterial = flowingWater;
+                float x = (i - 2) * 3.6f;
+                float height = 7.7f - Mathf.Abs(i - 2) * 1.03f;
+                Vector3 pillar = falls.transform.position + new Vector3(x, 0f, 1.25f + .7f * Mathf.Abs(i - 2));
+                GameObject cliff = PlaceModel(i % 2 == 0 ? "Rock_A" : "Rock_B", falls.transform, pillar, i * 29f, materials);
+                cliff.transform.localScale = new Vector3(2.5f, 1f, 2.35f);
+                Bounds bounds = RendererBounds(cliff);
+                cliff.transform.localScale = new Vector3(2.5f, height / Mathf.Max(.1f, bounds.size.y), 2.35f);
+                bounds = RendererBounds(cliff);
+                cliff.transform.position += Vector3.up * (-.45f - bounds.min.y);
+
+                if (i == 0 || i == 4) continue;
+                float stream = height - .52f - (i == 2 ? .2f : .45f);
+                Vector3 water = new Vector3(pillar.x + .13f, .5f * stream, bounds.min.z - .22f);
+                WaterfallQuad("Falling water", falls.transform, water, new Vector3(i == 2 ? 3.15f : 2.32f, stream, 1f),
+                    Quaternion.Euler(0f, (i - 2) * 8f, 0f), flowingWater);
+                for (int lobe = -1; lobe <= 1; lobe++)
+                {
+                    Vector3 baseFoam = new Vector3(water.x + .79f * lobe, .18f, water.z - .66f - .20f * Mathf.Abs(lobe));
+                    var foam = WaterfallQuad("Foaming basin", falls.transform, baseFoam, new Vector3(2.4f, 1.7f, 1f),
+                        Quaternion.Euler(90f, lobe * 13f, 0f), poolFoam);
+                    SetFloat(foam.AddComponent<FloatOnWaves>(), "heightOffset", .125f + .02f * (lobe + 1));
+                }
             }
             SetFloat(falls.AddComponent<Obstacle2D>(), "radius", 8f);
             var ambience = falls.AddComponent<AudioSource>();
@@ -417,6 +450,30 @@ namespace Ferry.EditorTools
             ambience.maxDistance = 52f;
             ambience.volume = .76f;
             falls.AddComponent<AudioLevel>();
+        }
+
+        private static Bounds RendererBounds(GameObject model)
+        {
+            var renderers = model.GetComponentsInChildren<Renderer>();
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+                bounds.Encapsulate(renderers[i].bounds);
+            return bounds;
+        }
+
+        private static GameObject WaterfallQuad(string name, Transform parent, Vector3 position, Vector3 size,
+            Quaternion rotation, Material material)
+        {
+            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            quad.name = name;
+            Object.DestroyImmediate(quad.GetComponent<Collider>());
+            quad.transform.SetParent(parent, false);
+            quad.transform.SetPositionAndRotation(position, rotation);
+            quad.transform.localScale = size;
+            var renderer = quad.GetComponent<Renderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            return quad;
         }
 
         private static DockStop BuildDock(string name, Vector3 tip, float yaw, float side, string island,
@@ -442,7 +499,7 @@ namespace Ferry.EditorTools
             lampGo.AddComponent<FlickerLight>();
             AddFireSound(lampGo, 0.25f, 16f);
 
-            GameObject beacon = CreateGlow("Beacon", root.transform, ProceduralGlow.Kind.Beam, 0.35f, 28f, beamMat);
+            GameObject beacon = CreateGlow("Beacon", root.transform, ProceduralGlow.Kind.Beam, .32f, 21f, beamMat);
             GameObject ring = CreateGlow("BerthRing", root.transform, ProceduralGlow.Kind.Ring, 1f, 1f, ringMat);
 
             var dock = root.AddComponent<DockStop>();
@@ -777,23 +834,34 @@ namespace Ferry.EditorTools
             // Переиспользуем ассет: CreateAsset на существующем пути ломает ссылки при повторной сборке сцены.
             Material sky = LoadOrCreate("Sky", "Ferry/NightSky");
             sky.shader = Shader.Find("Ferry/NightSky");
+            var horizon = new Color(.115f, .18f, .22f);
+            sky.SetColor("_ZenithColor", new Color(.018f, .034f, .065f));
+            sky.SetColor("_HorizonColor", horizon);
+            sky.SetColor("_GroundColor", new Color(.064f, .10f, .13f));
+            sky.SetColor("_MoonColor", new Color(.87f, .94f, 1f));
+            sky.SetFloat("_MoonSize", .037f);
+            sky.SetFloat("_HaloStrength", .37f);
+            sky.SetFloat("_StarDensity", .029f);
+            sky.SetFloat("_StarBrightness", 1.18f);
             EditorUtility.SetDirty(sky);
 
             RenderSettings.skybox = sky;
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.20f, 0.24f, 0.35f);
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(.31f, .39f, .47f);
+            RenderSettings.ambientEquatorColor = new Color(.17f, .23f, .27f);
+            RenderSettings.ambientGroundColor = new Color(.095f, .11f, .14f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = new Color(0.05f, 0.08f, 0.12f);
-            RenderSettings.fogDensity = 0.028f;
+            RenderSettings.fogColor = horizon;
+            RenderSettings.fogDensity = .0165f;
 
             var moon = new GameObject("Moonlight");
             // Свет идёт к игроку: луна стоит впереди над горизонтом, блик на воде ведёт к лодке.
-            moon.transform.rotation = Quaternion.Euler(21f, 205f, 0f);
+            moon.transform.rotation = Quaternion.Euler(14f, 205f, 0f);
             var light = moon.AddComponent<Light>();
             light.type = LightType.Directional;
-            light.color = new Color(0.50f, 0.60f, 0.90f);
-            light.intensity = 1.8f;
+            light.color = new Color(.64f, .76f, .95f);
+            light.intensity = 1.34f;
             light.shadows = LightShadows.Soft;
             RenderSettings.sun = light;
             moon.AddComponent<SkyMoon>();
