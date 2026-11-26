@@ -1,4 +1,4 @@
-using System;
+using System.IO;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -29,6 +29,13 @@ namespace Ferry.EditorTools
 
             BuildReport report = BuildPipeline.BuildPlayer(options);
             BuildSummary summary = report.summary;
+            if (summary.result == BuildResult.Succeeded)
+            {
+                string output = Path.GetDirectoryName(OutputPath);
+                foreach (string launcher in new[] { "Play.cmd", "Play-Futurift.cmd" })
+                    File.Copy(Path.Combine("Tools/Release", launcher), Path.Combine(output, launcher), true);
+                File.Copy("Docs/Lab.md", Path.Combine(output, "Lab.md"), true);
+            }
             Debug.Log($"Ferry build: {summary.result}, size {summary.totalSize / (1024 * 1024)} MB, errors {summary.totalErrors}");
             if (Application.isBatchMode)
             {

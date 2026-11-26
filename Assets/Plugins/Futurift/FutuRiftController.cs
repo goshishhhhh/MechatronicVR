@@ -7,27 +7,43 @@ using Futurift.Options;
 
 namespace Futurift
 {
-    public class FutuRiftController
+    public class FutuRiftController : IDisposable
     {
         private readonly IDataSender _dataSender;
         private readonly byte[] _buffer = new byte[33];
         private readonly Timer _timer;
+        private readonly object _sync = new object();
 
         private float _pitch;
         private float _roll;
+        private bool _disposed;
+        private bool _running;
+        private volatile string _lastError = string.Empty;
 
         public bool IsConnected => _dataSender.IsConnected;
 
+        /// <summary>Последняя ошибка отправки (UDP/COM), пустая строка — ошибок не было.</summary>
+        public string LastError => _lastError;
+
         public float Pitch
         {
-            get => _pitch;
-            set => _pitch = value.Clamp(-15, 21);
+            get { lock (_sync) return _pitch; }
+            set { lock (_sync) _pitch = value.Clamp(-15, 21); }
         }
 
         public float Roll
         {
-            get => _roll;
-            set => _roll = value.Clamp(-18, 18);
+            get { lock (_sync) return _roll; }
+            set { lock (_sync) _roll = value.Clamp(-18, 18); }
+        }
+
+        public void SetAngles(float pitch, float roll)
+        {
+            lock (_sync)
+            {
+                _pitch = pitch.Clamp(-15, 21);
+                _roll = roll.Clamp(-18, 18);
+            }
         }
 
         public FutuRiftController(IDataSender dataSender, FutuRiftOptions futuRiftOptions = null)
@@ -40,39 +56,98 @@ namespace Futurift
             _buffer[3] = (byte)Flag.OneBlock;
 
             futuRiftOptions ??= new FutuRiftOptions();
-            _timer = new Timer(futuRiftOptions.interval);
+            _timer = new Timer(futuRiftOptions.interval) { AutoReset = true };
             _timer.Elapsed += Timer_Elapsed;
         }
 
         public void Start()
         {
-            _dataSender.Start();
-            _timer.Start();
+            lock (_sync)
+            {
+                if (_disposed) throw new ObjectDisposedException(nameof(FutuRiftController));
+                if (_running) return;
+                _dataSender.Start();
+                _running = true;
+                _timer.Start();
+            }
+        }
+
+        /// <summary>Немедленно отправить нейтральное положение, не дожидаясь следующего тика таймера.</summary>
+        public void SendNeutral()
+        {
+            lock (_sync)
+            {
+                _pitch = _roll = 0f;
+                Send();
+            }
         }
 
         public void Stop()
         {
-            _dataSender.Stop();
-            _timer.Stop();
+            lock (_sync)
+            {
+                if (!_running) return;
+                _running = false;
+                _timer.Stop();
+                _dataSender.Stop();
+            }
         }
 
-        private void Timer_Elapsed(object sender, ElapsedEventArgs e)
+        public void Dispose()
         {
-            byte index = 4;
+            lock (_sync)
+            {
+                if (_disposed) return;
+                Stop();
+                _disposed = true;
+                _timer.Elapsed -= Timer_Elapsed;
+                _timer.Dispose();
+            }
+        }
 
-            Fill(ref index, _pitch);
-            Fill(ref index, _roll);
+        public void StopAtNeutral()
+        {
+            lock (_sync)
+            {
+                SendNeutral();
+                Dispose();
+            }
+        }
 
-            _buffer[index++] = 0;
-            _buffer[index++] = 0;
-            _buffer[index++] = 0;
-            _buffer[index++] = 0;
+        private void Timer_Elapsed(object sender, ElapsedEventArgs e) => Send();
 
-            Fill(ref index, FullCRC(_buffer, 1, index));
+        private void Send()
+        {
+            // Таймер работает в отдельном потоке: буфер и углы читаем под замком,
+            // чтобы кадр Update не разорвал пакет между байтами.
+            lock (_sync)
+            {
+                if (!_running) return;
+                byte index = 4;
 
-            _buffer[index++] = MSG.EOM;
+                Fill(ref index, _pitch);
+                Fill(ref index, _roll);
 
-            _dataSender.SendData(_buffer);
+                _buffer[index++] = 0;
+                _buffer[index++] = 0;
+                _buffer[index++] = 0;
+                _buffer[index++] = 0;
+
+                Fill(ref index, FullCRC(_buffer, 1, index));
+
+                _buffer[index++] = MSG.EOM;
+
+                try
+                {
+                    _dataSender.SendData(_buffer);
+                    _lastError = string.Empty;
+                }
+                catch (Exception exception)
+                {
+                    // Исключение в фоновом потоке уронило бы всё приложение.
+                    _lastError = exception.Message;
+                }
+            }
         }
 
         private void Fill(ref byte index, float value)

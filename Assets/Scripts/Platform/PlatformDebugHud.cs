@@ -1,12 +1,20 @@
+using Ferry.Boat;
 using UnityEngine;
 
 namespace Ferry.Platform
 {
-    /// <summary>Экранный индикатор углов платформы для отладки без железа (F1 — показать/скрыть).</summary>
+    /// <summary>
+    /// Экранный индикатор углов платформы для отладки без железа (F1 — показать/скрыть).
+    /// Показывает также наклон лодки и локальный наклон шлема: на реальной платформе
+    /// по этим числам видно, складываются ли наклоны (двойной крен).
+    /// </summary>
     public class PlatformDebugHud : MonoBehaviour
     {
         [SerializeField] private PlatformBridge bridge;
-        [SerializeField] private bool visible = true;
+        [SerializeField] private BoatMotion boat;
+        [Tooltip("Камера/голова игрока: её локальный поворот — это наклон, который отдаёт шлем.")]
+        [SerializeField] private Transform head;
+        [SerializeField] private bool visible;
 
         private Texture2D _pixel;
 
@@ -15,6 +23,17 @@ namespace Ferry.Platform
             _pixel = new Texture2D(1, 1);
             _pixel.SetPixel(0, 0, Color.white);
             _pixel.Apply();
+
+            if (boat == null)
+            {
+                boat = FindAnyObjectByType<BoatMotion>();
+            }
+
+            if (head == null)
+            {
+                var camera = Camera.main;
+                head = camera != null ? camera.transform : null;
+            }
         }
 
         private void Update()
@@ -34,23 +53,48 @@ namespace Ferry.Platform
                 return;
             }
 
-            const float w = 300f;
-            const float h = 242f;
+            const float w = 340f;
+            const float h = 356f;
             GUI.color = new Color(0f, 0f, 0f, 0.55f);
             GUI.DrawTexture(new Rect(12, 12, w, h), _pixel);
             GUI.color = Color.white;
 
             string mode = bridge.SendToHardware
-                ? (bridge.HardwareConnected ? "платформа: связь есть" : "платформа: нет связи")
-                : "симуляция (без железа)";
+                ? $"UDP {bridge.SendRateHz} Гц (подтверждения нет)"
+                : bridge.LabMode ? "Режим стенда · F2 — разрешить UDP" : "симуляция (без железа)";
             GUI.Label(new Rect(22, 16, w - 20, 20), mode);
 
-            Bar(new Rect(22, 62, w - 20, 14), "Pitch", bridge.Pitch, bridge.PitchLimits.x, bridge.PitchLimits.y);
-            Bar(new Rect(22, 102, w - 20, 14), "Roll", bridge.Roll, -bridge.RollLimit, bridge.RollLimit);
+            Bar(new Rect(22, 62, w - 20, 14), "Pitch платформы", bridge.Pitch, bridge.PitchLimits.x, bridge.PitchLimits.y);
+            Bar(new Rect(22, 102, w - 20, 14), "Roll платформы", bridge.Roll, -bridge.RollLimit, bridge.RollLimit);
 
-            GUI.Label(new Rect(22, 126, w - 20, 118),
-                "Ход: W/S/A/D, стрелки, стик\nНаклон корпуса (баланс): Q / E\nОбзор без шлема: ПКМ + мышь\nСмена вида: C или кнопка справа\nПолный экран: F11, Esc — пауза\nКалибровка позы: R или кнопка B\nЗвук вкл/выкл: M   ·   F1 — скрыть панель");
+            string angles = boat != null
+                ? $"Лодка: pitch {boat.PitchDeg:0.0}°  roll {boat.RollDeg:0.0}°"
+                : "Лодка: не найдена";
+            GUI.Label(new Rect(22, 126, w - 20, 20), angles);
+
+            string hmd = head != null
+                ? $"Шлем (локально): pitch {Axis(head.localEulerAngles.x):0.0}°  roll {Axis(head.localEulerAngles.z):0.0}°"
+                : "Шлем: не найден";
+            GUI.Label(new Rect(22, 146, w - 20, 20), hmd);
+
+            if (boat != null && head != null)
+            {
+                GUI.Label(new Rect(22, 166, w - 20, 20),
+                    $"Сумма: pitch {boat.PitchDeg + Axis(head.localEulerAngles.x):0.0}°  roll {boat.RollDeg + Axis(head.localEulerAngles.z):0.0}°");
+            }
+
+            if (!string.IsNullOrEmpty(bridge.LastError))
+            {
+                GUI.color = new Color(1f, 0.55f, 0.4f);
+                GUI.Label(new Rect(22, 186, w - 20, 20), "Ошибка отправки: " + bridge.LastError);
+                GUI.color = Color.white;
+            }
+
+            GUI.Label(new Rect(22, 210, w - 20, 120),
+                "Ход: WASD, стрелки, стик\nБаланс: Q / E или смещение в шлеме\nПКМ — обзор · C — смена вида\nF11 — полный экран · Esc — пауза\nR / B — калибровка посадки\nM — звук · F1 — скрыть панель\nF2 — отправка в режиме стенда");
         }
+
+        private static float Axis(float degrees) => Mathf.DeltaAngle(0f, degrees);
 
         private void Bar(Rect r, string label, float value, float min, float max)
         {

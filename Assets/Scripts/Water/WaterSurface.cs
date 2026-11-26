@@ -33,11 +33,13 @@ namespace Ferry.Water
             float t = Time.time;
             for (int z = 0; z < side; z++)
             {
+                float lz = z * cellSize - half;
+                float worldZ = snapZ + lz;
+                float waveScale = RiverReach.WaveScale(worldZ);
                 for (int x = 0; x < side; x++)
                 {
                     float lx = x * cellSize - half;
-                    float lz = z * cellSize - half;
-                    float h = WaveField.Height(snapX + lx, snapZ + lz, t);
+                    float h = WaveField.Height(snapX + lx, worldZ, t, waveScale);
                     _vertices[z * side + x] = new Vector3(lx, h, lz);
                 }
             }

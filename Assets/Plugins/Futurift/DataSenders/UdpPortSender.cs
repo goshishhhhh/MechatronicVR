@@ -6,14 +6,13 @@ namespace Futurift.DataSenders
 {
     public class UdpPortSender : IDataSender
     {
-        public bool IsConnected => true;
+        public bool IsConnected => _udpClient != null;
 
-        private readonly UdpClient _udpClient;
+        private UdpClient _udpClient;
         private readonly IPEndPoint _endPoint;
 
         public UdpPortSender(UdpOptions options)
         {
-            _udpClient = new UdpClient();
             _endPoint = new IPEndPoint(IPAddress.Parse(options.ip), options.port);
         }
 
@@ -25,10 +24,13 @@ namespace Futurift.DataSenders
 
         public void Start()
         {
+            _udpClient ??= new UdpClient(_endPoint.AddressFamily);
         }
 
         public void Stop()
         {
+            _udpClient?.Dispose();
+            _udpClient = null;
         }
     }
 }

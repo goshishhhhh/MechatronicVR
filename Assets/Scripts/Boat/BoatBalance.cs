@@ -35,6 +35,8 @@ namespace Ferry.Boat
         [SerializeField] private float warnDegrees = 6f;
         [SerializeField] private float spillDegrees = 10f;
         [SerializeField] private float spillHold = 0.9f;
+        [Tooltip("Насколько быстро пассажиры успокаиваются, когда лодка идёт ровно (единиц комфорта в секунду).")]
+        [SerializeField] private float comfortRecovery = 0.35f;
 
         private InputAction _leanInput;
         private float? _leanOverride; // только для автоматической проверки
@@ -52,6 +54,8 @@ namespace Ferry.Boat
 
         /// <summary>Включено ли испытание (есть пассажиры на борту).</summary>
         public bool Active { get; set; }
+
+        public float IncidentWeight { get; set; }
 
         /// <summary>Доля нагрузки 0…1 (число пассажиров на борту).</summary>
         public float Load { get; set; } = 1f;
@@ -104,6 +108,8 @@ namespace Ferry.Boat
             _shiftTarget = 0f;
             _discomfort = 0f;
             _spillTimer = 0f;
+            _toastUntil = 0f;
+            IncidentWeight = 0f;
             Spills = 0;
             RollBias = 0f;
         }
@@ -167,7 +173,7 @@ namespace Ferry.Boat
             float passengers = -_shift * passengerAmplitude * Load;
             float gust = (Mathf.PerlinNoise(Time.time * 0.22f + _seed, 0.5f) - 0.5f) * 2f * gustAmplitude * (0.5f + 0.5f * Load);
             float heel = controller.TurnInput * Mathf.Clamp01(Mathf.Abs(controller.Speed) / 3f) * heelDegrees * Load;
-            return passengers + gust + heel;
+            return passengers + gust + heel + IncidentWeight;
         }
 
         private void UpdateDanger(float dt)
@@ -176,6 +182,11 @@ namespace Ferry.Boat
             if (abs > warnDegrees)
             {
                 _discomfort += (abs - warnDegrees) / (spillDegrees - warnDegrees) * dt;
+            }
+            else
+            {
+                // Ровный ход успокаивает пассажиров: без восстановления комфорт падал бы до нуля навсегда.
+                _discomfort = Mathf.Max(0f, _discomfort - comfortRecovery * dt);
             }
 
             if (abs > spillDegrees)
@@ -202,11 +213,13 @@ namespace Ferry.Boat
         private void ApplyVisuals()
         {
             // Пассажиры наклоняются в сторону смещённого веса, гребец — вместе с игроком.
-            foreach (var seat in passengerSeats)
+            for (int i = 0; i < passengerSeats.Length; i++)
             {
+                var seat = passengerSeats[i];
                 if (seat != null)
                 {
-                    seat.localRotation = Quaternion.Euler(0f, 0f, -_shift * 8f);
+                    float reaction = i == 0 ? -IncidentWeight * 2.2f : 0f;
+                    seat.localRotation = Quaternion.Euler(0f, 0f, -_shift * 8f + reaction);
                 }
             }
 

@@ -147,6 +147,9 @@ namespace Ferry.EditorTools
 
             // XR-рига: игрок сидит на среднем сиденье
             Camera seatCamera = BuildXrRig(boatRoot.transform);
+            var rowingInput = boatRoot.AddComponent<MotionRowing>();
+            SetField(rowingInput, "trackingSpace", seatCamera.transform.parent);
+            SetField(controller, "motionRowing", rowingInput);
 
             // Системы: мост к платформе и экранный индикатор
             var systems = new GameObject("Systems");
@@ -164,6 +167,9 @@ namespace Ferry.EditorTools
 
             boatRoot.AddComponent<BoatCollision>();
             BuildLevel(boatRoot, systems, new[] { wood, woodDark, metal, glow });
+            var headsetHud = systems.AddComponent<VoyageHeadsetHud>();
+            SetField(headsetHud, "head", seatCamera);
+            SetField(headsetHud, "voyage", systems.GetComponent<LevelDirector>());
 
             Directory.CreateDirectory("Assets/Scenes");
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -300,6 +306,9 @@ namespace Ferry.EditorTools
             PlaceRock("Rock_B", new Vector3(-14f, 0f, 160f), 95f, 1.4f, world.transform, all);
             PlaceRock("Rock_A", new Vector3(-26f, 0f, 190f), 250f, 1.9f, world.transform, all);
             PlaceRock("Rock_B", new Vector3(-9f, 0f, 204f), 33f, 1.4f, world.transform, all);
+            AddDriftwood(new Vector3(13f, 0f, 139f), 23f, world.transform, baseMaterials[1]);
+            AddDriftwood(new Vector3(-8f, 0f, 153f), -26f, world.transform, baseMaterials[1]);
+            BuildWaterfall(world.transform, all);
 
             // Далёкие острова для глубины горизонта
             PlaceIsland("Island_B", new Vector3(70f, 0f, 40f), 20f, world.transform, all);
@@ -344,6 +353,70 @@ namespace Ferry.EditorTools
             SetField(director, "dropoffDock", dockC);
             SetObjectArray(director, "passengers", passengers);
             SetObjectArray(director, "seatAnchors", seatAnchors);
+            var gangway = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            gangway.name = "Gangway";
+            gangway.transform.SetParent(world.transform, false);
+            Object.DestroyImmediate(gangway.GetComponent<Collider>());
+            gangway.GetComponent<Renderer>().sharedMaterial = baseMaterials[0];
+            gangway.SetActive(false);
+            SetField(director, "gangway", gangway.transform);
+            SetField(director, "lantern", boatRoot.transform.Find("LanternLight").gameObject);
+        }
+
+        private static void AddDriftwood(Vector3 position, float yaw, Transform parent, Material wood)
+        {
+            var driftwood = new GameObject("Driftwood");
+            driftwood.transform.SetParent(parent, false);
+            driftwood.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            driftwood.AddComponent<FloatOnWaves>();
+            var trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            trunk.name = "Trunk";
+            trunk.transform.SetParent(driftwood.transform, false);
+            trunk.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            trunk.transform.localScale = new Vector3(.38f, 1.65f, .38f);
+            Object.DestroyImmediate(trunk.GetComponent<Collider>());
+            trunk.GetComponent<Renderer>().sharedMaterial = wood;
+            for (int i = -1; i <= 1; i++)
+            {
+                var part = new GameObject("Driftwood obstacle");
+                part.transform.SetParent(driftwood.transform, false);
+                part.transform.localPosition = new Vector3(i * 1.05f, 0f, 0f);
+                SetFloat(part.AddComponent<Obstacle2D>(), "radius", .53f);
+            }
+        }
+
+        private static void BuildWaterfall(Transform parent, Material[] materials)
+        {
+            var falls = new GameObject("Moonlit falls");
+            falls.transform.SetParent(parent, false);
+            falls.transform.position = new Vector3(-12f, 0f, 258f);
+            Material flowingWater = LoadOrCreate("Waterfall", "Ferry/Waterfall");
+            for (int i = 0; i < 5; i++)
+            {
+                float x = (i - 2) * 3.4f;
+                float height = 6.8f - Mathf.Abs(i - 2) * .75f;
+                Vector3 at = falls.transform.position + new Vector3(x, height * .45f, .2f * i);
+                GameObject cliff = PlaceModel("Rock_A", falls.transform, at + new Vector3(0f, 0f, 2.4f), i * 34f, materials);
+                cliff.transform.localScale = new Vector3(2.65f, 4.2f, 2.1f);
+                var curtain = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                curtain.name = "Water curtain";
+                Object.DestroyImmediate(curtain.GetComponent<Collider>());
+                curtain.transform.SetParent(falls.transform, false);
+                curtain.transform.position = at;
+                curtain.transform.localScale = new Vector3(3.8f, height, 1f);
+                curtain.GetComponent<Renderer>().sharedMaterial = flowingWater;
+            }
+            SetFloat(falls.AddComponent<Obstacle2D>(), "radius", 8f);
+            var ambience = falls.AddComponent<AudioSource>();
+            ambience.clip = LoadClip("water_ambience");
+            ambience.loop = true;
+            ambience.playOnAwake = true;
+            ambience.spatialBlend = 1f;
+            ambience.rolloffMode = AudioRolloffMode.Linear;
+            ambience.minDistance = 8f;
+            ambience.maxDistance = 52f;
+            ambience.volume = .76f;
+            falls.AddComponent<AudioLevel>();
         }
 
         private static DockStop BuildDock(string name, Vector3 tip, float yaw, float side, string island,
@@ -701,8 +774,10 @@ namespace Ferry.EditorTools
 
         private static void ConfigureEnvironment()
         {
-            var sky = new Material(Shader.Find("Ferry/NightSky"));
-            AssetDatabase.CreateAsset(sky, $"{MaterialsDir}/Sky.mat");
+            // Переиспользуем ассет: CreateAsset на существующем пути ломает ссылки при повторной сборке сцены.
+            Material sky = LoadOrCreate("Sky", "Ferry/NightSky");
+            sky.shader = Shader.Find("Ferry/NightSky");
+            EditorUtility.SetDirty(sky);
 
             RenderSettings.skybox = sky;
             RenderSettings.ambientMode = AmbientMode.Flat;

@@ -1,3 +1,5 @@
+using Ferry.Water;
+using Ferry.XR;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -11,12 +13,13 @@ namespace Ferry.Boat
     public class BoatController : MonoBehaviour
     {
         [SerializeField] private BoatMotion boat;
+        [SerializeField] private MotionRowing motionRowing;
 
         [Header("Скорость")]
         [SerializeField, Min(0.1f)] private float maxForwardSpeed = 3.0f;
         [SerializeField, Min(0.1f)] private float maxReverseSpeed = 1.0f;
         [SerializeField, Min(0.1f)] private float acceleration = 0.8f;
-        [SerializeField, Min(0.1f)] private float drag = 0.35f;
+        [SerializeField, Min(0.1f)] private float drag = 0.85f;
 
         [Header("Поворот")]
         [SerializeField, Min(1f)] private float maxTurnRate = 30f;
@@ -36,7 +39,11 @@ namespace Ferry.Boat
         public void Bump(float speedKept) => _speed *= Mathf.Clamp01(speedKept);
 
         /// <summary>Мгновенно остановить лодку (посадка, финиш).</summary>
-        public void Stop() => _speed = 0f;
+        public void Stop()
+        {
+            _speed = 0f;
+            TurnInput = 0f;
+        }
 
         private void Awake()
         {
@@ -63,13 +70,21 @@ namespace Ferry.Boat
 
         private void OnEnable() => _move.Enable();
 
-        private void OnDisable() => _move.Disable();
+        private void OnDisable()
+        {
+            _move.Disable();
+            motionRowing?.ResetStroke();
+        }
 
         private void OnDestroy() => _move.Dispose();
 
         private void Update()
         {
-            if (Ferry.Game.GameMenu.IsBlocking) return;
+            if (Ferry.Game.GameMenu.IsBlocking)
+            {
+                motionRowing?.ResetStroke();
+                return;
+            }
             if (boat == null)
             {
                 return;
@@ -77,6 +92,8 @@ namespace Ferry.Boat
 
             float dt = Time.deltaTime;
             Vector2 input = Vector2.ClampMagnitude(_move.ReadValue<Vector2>(), 1f);
+            if (motionRowing != null)
+                input = motionRowing.Read(input, dt);
             TurnInput = input.x;
 
             float targetSpeed = input.y >= 0f ? input.y * maxForwardSpeed : input.y * maxReverseSpeed;
@@ -89,7 +106,7 @@ namespace Ferry.Boat
             boat.AddYaw(input.x * maxTurnRate * turnFactor * direction * dt);
 
             Vector3 forward = boat.Heading * Vector3.forward;
-            transform.position += forward * (_speed * dt);
+            transform.position += (forward * _speed + RiverReach.Flow(transform.position)) * dt;
         }
     }
 }

@@ -33,6 +33,7 @@ namespace Ferry.Boat
 
         private void LateUpdate()
         {
+            if (GameMenu.IsBlocking || !_controller.enabled) return;
             Vector3 forward = _motion.Heading * Vector3.forward;
             Vector3 center = transform.position;
             var push = Vector3.zero;

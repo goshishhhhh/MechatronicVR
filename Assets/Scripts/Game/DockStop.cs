@@ -17,6 +17,11 @@ namespace Ferry.Game
 
         public string StopName => stopName;
         public float BerthRadius => berthRadius;
+        private float Side => Mathf.Sign(berthLocal.x);
+        public Vector3 DeckEdge => transform.TransformPoint(new Vector3(Side * 0.84f, 0.57f, berthLocal.z));
+        public Vector3 BoatEntryLocal => new Vector3(-Side * .63f, .34f, 0f);
+
+        public bool IsWaterSide(Vector3 position) => transform.InverseTransformPoint(position).x * Side > 1.5f;
 
         public Vector3 BerthPosition
         {

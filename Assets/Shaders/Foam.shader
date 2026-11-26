@@ -18,11 +18,13 @@ Shader "Ferry/Foam"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             struct Attributes
             {
                 float4 positionOS : POSITION;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
                 float2 uv : TEXCOORD0;
                 float4 color : COLOR;
             };
@@ -30,6 +32,7 @@ Shader "Ferry/Foam"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
+                UNITY_VERTEX_OUTPUT_STEREO
                 float2 uv : TEXCOORD0;
                 float4 color : TEXCOORD1;
                 half fog : TEXCOORD2;
@@ -42,7 +45,9 @@ Shader "Ferry/Foam"
 
             Varyings vert(Attributes v)
             {
-                Varyings o;
+                UNITY_SETUP_INSTANCE_ID(v);
+                Varyings o = (Varyings)0;
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.positionCS = TransformObjectToHClip(v.positionOS.xyz);
                 o.uv = v.uv;
                 o.color = v.color;
@@ -52,6 +57,7 @@ Shader "Ferry/Foam"
 
             half4 frag(Varyings i) : SV_Target
             {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float d = length(i.uv - 0.5) * 2.0;
                 float alpha = pow(saturate(1.0 - d), _Softness) * i.color.a;
                 half3 rgb = MixFog(_Color.rgb * i.color.rgb, i.fog);

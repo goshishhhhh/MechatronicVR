@@ -34,10 +34,9 @@ namespace Ferry.Water
             new Wave(-115f, 0.025f, 4.6f, 1.15f),
         };
 
-        /// <summary>Общий множитель высоты волн: 0 — штиль, 1 — норма, 2 — шторм.</summary>
-        public static float Intensity = 1f;
+        public static float Height(float x, float z, float time) => Height(x, z, time, RiverReach.WaveScale(z));
 
-        public static float Height(float x, float z, float time)
+        public static float Height(float x, float z, float time, float waveScale)
         {
             float h = 0f;
             for (int i = 0; i < Waves.Length; i++)
@@ -47,7 +46,7 @@ namespace Ferry.Water
                 float phase = k * (w.direction.x * x + w.direction.y * z) - w.speed * time * k;
                 h += w.amplitude * Mathf.Sin(phase);
             }
-            return h * Intensity;
+            return h * waveScale;
         }
     }
 }
