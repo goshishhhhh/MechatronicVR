@@ -37,8 +37,10 @@ Shader "Ferry/Sea"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
 
-            // Отражение неба считаем сами (диск луны, ореол, звёзды), встроенное отключено.
+            // Light the body of the water with URP. Reflections use separate normals
+            // so a long wave cannot turn into a broad, glossy stripe.
             #define _ENVIRONMENTREFLECTIONS_OFF 1
+            #define _SPECULARHIGHLIGHTS_OFF 1
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -77,6 +79,7 @@ Shader "Ferry/Sea"
             float4x4 _FerryBoatWorldToLocal;
             float _FerryCutoutEnabled;
             float4 _FerryMoonDir;
+            float4 _FerryWaterLantern;
             float4 _FerryBanks[3];
 
             float HullHalfWidth(float z, float h)
@@ -97,37 +100,48 @@ Shader "Ferry/Sea"
                 return width;
             }
 
-            // Blurred sky reflection. Individual stars are too small to read in moving water.
-            float3 SkyColor(float3 dir)
+            float Lattice(float2 p)
             {
-                float h = max(dir.y, 0.0);
-                float3 col = lerp(_HorizonColor.rgb, _ZenithColor.rgb, pow(saturate(h), 0.45));
-
-                float3 moonDir = normalize(_FerryMoonDir.xyz);
-                float ang = acos(clamp(dot(dir, moonDir), -1.0, 1.0));
-                float halo = exp(-pow(ang / _HaloSize, 1.4)) * _HaloStrength;
-                halo += exp(-pow(ang / (_MoonSize * 2.2), 1.2)) * 0.5;
-                col += _MoonColor.rgb * halo * 0.35;
-
-                float glint = exp(-ang * ang / (_MoonSize * _MoonSize * 2.3));
-                col += _MoonColor.rgb * glint * .62;
-                return col;
+                float3 h = frac(p.xyx * .1031);
+                h += dot(h, h.yzx + 33.33);
+                return frac((h.x + h.y) * h.z);
             }
 
-            // Градиент высоты от шести бегущих волн разной длины: мелкая рябь поверх крупных волн сетки.
-            float2 WaveGradient(float2 p, float t)
+            // Height and analytical slope of a smooth, bounded noise patch.
+            float3 RipplePatch(float2 p)
             {
-                float patch = .5 + .5 * sin(p.x * .32 + sin(p.y * .25) + t * .27);
-                p += .39 * float2(sin(p.y * .79 + t * .59), sin(p.x * .57 - t * .48));
-                p += .16 * float2(sin(p.x * 2.7 - t * .88), sin(p.y * 1.92 + t * .56));
-                float2 g = 0.0;
-                g += float2(.80, .60) * (.085 * patch * cos(8.8 * dot(float2(.80, .60), p) + 2.6 * t));
-                g += float2(-.50, .87) * (.12 * cos(5.7 * dot(float2(-.50, .87), p) + 2.1 * t));
-                g += float2(.95, -.30) * (.16 * cos(3.3 * dot(float2(.95, -.30), p) + 1.7 * t));
-                g += float2(-.90, -.44) * (.115 * cos(1.9 * dot(float2(-.90, -.44), p) + 1.3 * t));
-                g += float2(0.30, 0.95) * (0.08 * cos(1.14 * dot(float2(0.30, 0.95), p) + 1.0 * t));
-                g += float2(-0.70, 0.71) * (0.06 * cos(0.7 * dot(float2(-0.70, 0.71), p) + 0.8 * t));
-                return g;
+                float2 cell = floor(p);
+                float2 f = frac(p);
+                float2 u = f * f * (3.0 - 2.0 * f);
+                float2 derivative = 6.0 * f * (1.0 - f);
+                float a = Lattice(cell);
+                float b = Lattice(cell + float2(1, 0));
+                float c = Lattice(cell + float2(0, 1));
+                float d = Lattice(cell + 1.0);
+                return float3(derivative.x * lerp(b - a, d - c, u.y),
+                    derivative.y * lerp(c - a, d - b, u.x),
+                    lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y));
+            }
+
+            float3 RiverRipples(float2 p, float t, float footprint)
+            {
+                const float2 wind = float2(.6, .8);
+                const float2 across = float2(.8, -.6);
+                float2 windUV = float2(dot(p, across), dot(p, wind));
+                float3 coarse = RipplePatch(windUV * float2(1.55, 3.2) + float2(.10, -.65) * t);
+                float3 fine = RipplePatch(p * float2(6.2, 4.8) + float2(-.54, -.26) * t + 33.1);
+                float coarseWeight = 1.0 - smoothstep(.10, .38, footprint);
+                float fineWeight = 1.0 - smoothstep(.034, .14, footprint);
+                float2 slope = (across * coarse.x * .27 + wind * coarse.y * .43) * coarseWeight;
+                slope += fine.xy * (.19 * fineWeight);
+                return float3(slope, lerp(.5, .68 * coarse.z + .32 * fine.z, coarseWeight));
+            }
+
+            float LightGlint(float3 normalWS, float3 viewWS, float3 lightWS, float width)
+            {
+                float3 halfDir = SafeNormalize(viewWS + lightWS);
+                float error = 1.0 - saturate(dot(normalWS, halfDir));
+                return exp2(-error / width);
             }
 
             float BankDistance(float2 position)
@@ -175,20 +189,18 @@ Shader "Ferry/Sea"
                 }
 
                 float3 V = GetWorldSpaceNormalizeViewDir(i.positionWS);
-                float dist = distance(_WorldSpaceCameraPos, i.positionWS);
+                float2 p = i.positionWS.xz;
                 float t = _Time.y;
-
-                // Нормаль: крупные волны из сетки + мелкая рябь, вдали рябь затухает, чтобы не мерцала.
-                float detailFade = lerp(1.0, .16, smoothstep(12.0, 110.0, dist));
-                float2 g = WaveGradient(i.positionWS.xz, t) * _DetailStrength * detailFade;
-                float3 broadNormal = lerp(float3(0, 1, 0), normalize(i.normalWS), .77);
-                float3 N = normalize(broadNormal + float3(-g.x, 0.0, -g.y));
+                float footprint = max(length(ddx(p)), length(ddy(p)));
+                float3 ripples = RiverRipples(p, t, footprint);
+                float3 macro = normalize(i.normalWS);
+                float3 diffuseNormal = normalize(lerp(float3(0, 1, 0), macro, .31));
+                float2 slope = ripples.xy * _DetailStrength;
+                float3 facets = normalize(lerp(float3(0, 1, 0), macro, .44) - float3(slope.x, 0, slope.y));
 
                 // Пена на самых высоких гребнях.
                 float crest = smoothstep(0.17, 0.33, i.positionWS.y);
-                float2 p = i.positionWS.xz;
-                float breakup = .52 + .30 * sin(dot(p, float2(2.51, 1.70)) + t * 1.3)
-                    + .18 * sin(dot(p, float2(-3.92, 4.37)) - t * 1.1);
+                float breakup = ripples.z;
                 float shore = BankDistance(p);
                 float shallows = 1.0 - smoothstep(-.15, 2.4, shore);
                 float wash = .5 + .5 * sin(shore * 7.2 + t * 1.7 + .65 * sin(p.x * 2.1 + p.y * 2.7));
@@ -197,8 +209,8 @@ Shader "Ferry/Sea"
                 float foam = max(crest * smoothstep(.53, .87, breakup) * .5, shoreFoam);
 
                 SurfaceData surfaceData = (SurfaceData)0;
-                float depth = .85 + .15 * breakup;
-                float3 waterColor = _BaseColor.rgb * depth + float3(.017, .042, .028) * shallows;
+                float depth = .63 + .36 * breakup + .24 * saturate(i.positionWS.y + .15);
+                float3 waterColor = _BaseColor.rgb * depth + float3(.017, .034, .024) * shallows;
                 surfaceData.albedo = lerp(waterColor, _FoamColor.rgb, foam);
                 surfaceData.metallic = 0.0;
                 surfaceData.specular = half3(0.0, 0.0, 0.0);
@@ -210,21 +222,48 @@ Shader "Ferry/Sea"
                 InputData inputData = (InputData)0;
                 inputData.positionWS = i.positionWS;
                 inputData.positionCS = i.positionCS;
-                inputData.normalWS = N;
+                inputData.normalWS = diffuseNormal;
                 inputData.viewDirectionWS = V;
                 inputData.shadowCoord = TransformWorldToShadowCoord(i.positionWS);
                 inputData.fogCoord = i.fogFactor;
                 inputData.vertexLighting = half3(0.0, 0.0, 0.0);
-                inputData.bakedGI = SampleSH(N);
+                inputData.bakedGI = SampleSH(diffuseNormal);
                 inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
                 inputData.shadowMask = half4(1.0, 1.0, 1.0, 1.0);
 
                 half4 color = UniversalFragmentPBR(inputData, surfaceData);
 
-                // Отражение неба с френелем: у горизонта вода светлее, в ряби дробится лунная дорожка.
-                float3 R = reflect(-V, N);
-                float fresnel = 0.02 + 0.98 * pow(1.0 - saturate(dot(N, V)), 5.0);
-                color.rgb += SkyColor(R) * fresnel * _ReflectionStrength * (1.0 - foam * 0.7);
+                float3 reflectionNormal = normalize(lerp(macro, facets, .63));
+                float3 skyRay = reflect(-V, reflectionNormal);
+                float3 moon = normalize(_FerryMoonDir.xyz);
+                float3 sky = lerp(_HorizonColor.rgb, _ZenithColor.rgb, smoothstep(-.06, .52, skyRay.y));
+                float haloWidth = max(.012, _HaloSize * _HaloSize);
+                float halo = exp2((dot(skyRay, moon) - 1.0) / haloWidth);
+                sky += _MoonColor.rgb * _HaloStrength * halo * .16;
+                float fresnel = .025 + .975 * pow(1.0 - saturate(dot(reflectionNormal, V)), 5.0);
+                color.rgb = lerp(color.rgb, sky, saturate(fresnel * _ReflectionStrength * .86) * (1.0 - foam));
+                float crestLight = saturate(.5 + 1.75 * dot(reflectionNormal.xz, moon.xz));
+                float reflectedHaze = crestLight * (.34 + .66 * breakup) * (1.0 - smoothstep(.20, .45, footprint));
+                color.rgb += float3(.016, .030, .037) * reflectedHaze * (1.0 - foam);
+
+                // When projected ripples get smaller than a pixel, broaden and dim the lobe.
+                // This gives a continuous distant reflection without temporal sparkle in VR.
+                float unresolvable = smoothstep(.085, .30, footprint);
+                float glintWidth = lerp(.00085, .00275, 1.0 - _Smoothness) + _MoonSize * _MoonSize * .10;
+                float glitter = LightGlint(facets, V, moon, glintWidth + .006 * unresolvable);
+                float sheen = LightGlint(diffuseNormal, V, moon, .017) * .13;
+                float energy = lerp(.92, .20, unresolvable);
+                color.rgb += _MoonColor.rgb * float3(.77, .90, 1.0) * (glitter * energy + sheen)
+                    * (1.0 - foam) * _ReflectionStrength;
+
+                float3 toLamp = _FerryWaterLantern.xyz - i.positionWS;
+                float lampDistance = length(toLamp);
+                if (_FerryWaterLantern.w > 0.0 && lampDistance < 8.0)
+                {
+                    float lampGlint = LightGlint(facets, V, SafeNormalize(toLamp), .006);
+                    float falloff = saturate(1.0 - lampDistance / 8.0) / (1.0 + .24 * lampDistance * lampDistance);
+                    color.rgb += float3(1.0, .46, .15) * lampGlint * falloff * _FerryWaterLantern.w;
+                }
 
                 color.rgb = MixFog(color.rgb, inputData.fogCoord);
                 color.a = 1.0;
