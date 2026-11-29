@@ -67,7 +67,7 @@ namespace Ferry.EditorTools
                         InputSystem.settings = _testInput;
                         _testInput.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
                         _testInput.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
-                        _settings = new[] { GameSettings.Master, GameSettings.Music, GameSettings.Effects, GameSettings.Rocking };
+                        _settings = new[] { GameSettings.Master, GameSettings.Music, GameSettings.Effects, GameSettings.Rocking, GameSettings.Haptics };
                         _muted = GameSettings.Muted;
                         Require(GameMenu.IsBlocking && AudioListener.pause, "Main menu must pause gameplay and world audio");
                         _time = Time.time; _timer = Timer;
@@ -80,11 +80,11 @@ namespace Ferry.EditorTools
                         Require(!GameMenu.IsBlocking && Time.time > _time && Timer > _timer, "Start did not advance the intro");
                         menu.Pause();
                         _time = Time.time; _timer = Timer; _position = boat.transform.position; _rotation = boat.transform.rotation;
-                        GameSettings.Effects = 0; GameSettings.Music = .37f; GameSettings.Master = .64f; GameSettings.Rocking = .28f;
+                        GameSettings.Effects = 0; GameSettings.Music = .37f; GameSettings.Master = .64f; GameSettings.Rocking = .28f; GameSettings.Haptics = .42f;
                         GameSettings.Muted = false;
                         GameSettings.Save();
                         GameSettings.Defaults(); GameSettings.Load();
-                        Require(Mathf.Approximately(GameSettings.Rocking, .28f) && Mathf.Approximately(GameSettings.Master, .64f), "Preferences did not persist");
+                        Require(Mathf.Approximately(GameSettings.Rocking, .28f) && Mathf.Approximately(GameSettings.Master, .64f) && Mathf.Approximately(GameSettings.Haptics, .42f), "Preferences did not persist");
                         break;
                     case 3:
                         Require(Time.time == _time && Timer == _timer && boat.transform.position == _position && boat.transform.rotation == _rotation,
@@ -147,6 +147,7 @@ namespace Ferry.EditorTools
             if (_settings == null) return;
             GameSettings.Master = _settings[0]; GameSettings.Music = _settings[1];
             GameSettings.Effects = _settings[2]; GameSettings.Rocking = _settings[3];
+            GameSettings.Haptics = _settings[4];
             GameSettings.Muted = _muted;
             GameSettings.Save();
         }

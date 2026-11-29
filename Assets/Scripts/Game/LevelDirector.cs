@@ -75,6 +75,8 @@ namespace Ferry.Game
         private DockStop Target => _state <= State.Boarding ? pickupDock : dropoffDock;
         private bool Approaching => _state == State.ToPickup || _state == State.ToDropoff;
         public bool IsFinished => _state == State.Finished;
+        public Vector3 CurrentTargetPosition => Target != null ? Target.BerthPosition : boat.transform.position;
+        public bool HasActiveTarget => Approaching;
         public string Objective => _state switch
         {
             State.Intro => "Последний рейс",
@@ -256,6 +258,7 @@ namespace Ferry.Game
                 case State.Boarding:
                 case State.Unloading:
                     BoatAudio.Instance?.PlayDock(boat.transform.position);
+                    Ferry.Platform.HapticsBridge.Instance?.PlayDock();
                     if (gangway != null) gangway.gameObject.SetActive(true);
                     for (int i = 0; i < passengers.Length; i++)
                     {
@@ -269,6 +272,7 @@ namespace Ferry.Game
                 case State.Finished:
                     _running = false;
                     BoatAudio.Instance?.PlayChime();
+                    Ferry.Platform.HapticsBridge.Instance?.PlayChime();
                     break;
             }
         }
@@ -402,6 +406,7 @@ namespace Ferry.Game
             {
                 _incidentStarted = _incidentActive = true;
                 SetLantern(false);
+                Ferry.Platform.HapticsBridge.Instance?.PlayLanternOut();
             }
             if (!_incidentActive) return;
 
@@ -416,6 +421,7 @@ namespace Ferry.Game
             balance.IncidentWeight = 0f;
             _toastUntil = Time.time + 4f;
             SetLantern(true);
+            Ferry.Platform.HapticsBridge.Instance?.PlayLanternRelit();
         }
 
         private void SetLantern(bool lit)
@@ -572,8 +578,7 @@ namespace Ferry.Game
 
             if (!transferring)
             {
-                Vector3 fwd = boat.transform.forward;
-                fwd.y = 0f;
+                Vector3 fwd = _motion.Heading * Vector3.forward;
                 float angle = Vector3.SignedAngle(fwd, d, Vector3.up);
                 Vector2 center = new Vector2(w / 2, 232f);
                 var pivot = GUI.matrix;

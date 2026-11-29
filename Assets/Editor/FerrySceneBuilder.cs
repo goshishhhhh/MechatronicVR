@@ -149,6 +149,7 @@ namespace Ferry.EditorTools
             light.intensity = 1.7f;
             light.range = 9f;
             light.shadows = LightShadows.Soft;
+            light.shadowResolution = LightShadowResolution.Low;
             lanternLight.AddComponent<FlickerLight>();
             AddFireSound(lanternLight, 0.35f, 12f);
 
@@ -158,12 +159,15 @@ namespace Ferry.EditorTools
             SetField(rowingInput, "trackingSpace", seatCamera.transform.parent);
             SetField(controller, "motionRowing", rowingInput);
 
-            // Системы: мост к платформе и экранный индикатор
+            // Системы: мост к платформе, bHaptics и экранный индикатор
             var systems = new GameObject("Systems");
             var bridge = systems.AddComponent<PlatformBridge>();
             SetField(bridge, "boat", motion);
+            var haptics = systems.AddComponent<HapticsBridge>();
+            SetField(haptics, "boat", motion);
             var hud = systems.AddComponent<PlatformDebugHud>();
             SetField(hud, "bridge", bridge);
+            SetField(hud, "haptics", haptics);
             systems.AddComponent<FullscreenToggle>();
             systems.AddComponent<GameMenu>();
             var views = systems.AddComponent<CameraViews>();
@@ -174,9 +178,14 @@ namespace Ferry.EditorTools
 
             boatRoot.AddComponent<BoatCollision>();
             BuildLevel(boatRoot, systems, waterGo.GetComponent<WaterSurface>(), new[] { wood, woodDark, metal, glow });
+            var balance = boatRoot.GetComponent<BoatBalance>();
+            SetField(haptics, "balance", balance);
+            SetField(balance, "splashMaterial", splashMat);
+            var director = systems.GetComponent<LevelDirector>();
+            BuildBowGauges(boatRoot.transform, motion, balance, director, metal, woodDark, glow);
             var headsetHud = systems.AddComponent<VoyageHeadsetHud>();
             SetField(headsetHud, "head", seatCamera);
-            SetField(headsetHud, "voyage", systems.GetComponent<LevelDirector>());
+            SetField(headsetHud, "voyage", director);
 
             Directory.CreateDirectory("Assets/Scenes");
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -952,6 +961,48 @@ namespace Ferry.EditorTools
             EditorUtility.SetDirty(general);
             EditorUtility.SetDirty(manager);
             AssetDatabase.SaveAssets();
+        }
+
+        private static void BuildBowGauges(Transform boatRoot, BoatMotion motion, BoatBalance balance,
+            LevelDirector director, Material metal, Material woodDark, Material glow)
+        {
+            var root = DetailGroup("BowGauges", boatRoot, new Vector3(0f, 0.58f, 0.92f));
+
+            var balanceGroup = DetailGroup("BalanceGauge", root, Vector3.zero);
+            Box("Rail", balanceGroup, Vector3.zero, new Vector3(0.40f, 0.020f, 0.030f), woodDark).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            Box("CenterMark", balanceGroup, new Vector3(0f, 0.014f, 0f), new Vector3(0.012f, 0.012f, 0.036f), glow).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            Material beadMat = LoadOrCreate("Gauge_Bead", "Universal Render Pipeline/Unlit");
+            beadMat.shader = Shader.Find("Universal Render Pipeline/Unlit");
+            beadMat.SetColor("_BaseColor", new Color(0.35f, 0.88f, 0.52f));
+            EditorUtility.SetDirty(beadMat);
+
+            var beadGo = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            beadGo.name = "BalanceBead";
+            Object.DestroyImmediate(beadGo.GetComponent<Collider>());
+            beadGo.transform.SetParent(balanceGroup, false);
+            beadGo.transform.localPosition = new Vector3(0f, 0.026f, 0f);
+            beadGo.transform.localScale = Vector3.one * 0.042f;
+            var beadRenderer = beadGo.GetComponent<Renderer>();
+            beadRenderer.sharedMaterial = beadMat;
+            beadRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            beadRenderer.receiveShadows = false;
+
+            var compassGroup = DetailGroup("CompassGauge", root, new Vector3(0f, 0.055f, 0f));
+            Box("CompassBase", compassGroup, new Vector3(0f, -0.012f, 0f), new Vector3(0.09f, 0.008f, 0.09f), metal).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            var pivot = DetailGroup("CompassPivot", compassGroup, Vector3.zero);
+            Box("NeedleShaft", pivot, new Vector3(0f, 0f, 0.012f), new Vector3(0.014f, 0.010f, 0.075f), glow).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            Box("NeedleHead", pivot, new Vector3(0f, 0f, 0.048f), new Vector3(0.030f, 0.012f, 0.022f), glow).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            var gauges = root.gameObject.AddComponent<BoatGauges>();
+            SetField(gauges, "motion", motion);
+            SetField(gauges, "balance", balance);
+            SetField(gauges, "director", director);
+            SetField(gauges, "balanceGroup", balanceGroup.gameObject);
+            SetField(gauges, "bead", beadGo.transform);
+            SetField(gauges, "beadRenderer", beadRenderer);
+            SetField(gauges, "compassGroup", compassGroup.gameObject);
+            SetField(gauges, "compassPivot", pivot);
         }
 
         private static void SetField(Object target, string field, Object value)

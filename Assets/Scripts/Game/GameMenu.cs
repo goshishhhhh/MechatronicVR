@@ -31,6 +31,7 @@ namespace Ferry.Game
                         $"Музыка · {Percent(GameSettings.Music)}",
                         $"Звуки мира · {Percent(GameSettings.Effects)}",
                         $"Качка · {Percent(GameSettings.Rocking)}",
+                        $"Вибрация (bHaptics) · {Percent(GameSettings.Haptics)}",
                         GameSettings.Muted ? "Включить звук" : "Выключить звук",
                         "По умолчанию",
                         "Назад"
@@ -118,6 +119,7 @@ namespace Ferry.Game
             _accept.Dispose();
             _back.Dispose();
             Destroy(_normal); Destroy(_hover); Destroy(_gold); Destroy(_track);
+            _title = null;
             if (Instance != this) return;
             Instance = null;
             Time.timeScale = 1f;
@@ -161,7 +163,7 @@ namespace Ferry.Game
                 {
                     MoveSelection(nav.y > 0f ? -1 : 1);
                 }
-                else if (_page == Page.Settings && _selected < 4)
+                else if (_page == Page.Settings && _selected < 5)
                 {
                     AdjustSetting(nav.x > 0f ? 1 : -1);
                 }
@@ -181,7 +183,7 @@ namespace Ferry.Game
                 {
                     case Page.Main: return 3;
                     case Page.Pause: return 5;
-                    case Page.Settings: return 7;
+                    case Page.Settings: return 8;
                     default: return 0;
                 }
             }
@@ -203,6 +205,7 @@ namespace Ferry.Game
                 case 1: GameSettings.Music = Step(GameSettings.Music, direction * step); break;
                 case 2: GameSettings.Effects = Step(GameSettings.Effects, direction * step); break;
                 case 3: GameSettings.Rocking = Step(GameSettings.Rocking, direction * step); break;
+                case 4: GameSettings.Haptics = Step(GameSettings.Haptics, direction * step); break;
             }
         }
 
@@ -226,17 +229,17 @@ namespace Ferry.Game
                     else if (_selected == 4) QuitGame();
                     break;
                 case Page.Settings:
-                    if (_selected == 4)
+                    if (_selected == 5)
                     {
                         GameSettings.Muted = !GameSettings.Muted;
                         GameSettings.Save();
                     }
-                    else if (_selected == 5)
+                    else if (_selected == 6)
                     {
                         GameSettings.Defaults();
                         GameSettings.Save();
                     }
-                    else if (_selected == 6)
+                    else if (_selected == 7)
                     {
                         CloseSettings();
                     }
@@ -278,7 +281,7 @@ namespace Ferry.Game
 
         private void Styles()
         {
-            if (_title != null) return;
+            if (_title != null && _gold != null && _normal != null) return;
             _title = new GUIStyle(GUI.skin.label) { fontSize = 42, alignment = TextAnchor.MiddleCenter };
             _title.normal.textColor = new Color(1f, .83f, .53f);
             _text = new GUIStyle(GUI.skin.label) { fontSize = 19, wordWrap = true, alignment = TextAnchor.MiddleCenter };
@@ -322,22 +325,23 @@ namespace Ferry.Game
             GUI.color = Color.white;
             float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
             GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 1280f * scale) / 2f, (Screen.height - 720f * scale) / 2f), Quaternion.identity, Vector3.one * scale);
-            GUILayout.BeginArea(new Rect(360, 35, 560, 660));
+            GUILayout.BeginArea(new Rect(360, 25, 560, 675));
             GUILayout.Label(ScreenTitle, _title, GUILayout.Height(65));
             GUILayout.Label(_page == Page.Main ? "Ночная переправа" : "Рейс остановлен", _text);
-            GUILayout.Space(25);
+            GUILayout.Space(16);
             if (_page == Page.Settings)
             {
                 GameSettings.Master = Slider("Общая громкость", GameSettings.Master, 0);
                 GameSettings.Music = Slider("Музыка", GameSettings.Music, 1);
                 GameSettings.Effects = Slider("Звуки мира", GameSettings.Effects, 2);
                 GameSettings.Rocking = Slider("Качка от волн и ударов", GameSettings.Rocking, 3);
+                GameSettings.Haptics = Slider("Вибрация (bHaptics)", GameSettings.Haptics, 4);
                 GUILayout.Label("Баланс пассажиров сохраняется при любой силе качки.", _small);
-                if (Button(GameSettings.Muted ? "Звук выключен — включить [M]" : "Звук включён — выключить [M]", 4))
+                if (Button(GameSettings.Muted ? "Звук выключен — включить [M]" : "Звук включён — выключить [M]", 5))
                     GameSettings.Muted = !GameSettings.Muted;
-                if (Button("По умолчанию", 5)) GameSettings.Defaults();
-                if (Button("Назад [Esc]", 6)) CloseSettings();
-                GUILayout.Space(6);
+                if (Button("По умолчанию", 6)) GameSettings.Defaults();
+                if (Button("Назад [Esc]", 7)) CloseSettings();
+                GUILayout.Space(4);
                 GUILayout.Label("Стик / ↑↓ — выбор · ← → — изменить", _small);
             }
             else
@@ -388,6 +392,7 @@ namespace Ferry.Game
         }
         private void Highlight(Rect r)
         {
+            if (_gold == null) return;
             var old = GUI.color;
             GUI.color = new Color(1f, .73f, .37f, .95f);
             GUI.DrawTexture(new Rect(r.x - 3, r.y - 3, r.width + 6, 3), _gold);

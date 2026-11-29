@@ -133,10 +133,12 @@ namespace Ferry.Boat
             float water = Ferry.Water.WaveField.Height(blade.x, blade.z, Time.time);
             bool now = blade.y <= water + 0.12f;
 
-            // Момент входа лопасти в воду — звук плеска.
-            if (now && !inWater && Ferry.Audio.BoatAudio.Instance != null && boat != null)
+            // Момент входа лопасти в воду — звук плеска и тактильный отклик.
+            if (now && !inWater && boat != null)
             {
-                Ferry.Audio.BoatAudio.Instance.PlaySplash(blade, Mathf.Clamp01(Mathf.Abs(boat.Speed) / 3f));
+                float strength = Mathf.Clamp01(Mathf.Abs(boat.Speed) / 3f);
+                Ferry.Audio.BoatAudio.Instance?.PlaySplash(blade, strength);
+                Ferry.Platform.HapticsBridge.Instance?.PlayOarStroke(side, strength);
             }
 
             inWater = now;

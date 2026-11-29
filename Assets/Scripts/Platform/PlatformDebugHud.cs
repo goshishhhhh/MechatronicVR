@@ -11,6 +11,7 @@ namespace Ferry.Platform
     public class PlatformDebugHud : MonoBehaviour
     {
         [SerializeField] private PlatformBridge bridge;
+        [SerializeField] private HapticsBridge haptics;
         [SerializeField] private BoatMotion boat;
         [Tooltip("Камера/голова игрока: её локальный поворот — это наклон, который отдаёт шлем.")]
         [SerializeField] private Transform head;
@@ -27,6 +28,11 @@ namespace Ferry.Platform
             if (boat == null)
             {
                 boat = FindAnyObjectByType<BoatMotion>();
+            }
+
+            if (haptics == null)
+            {
+                haptics = FindAnyObjectByType<HapticsBridge>();
             }
 
             if (head == null)
@@ -54,7 +60,7 @@ namespace Ferry.Platform
             }
 
             const float w = 340f;
-            const float h = 356f;
+            const float h = 418f;
             GUI.color = new Color(0f, 0f, 0f, 0.55f);
             GUI.DrawTexture(new Rect(12, 12, w, h), _pixel);
             GUI.color = Color.white;
@@ -90,8 +96,14 @@ namespace Ferry.Platform
                 GUI.color = Color.white;
             }
 
-            GUI.Label(new Rect(22, 210, w - 20, 120),
-                "Ход: WASD, стрелки, стик\nБаланс: Q / E или смещение в шлеме\nПКМ — обзор · C — смена вида\nF11 — полный экран · Esc — пауза\nR / B — калибровка посадки\nM — звук · F1 — скрыть панель\nF2 — отправка в режиме стенда");
+            if (haptics != null)
+            {
+                GUI.Label(new Rect(22, 206, w - 20, 20), haptics.StatusText);
+                GUI.Label(new Rect(22, 226, w - 20, 20), $"Последний импульс: {haptics.LastEvent}");
+            }
+
+            GUI.Label(new Rect(22, 252, w - 20, 150),
+                "Ход: WASD, стрелки, стик\nБаланс: Q / E или смещение в шлеме\nПКМ — обзор · C — смена вида\nF11 — полный экран · Esc — пауза\nR / B — калибровка посадки\nM — звук · F1 — скрыть панель\nF2 — Futurift · F3 — тест bHaptics");
         }
 
         private static float Axis(float degrees) => Mathf.DeltaAngle(0f, degrees);

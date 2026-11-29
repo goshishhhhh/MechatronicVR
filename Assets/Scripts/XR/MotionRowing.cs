@@ -17,7 +17,7 @@ namespace Ferry.XR
             float left = _left.Read(XRNode.LeftHand, trackingSpace.localRotation, dt);
             float right = _right.Read(XRNode.RightHand, trackingSpace.localRotation, dt);
             if (stick.sqrMagnitude > .04f) return stick;
-            return Vector2.ClampMagnitude(new Vector2((left - right) * .65f, Mathf.Clamp01((left + right) * .61f)), 1f);
+            return Vector2.ClampMagnitude(new Vector2((left - right) * .65f, Mathf.Clamp((left + right) * .61f, -1f, 1f)), 1f);
         }
 
         public void ResetStroke()
@@ -30,14 +30,15 @@ namespace Ferry.XR
         {
             private Vector3 _previous;
             private bool _gripped;
-            private float _travel;
+            private float _pullTravel;
+            private float _pushTravel;
             private float _pulse;
             private float _cooldown;
 
             public void Reset()
             {
                 _gripped = false;
-                _travel = _pulse = _cooldown = 0f;
+                _pullTravel = _pushTravel = _pulse = _cooldown = 0f;
             }
 
             public float Read(XRNode hand, Quaternion calibration, float dt)
@@ -58,26 +59,46 @@ namespace Ferry.XR
                 if (!device.TryGetFeatureValue(CommonUsages.grip, out float grip) || grip < .5f)
                 {
                     _gripped = false;
-                    _travel = 0f;
+                    _pullTravel = _pushTravel = 0f;
                     return _pulse;
                 }
                 if (!_gripped || delta.sqrMagnitude > .14f)
                 {
                     _gripped = true;
-                    _travel = 0f;
+                    _pullTravel = _pushTravel = 0f;
                     return _pulse;
                 }
 
                 float pull = -delta.z;
-                if (pull < 0f) _travel = Mathf.Max(0f, _travel + pull * 2f);
-                else if (pull > dt * .18f && _cooldown == 0f) _travel += pull;
-                if (_travel >= .14f)
+                if (pull > dt * .18f && _cooldown == 0f)
                 {
-                    _travel = 0f;
+                    _pullTravel += pull;
+                    _pushTravel = 0f;
+                }
+                else if (pull < -dt * .22f && _cooldown == 0f)
+                {
+                    _pushTravel += -pull;
+                    _pullTravel = 0f;
+                }
+
+                float side = hand == XRNode.RightHand ? 1f : -1f;
+                if (_pullTravel >= .14f)
+                {
+                    _pullTravel = _pushTravel = 0f;
                     _cooldown = .23f;
                     _pulse = 1f;
                     if (device.TryGetHapticCapabilities(out HapticCapabilities haptics) && haptics.supportsImpulse)
                         device.SendHapticImpulse(0, .22f, .075f);
+                    Ferry.Platform.HapticsBridge.Instance?.PlayOarStroke(side, 0.85f);
+                }
+                else if (_pushTravel >= .17f)
+                {
+                    _pullTravel = _pushTravel = 0f;
+                    _cooldown = .25f;
+                    _pulse = -0.85f;
+                    if (device.TryGetHapticCapabilities(out HapticCapabilities haptics) && haptics.supportsImpulse)
+                        device.SendHapticImpulse(0, .16f, .065f);
+                    Ferry.Platform.HapticsBridge.Instance?.PlayOarStroke(side, 0.55f);
                 }
                 return _pulse;
             }

@@ -32,7 +32,7 @@ namespace Ferry.EditorTools
             if (summary.result == BuildResult.Succeeded)
             {
                 string output = Path.GetDirectoryName(OutputPath);
-                foreach (string launcher in new[] { "Play.cmd", "Play-Futurift.cmd" })
+                foreach (string launcher in new[] { "Launch.cmd", "Play.cmd", "Play-Futurift.cmd" })
                     File.Copy(Path.Combine("Tools/Release", launcher), Path.Combine(output, launcher), true);
                 File.Copy("Docs/Lab.md", Path.Combine(output, "Lab.md"), true);
             }

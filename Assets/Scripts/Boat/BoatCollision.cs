@@ -68,10 +68,14 @@ namespace Ferry.Boat
             {
                 _lastHit = Time.time;
                 Hits++;
-                float side = Vector3.Dot(push.normalized, transform.right);
+                Vector3 pushDir = push.normalized;
+                float side = Vector3.Dot(pushDir, transform.right);
+                float forwardDot = Vector3.Dot(pushDir, forward);
+                float hitStrength = Mathf.Clamp01(Mathf.Abs(_controller.Speed) / 3f);
                 float pitch = -Mathf.Sign(Vector3.Dot(push, forward)) * kickDegrees * 0.5f;
                 _motion.Kick(pitch, -side * kickDegrees);
-                Ferry.Audio.BoatAudio.Instance?.PlayHit(Mathf.Clamp01(Mathf.Abs(_controller.Speed) / 3f));
+                Ferry.Audio.BoatAudio.Instance?.PlayHit(hitStrength);
+                Ferry.Platform.HapticsBridge.Instance?.PlayHit(side, forwardDot, hitStrength);
                 _controller.Bump(speedKept);
             }
         }

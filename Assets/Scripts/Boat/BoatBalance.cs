@@ -30,6 +30,7 @@ namespace Ferry.Boat
         [Header("Игрок")]
         [SerializeField] private float leanDegrees = 8f;
         [SerializeField] private float headReach = 0.18f;
+        [SerializeField, Range(0f, 0.1f)] private float headDeadzone = 0.03f;
 
         [Header("Опасность")]
         [SerializeField] private float warnDegrees = 6f;
@@ -37,6 +38,7 @@ namespace Ferry.Boat
         [SerializeField] private float spillHold = 0.9f;
         [Tooltip("Насколько быстро пассажиры успокаиваются, когда лодка идёт ровно (единиц комфорта в секунду).")]
         [SerializeField] private float comfortRecovery = 0.35f;
+        [SerializeField] private Material splashMaterial;
 
         private InputAction _leanInput;
         private float? _leanOverride; // только для автоматической проверки
@@ -48,6 +50,7 @@ namespace Ferry.Boat
         private float _discomfort;
         private float _toastUntil;
         private float _seed;
+        private ParticleSystem _spillSplash;
 
         /// <summary>Наклон корпуса игрока, −1…1 (положительный — вправо). Нужен камере.</summary>
         public static float Lean { get; private set; }
@@ -86,6 +89,11 @@ namespace Ferry.Boat
                 .With("Negative", "<Keyboard>/q")
                 .With("Positive", "<Keyboard>/e");
             _leanInput.AddBinding("<Gamepad>/rightStick/x");
+        }
+
+        private void Start()
+        {
+            if (splashMaterial != null) CreateSpillSplash();
         }
 
         private void OnEnable() => _leanInput.Enable();
@@ -151,7 +159,11 @@ namespace Ferry.Boat
             if (!DesktopLook.Active && head != null)
             {
                 float x = motion.transform.InverseTransformPoint(head.position).x;
-                keys += Mathf.Clamp(x / headReach, -1f, 1f);
+                float absX = Mathf.Abs(x);
+                if (absX > headDeadzone)
+                {
+                    keys += Mathf.Sign(x) * Mathf.InverseLerp(headDeadzone, headReach, absX);
+                }
             }
 
             return keys;
@@ -201,6 +213,8 @@ namespace Ferry.Boat
                     _discomfort += 1.5f;
                     _spillTimer = 0f;
                     Ferry.Audio.BoatAudio.Instance?.PlaySpill();
+                    Ferry.Platform.HapticsBridge.Instance?.PlaySpill(RollBias);
+                    EmitSpillSplash();
                     controller.Bump(0.55f);
                 }
             }
@@ -226,6 +240,64 @@ namespace Ferry.Boat
             if (ferrymanSeat != null)
             {
                 ferrymanSeat.localRotation = Quaternion.Euler(0f, 0f, -Lean * 7f);
+            }
+        }
+
+        private void CreateSpillSplash()
+        {
+            var go = new GameObject("SpillSplash");
+            go.transform.SetParent(transform, false);
+            var ps = go.AddComponent<ParticleSystem>();
+
+            var main = ps.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = 0.9f;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.6f, 2.6f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.22f, 0.45f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startColor = new Color(0.88f, 0.94f, 1f, 0.65f);
+            main.gravityModifier = 1.1f;
+            main.maxParticles = 64;
+            main.playOnAwake = false;
+
+            var emission = ps.emission;
+            emission.enabled = false;
+            var shape = ps.shape;
+            shape.enabled = false;
+
+            var color = ps.colorOverLifetime;
+            color.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.1f), new GradientAlphaKey(0f, 1f) });
+            color.color = gradient;
+
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+            renderer.sharedMaterial = splashMaterial;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            _spillSplash = ps;
+        }
+
+        private void EmitSpillSplash()
+        {
+            if (_spillSplash == null) return;
+            float sideSign = RollBias >= 0f ? -1f : 1f;
+            Vector3 origin = transform.TransformPoint(new Vector3(sideSign * 0.62f, 0.30f, -0.25f));
+            Vector3 inward = transform.TransformDirection(new Vector3(-sideSign * 0.7f, 0.9f, 0f)).normalized;
+
+            for (int i = 0; i < 22; i++)
+            {
+                Vector3 jitter = new Vector3(Random.Range(-0.25f, 0.25f), Random.Range(0f, 0.2f), Random.Range(-0.55f, 0.55f));
+                var p = new ParticleSystem.EmitParams
+                {
+                    position = origin + transform.TransformDirection(jitter),
+                    velocity = inward * Random.Range(1.5f, 2.5f) + Random.insideUnitSphere * 0.45f,
+                    applyShapeToPosition = false,
+                };
+                _spillSplash.Emit(p, 1);
             }
         }
     }
