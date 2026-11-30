@@ -32,7 +32,7 @@ Shader "Ferry/Sea"
             #pragma multi_compile_instancing
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
-            #pragma multi_compile _ _FORWARD_PLUS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
@@ -81,6 +81,7 @@ Shader "Ferry/Sea"
             float4 _FerryMoonDir;
             float4 _FerryWaterLantern;
             float4 _FerryBanks[3];
+            float _FerryWindFactor;
 
             float HullHalfWidth(float z, float h)
             {
@@ -127,13 +128,16 @@ Shader "Ferry/Sea"
             {
                 const float2 wind = float2(.6, .8);
                 const float2 across = float2(.8, -.6);
+                float windScale = saturate(_FerryWindFactor);
+                float rt = t * (1.0 + windScale * .45);
                 float2 windUV = float2(dot(p, across), dot(p, wind));
-                float3 coarse = RipplePatch(windUV * float2(1.55, 3.2) + float2(.10, -.65) * t);
-                float3 fine = RipplePatch(p * float2(6.2, 4.8) + float2(-.54, -.26) * t + 33.1);
+                float3 coarse = RipplePatch(windUV * float2(1.55, 3.2) + float2(.10, -.65) * rt);
+                float3 fine = RipplePatch(p * float2(6.2, 4.8) + float2(-.54, -.26) * rt + 33.1);
                 float coarseWeight = 1.0 - smoothstep(.10, .38, footprint);
                 float fineWeight = 1.0 - smoothstep(.034, .14, footprint);
                 float2 slope = (across * coarse.x * .27 + wind * coarse.y * .43) * coarseWeight;
                 slope += fine.xy * (.19 * fineWeight);
+                slope *= (1.0 + windScale * .25);
                 return float3(slope, lerp(.5, .68 * coarse.z + .32 * fine.z, coarseWeight));
             }
 
@@ -199,14 +203,15 @@ Shader "Ferry/Sea"
                 float3 facets = normalize(lerp(float3(0, 1, 0), macro, .44) - float3(slope.x, 0, slope.y));
 
                 // Пена на самых высоких гребнях.
-                float crest = smoothstep(0.17, 0.33, i.positionWS.y);
+                float windScale = saturate(_FerryWindFactor);
+                float crest = smoothstep(0.17 - windScale * 0.04, 0.33 - windScale * 0.04, i.positionWS.y);
                 float breakup = ripples.z;
                 float shore = BankDistance(p);
                 float shallows = 1.0 - smoothstep(-.15, 2.4, shore);
                 float wash = .5 + .5 * sin(shore * 7.2 + t * 1.7 + .65 * sin(p.x * 2.1 + p.y * 2.7));
                 float shoreFoam = smoothstep(-.8, -.05, shore) * (1.0 - smoothstep(.2, 1.24, shore))
                     * smoothstep(.70, .97, wash) * smoothstep(.37, .78, breakup) * .42;
-                float foam = max(crest * smoothstep(.53, .87, breakup) * .5, shoreFoam);
+                float foam = max(crest * smoothstep(.53 - windScale * .08, .87, breakup) * (.5 + windScale * .22), shoreFoam);
 
                 SurfaceData surfaceData = (SurfaceData)0;
                 float depth = .63 + .36 * breakup + .24 * saturate(i.positionWS.y + .15);
@@ -258,11 +263,13 @@ Shader "Ferry/Sea"
 
                 float3 toLamp = _FerryWaterLantern.xyz - i.positionWS;
                 float lampDistance = length(toLamp);
-                if (_FerryWaterLantern.w > 0.0 && lampDistance < 8.0)
+                if (_FerryWaterLantern.w > 0.0 && lampDistance < 11.5)
                 {
-                    float lampGlint = LightGlint(facets, V, SafeNormalize(toLamp), .006);
-                    float falloff = saturate(1.0 - lampDistance / 8.0) / (1.0 + .24 * lampDistance * lampDistance);
-                    color.rgb += float3(1.0, .46, .15) * lampGlint * falloff * _FerryWaterLantern.w;
+                    float3 lampDir = SafeNormalize(toLamp);
+                    float lampGlint = LightGlint(facets, V, lampDir, .006);
+                    float lampGlow = LightGlint(diffuseNormal, V, lampDir, .045) * .22;
+                    float falloff = saturate(1.0 - lampDistance / 11.5) / (1.0 + .18 * lampDistance * lampDistance);
+                    color.rgb += float3(1.0, .48, .16) * (lampGlint + lampGlow) * falloff * _FerryWaterLantern.w;
                 }
 
                 color.rgb = MixFog(color.rgb, inputData.fogCoord);

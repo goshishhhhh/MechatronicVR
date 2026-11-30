@@ -183,7 +183,8 @@ namespace Ferry.Boat
             _shift = Mathf.Clamp(_shift, -1f, 1f);
 
             float passengers = -_shift * passengerAmplitude * Load;
-            float gust = (Mathf.PerlinNoise(Time.time * 0.22f + _seed, 0.5f) - 0.5f) * 2f * gustAmplitude * (0.5f + 0.5f * Load);
+            float gust = (Mathf.PerlinNoise(Time.time * 0.22f + _seed, 0.5f) - 0.5f) * 2f * gustAmplitude * (0.5f + 0.5f * Load)
+                * (Ferry.Game.GameSettings.Windy ? 1.65f : 1f);
             float heel = controller.TurnInput * Mathf.Clamp01(Mathf.Abs(controller.Speed) / 3f) * heelDegrees * Load;
             return passengers + gust + heel + IncidentWeight;
         }

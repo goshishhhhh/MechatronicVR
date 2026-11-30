@@ -54,6 +54,7 @@ Shader "Ferry/NightSky"
 
             // Направление на луну в мире, задаётся скриптом SkyMoon.
             float4 _FerryMoonDir;
+            float _FerryWindFactor;
 
             float Hash13(float3 p)
             {
@@ -114,30 +115,34 @@ Shader "Ferry/NightSky"
                 col = lerp(col, _GroundColor.rgb, saturate(-h * 5.0));
 
                 // Two drifting noise layers stretch along the horizon into thin banks of cloud.
+                float wind = saturate(_FerryWindFactor);
                 float azimuth = atan2(dir.x, dir.z);
-                float2 cloudUV = float2(azimuth * 1.45 + _Time.y * .006, h * 11.0);
+                float2 cloudUV = float2(azimuth * 1.45 + _Time.y * (.006 + wind * .014), h * 11.0);
                 float cloud = ValueNoise(cloudUV) * .68 + ValueNoise(cloudUV * 2.2 + 12.7) * .32;
-                float cloudBand = smoothstep(.01, .09, h) * (1.0 - smoothstep(.18, .44, h));
-                cloud = smoothstep(.38, .76, cloud) * cloudBand;
-                col = lerp(col, _HorizonColor.rgb * 1.24, cloud * .57);
+                float cloudBand = smoothstep(.01, .09, h) * (1.0 - smoothstep(.18 + wind * .08, .46 + wind * .12, h));
+                cloud = smoothstep(.38 - wind * .08, .76, cloud) * cloudBand;
 
                 float3 moonDir = normalize(_FerryMoonDir.xyz);
                 float ang = acos(clamp(dot(dir, moonDir), -1.0, 1.0));
+                float cloudRim = pow(saturate(dot(dir, moonDir)), 6.0);
+                col = lerp(col, _HorizonColor.rgb * 1.24 + _MoonColor.rgb * (.16 * cloudRim), cloud * (.57 + wind * .18));
 
-                float halo = exp(-pow(ang / _HaloSize, 1.4)) * _HaloStrength;
-                halo += exp(-pow(ang / (_MoonSize * 2.2), 1.2)) * 0.5;
+                float halo = exp(-pow(max(0.0, ang / _HaloSize), 1.4)) * _HaloStrength;
+                halo += exp(-pow(max(0.0, ang / (_MoonSize * 2.2)), 1.2)) * 0.5;
 
-                // Звёзды: яркие точки на ячейках сферы, гаснут у горизонта и у луны.
+                // Звёзды: яркие точки на ячейках сферы, мягко мерцают и гаснут у горизонта и у луны.
                 float3 p = dir * 140.0;
                 float3 cell = floor(p);
                 float3 local = frac(p) - 0.5;
                 float rnd = Hash13(cell);
                 float isStar = step(1.0 - _StarDensity, rnd);
-                float bright = lerp(0.35, 1.0, Hash13(cell + 17.0));
+                float twinkle = 0.78 + 0.22 * sin(_Time.y * (1.2 + rnd * 2.8) + rnd * 62.83);
+                float bright = lerp(0.35, 1.0, Hash13(cell + 17.0)) * twinkle;
                 float star = isStar * bright * smoothstep(0.28, 0.0, length(local));
                 star *= smoothstep(0.02, 0.25, h);
-                star *= saturate(1.0 - halo * 1.5) * (1.0 - cloud * .85);
-                col += star * _StarBrightness;
+                star *= saturate(1.0 - halo * 1.5) * (1.0 - cloud * .88);
+                half3 starTint = lerp(half3(.82, .91, 1.0), half3(1.0, .93, .80), Hash13(cell + 53.0));
+                col += starTint * (star * _StarBrightness);
 
                 col += _MoonColor.rgb * halo * 0.35;
 

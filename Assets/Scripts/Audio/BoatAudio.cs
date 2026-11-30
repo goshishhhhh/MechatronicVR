@@ -107,9 +107,11 @@ namespace Ferry.Audio
             float speed01 = boat != null ? Mathf.Clamp01(Mathf.Abs(boat.Speed) / 3f) : 0f;
             float gust = Mathf.PerlinNoise(Time.time * 0.15f + _windSeed, 0.7f);
 
-            AudioLevel.SetVolume(_water, Mathf.Lerp(0.55f, 1f, speed01));
+            bool windy = GameSettings.Windy;
+            AudioLevel.SetVolume(_water, Mathf.Lerp(0.55f, 1f, speed01) + (windy ? 0.10f : 0f));
             _water.pitch = Mathf.Lerp(0.97f, 1.06f, speed01);
-            AudioLevel.SetVolume(_wind, 0.18f + gust * 0.35f + speed01 * 0.3f);
+            AudioLevel.SetVolume(_wind, 0.18f + gust * 0.35f + speed01 * 0.3f + (windy ? 0.24f : 0f));
+            _wind.pitch = windy ? 1.12f : 1f;
             AudioLevel.SetVolume(_music, musicVolume);
 
             if (!GameMenu.IsBlocking) UpdateHullCreak(speed01);

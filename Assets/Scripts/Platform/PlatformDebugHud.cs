@@ -1,4 +1,5 @@
 using Ferry.Boat;
+using Ferry.Game;
 using UnityEngine;
 
 namespace Ferry.Platform
@@ -17,7 +18,8 @@ namespace Ferry.Platform
         [SerializeField] private Transform head;
         [SerializeField] private bool visible;
 
-        private Texture2D _pixel;
+        private Texture2D _pixel, _cardTex, _dividerTex, _trackTex, _fillTex;
+        private GUIStyle _cardStyle, _trackStyle, _fillStyle, _headerStyle, _labelStyle;
 
         private void Awake()
         {
@@ -42,6 +44,35 @@ namespace Ferry.Platform
             }
         }
 
+        private void OnDestroy()
+        {
+            FerryUiArt.DestroySafely(_pixel);
+            FerryUiArt.DestroySafely(_cardTex);
+            FerryUiArt.DestroySafely(_dividerTex);
+            FerryUiArt.DestroySafely(_trackTex);
+            FerryUiArt.DestroySafely(_fillTex);
+        }
+
+        private void EnsureStyles()
+        {
+            if (_cardStyle != null && _cardTex != null) return;
+            _cardTex = FerryUiArt.MakeRoundedRect(64, 14, FerryUiArt.CardTop, FerryUiArt.CardBottom, FerryUiArt.BrassSoft, 2, Color.clear);
+            _dividerTex = FerryUiArt.MakeDivider(256, 6, FerryUiArt.BrassSoft, FerryUiArt.GoldTitle);
+            _trackTex = FerryUiArt.MakeRoundedRect(32, 6, FerryUiArt.TrackDark, FerryUiArt.TrackDark, Color.clear, 0, Color.clear);
+            _fillTex = FerryUiArt.MakeRoundedRect(32, 6, FerryUiArt.ButtonActiveTop, FerryUiArt.ButtonActiveBottom, Color.clear, 0, Color.clear);
+
+            _cardStyle = new GUIStyle { border = new RectOffset(14, 14, 14, 14) };
+            _cardStyle.normal.background = _cardTex;
+            _trackStyle = new GUIStyle { border = new RectOffset(6, 6, 6, 6) };
+            _trackStyle.normal.background = _trackTex;
+            _fillStyle = new GUIStyle { border = new RectOffset(6, 6, 6, 6) };
+            _fillStyle.normal.background = _fillTex;
+            _headerStyle = new GUIStyle(GUI.skin.label) { fontSize = 13, fontStyle = FontStyle.Bold };
+            _headerStyle.normal.textColor = FerryUiArt.GoldTitle;
+            _labelStyle = new GUIStyle(GUI.skin.label) { fontSize = 12 };
+            _labelStyle.normal.textColor = FerryUiArt.CreamText;
+        }
+
         private void Update()
         {
             if (UnityEngine.InputSystem.Keyboard.current != null &&
@@ -59,67 +90,68 @@ namespace Ferry.Platform
                 return;
             }
 
-            const float w = 340f;
-            const float h = 418f;
-            GUI.color = new Color(0f, 0f, 0f, 0.55f);
-            GUI.DrawTexture(new Rect(12, 12, w, h), _pixel);
-            GUI.color = Color.white;
+            EnsureStyles();
+            const float w = 356f;
+            const float h = 434f;
+            if (Event.current.type == EventType.Repaint)
+            {
+                _cardStyle.Draw(new Rect(14f, 14f, w, h), false, false, false, false);
+                GUI.DrawTexture(new Rect(24f, 40f, w - 20f, 6f), _dividerTex);
+            }
 
             string mode = bridge.SendToHardware
-                ? $"UDP {bridge.SendRateHz} Гц (подтверждения нет)"
-                : bridge.LabMode ? "Режим стенда · F2 — разрешить UDP" : "симуляция (без железа)";
-            GUI.Label(new Rect(22, 16, w - 20, 20), mode);
+                ? $"Futurift UDP {bridge.SendRateHz} Гц"
+                : bridge.LabMode ? "Режим стенда · F2 — разрешить UDP" : "Симуляция платформы (без железа)";
+            GUI.Label(new Rect(26, 18, w - 24, 22), mode, _headerStyle);
 
-            Bar(new Rect(22, 62, w - 20, 14), "Pitch платформы", bridge.Pitch, bridge.PitchLimits.x, bridge.PitchLimits.y);
-            Bar(new Rect(22, 102, w - 20, 14), "Roll платформы", bridge.Roll, -bridge.RollLimit, bridge.RollLimit);
+            Bar(new Rect(26, 70, w - 24, 12), "Pitch платформы", bridge.Pitch, bridge.PitchLimits.x, bridge.PitchLimits.y);
+            Bar(new Rect(26, 110, w - 24, 12), "Roll платформы", bridge.Roll, -bridge.RollLimit, bridge.RollLimit);
 
             string angles = boat != null
                 ? $"Лодка: pitch {boat.PitchDeg:0.0}°  roll {boat.RollDeg:0.0}°"
                 : "Лодка: не найдена";
-            GUI.Label(new Rect(22, 126, w - 20, 20), angles);
+            GUI.Label(new Rect(26, 134, w - 24, 20), angles, _labelStyle);
 
             string hmd = head != null
                 ? $"Шлем (локально): pitch {Axis(head.localEulerAngles.x):0.0}°  roll {Axis(head.localEulerAngles.z):0.0}°"
                 : "Шлем: не найден";
-            GUI.Label(new Rect(22, 146, w - 20, 20), hmd);
+            GUI.Label(new Rect(26, 154, w - 24, 20), hmd, _labelStyle);
 
             if (boat != null && head != null)
             {
-                GUI.Label(new Rect(22, 166, w - 20, 20),
-                    $"Сумма: pitch {boat.PitchDeg + Axis(head.localEulerAngles.x):0.0}°  roll {boat.RollDeg + Axis(head.localEulerAngles.z):0.0}°");
+                GUI.Label(new Rect(26, 174, w - 24, 20),
+                    $"Сумма: pitch {boat.PitchDeg + Axis(head.localEulerAngles.x):0.0}°  roll {boat.RollDeg + Axis(head.localEulerAngles.z):0.0}°", _labelStyle);
             }
 
             if (!string.IsNullOrEmpty(bridge.LastError))
             {
-                GUI.color = new Color(1f, 0.55f, 0.4f);
-                GUI.Label(new Rect(22, 186, w - 20, 20), "Ошибка отправки: " + bridge.LastError);
+                GUI.color = FerryUiArt.DangerRed;
+                GUI.Label(new Rect(26, 194, w - 24, 20), "Ошибка отправки: " + bridge.LastError, _labelStyle);
                 GUI.color = Color.white;
             }
 
             if (haptics != null)
             {
-                GUI.Label(new Rect(22, 206, w - 20, 20), haptics.StatusText);
-                GUI.Label(new Rect(22, 226, w - 20, 20), $"Последний импульс: {haptics.LastEvent}");
+                GUI.Label(new Rect(26, 214, w - 24, 20), haptics.StatusText, _labelStyle);
+                GUI.Label(new Rect(26, 234, w - 24, 20), $"Последний импульс: {haptics.LastEvent}", _labelStyle);
             }
 
-            GUI.Label(new Rect(22, 252, w - 20, 150),
-                "Ход: WASD, стрелки, стик\nБаланс: Q / E или смещение в шлеме\nПКМ — обзор · C — смена вида\nF11 — полный экран · Esc — пауза\nR / B — калибровка посадки\nM — звук · F1 — скрыть панель\nF2 — Futurift · F3 — тест bHaptics");
+            GUI.Label(new Rect(26, 260, w - 24, 160),
+                "Ход: WASD, стрелки, стик\nБаланс: Q / E или смещение в шлеме\nПКМ — обзор · C — смена вида\nF11 — полный экран · Esc — пауза\nR / B — калибровка посадки\nM — звук · F1 — скрыть панель\nF2 — Futurift · F3 — тест bHaptics", _labelStyle);
         }
 
         private static float Axis(float degrees) => Mathf.DeltaAngle(0f, degrees);
 
         private void Bar(Rect r, string label, float value, float min, float max)
         {
-            GUI.Label(new Rect(r.x, r.y - 18, r.width, 18), $"{label}: {value:0.0}°");
-            GUI.color = new Color(1f, 1f, 1f, 0.25f);
-            GUI.DrawTexture(r, _pixel);
+            GUI.Label(new Rect(r.x, r.y - 19, r.width, 18), $"{label}: {value:0.0}°", _labelStyle);
+            if (Event.current.type != EventType.Repaint) return;
+            _trackStyle.Draw(r, false, false, false, false);
             float zero = Mathf.InverseLerp(min, max, 0f);
             float pos = Mathf.InverseLerp(min, max, value);
-            GUI.color = new Color(1f, 0.7f, 0.3f, 1f);
             float x0 = r.x + r.width * Mathf.Min(zero, pos);
             float x1 = r.x + r.width * Mathf.Max(zero, pos);
-            GUI.DrawTexture(new Rect(x0, r.y, Mathf.Max(2f, x1 - x0), r.height), _pixel);
-            GUI.color = Color.white;
+            _fillStyle.Draw(new Rect(x0, r.y, Mathf.Max(4f, x1 - x0), r.height), false, false, false, false);
         }
     }
 }

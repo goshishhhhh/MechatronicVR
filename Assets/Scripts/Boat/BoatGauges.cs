@@ -30,11 +30,18 @@ namespace Ferry.Boat
 
         private MaterialPropertyBlock _mpb;
         private float _beadX;
+        private float _compassYaw;
+        private Vector3 _beadBaseScale;
 
-        private void Awake() => _mpb = new MaterialPropertyBlock();
+        private void Awake()
+        {
+            _mpb = new MaterialPropertyBlock();
+            if (bead != null) _beadBaseScale = bead.localScale;
+        }
 
         private void LateUpdate()
         {
+            if (GameMenu.IsBlocking) return;
             UpdateBalanceGauge();
             UpdateCompass();
         }
@@ -53,10 +60,13 @@ namespace Ferry.Boat
             p.x = _beadX;
             bead.localPosition = p;
 
+            float pulse = balance.Warning ? 1f + 0.14f * Mathf.Sin(Time.time * 9f) : 1f;
+            bead.localScale = _beadBaseScale * pulse;
+
             if (beadRenderer != null)
             {
                 float abs = Mathf.Abs(balance.RollBias);
-                Color c = abs > balance.SpillDegrees ? DangerColor : abs > balance.WarnDegrees ? WarnColor : SafeColor;
+                Color c = (abs > balance.SpillDegrees ? DangerColor : abs > balance.WarnDegrees ? WarnColor : SafeColor) * 1.35f;
                 _mpb.SetColor(BaseColorId, c);
                 beadRenderer.SetPropertyBlock(_mpb);
             }
@@ -73,8 +83,9 @@ namespace Ferry.Boat
             delta.y = 0f;
             if (delta.sqrMagnitude < 0.01f) return;
 
-            float yaw = Vector3.SignedAngle(motion.Heading * Vector3.forward, delta, Vector3.up);
-            compassPivot.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            float targetYaw = Vector3.SignedAngle(motion.Heading * Vector3.forward, delta, Vector3.up);
+            _compassYaw = Mathf.LerpAngle(_compassYaw, targetYaw, 1f - Mathf.Exp(-10f * Time.deltaTime));
+            compassPivot.localRotation = Quaternion.Euler(0f, _compassYaw, 0f);
         }
     }
 }

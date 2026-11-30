@@ -6,7 +6,7 @@ namespace Ferry.Game
     [RequireComponent(typeof(Renderer))]
     public class BlinkLight : MonoBehaviour
     {
-        [SerializeField] private Color bright = new Color(1f, 0.62f, 0.22f);
+        [SerializeField] private Color bright = new Color(1.85f, 1.05f, 0.36f);
         [SerializeField] private Color dim = new Color(0.18f, 0.08f, 0.03f);
         [SerializeField, Min(0.2f)] private float period = 2.2f;
         [SerializeField] private float phase;
@@ -24,7 +24,10 @@ namespace Ferry.Game
         private void Update()
         {
             float t = Mathf.Repeat((Time.time + phase) / period, 1f);
-            float on = t < 0.35f ? 1f : 0f;
+            float on = t < 0.12f ? Mathf.SmoothStep(0f, 1f, t / 0.12f)
+                : t < 0.32f ? 1f
+                : t < 0.56f ? 1f - Mathf.SmoothStep(0f, 1f, (t - 0.32f) / 0.24f)
+                : 0f;
             _renderer.GetPropertyBlock(_block);
             _block.SetColor(BaseColorId, Color.Lerp(dim, bright, on));
             _renderer.SetPropertyBlock(_block);

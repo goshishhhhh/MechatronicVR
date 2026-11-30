@@ -1,6 +1,8 @@
 using Ferry.Boat;
+using Ferry.Game;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 
 namespace Ferry.XR
 {
@@ -40,6 +42,9 @@ namespace Ferry.XR
         private float _orbitDistance = 7f;
         private float _heading;
 
+        private GUIStyle _pillBtn, _hintStyle;
+        private Texture2D _btnNormal, _btnHover, _btnActive, _hintTex;
+
         private void Start()
         {
             ObserverActive = false;
@@ -57,6 +62,9 @@ namespace Ferry.XR
             _observer.nearClipPlane = 0.1f;
             _observer.farClipPlane = 400f;
             _observer.clearFlags = CameraClearFlags.Skybox;
+            var camData = go.AddComponent<UniversalAdditionalCameraData>();
+            camData.renderPostProcessing = true;
+            camData.antialiasing = AntialiasingMode.None;
             _observerListener = go.AddComponent<AudioListener>();
             _observerListener.enabled = false;
             _observer.enabled = false;
@@ -97,6 +105,10 @@ namespace Ferry.XR
                     a.Dispose();
                 }
             }
+            FerryUiArt.DestroySafely(_btnNormal);
+            FerryUiArt.DestroySafely(_btnHover);
+            FerryUiArt.DestroySafely(_btnActive);
+            FerryUiArt.DestroySafely(_hintTex);
         }
 
         private void Update()
@@ -191,6 +203,45 @@ namespace Ferry.XR
             }
         }
 
+        private void EnsureStyles()
+        {
+            if (_pillBtn != null && _btnNormal != null) return;
+            _btnNormal = FerryUiArt.MakeRoundedRect(48, 12,
+                FerryUiArt.CardTop, FerryUiArt.CardBottom, FerryUiArt.BrassSoft, 1, Color.clear);
+            _btnHover = FerryUiArt.MakeRoundedRect(48, 12,
+                FerryUiArt.ButtonHoverTop, FerryUiArt.ButtonHoverBottom, FerryUiArt.Brass, 2, Color.clear);
+            _btnActive = FerryUiArt.MakeRoundedRect(48, 12,
+                FerryUiArt.ButtonActiveTop, FerryUiArt.ButtonActiveBottom, Color.white, 1, Color.clear);
+            _hintTex = FerryUiArt.MakeRoundedRect(48, 10,
+                FerryUiArt.CardTop, FerryUiArt.CardBottom, FerryUiArt.BrassSoft, 1, Color.clear);
+
+            _pillBtn = new GUIStyle(GUI.skin.button)
+            {
+                fontSize = 18,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                border = new RectOffset(12, 12, 12, 12),
+                padding = new RectOffset(14, 14, 6, 6)
+            };
+            _pillBtn.normal.background = _btnNormal;
+            _pillBtn.normal.textColor = FerryUiArt.CreamText;
+            _pillBtn.hover.background = _btnHover;
+            _pillBtn.hover.textColor = FerryUiArt.GoldTitle;
+            _pillBtn.active.background = _btnActive;
+            _pillBtn.active.textColor = new Color(0.05f, 0.08f, 0.11f);
+
+            _hintStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 16,
+                alignment = TextAnchor.MiddleCenter,
+                wordWrap = true,
+                border = new RectOffset(10, 10, 10, 10),
+                padding = new RectOffset(12, 12, 8, 8)
+            };
+            _hintStyle.normal.background = _hintTex;
+            _hintStyle.normal.textColor = FerryUiArt.MutedText;
+        }
+
         private void OnGUI()
         {
             if (Ferry.Game.GameMenu.IsBlocking) return;
@@ -199,19 +250,27 @@ namespace Ferry.XR
                 return;
             }
 
-            const float w = 230f;
-            const float h = 34f;
-            var rect = new Rect(Screen.width - w - 12f, 12f, w, h);
+            EnsureStyles();
+            var saved = GUI.matrix;
+            float s = Mathf.Max(0.55f, Screen.height / 1080f);
+            GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
+            float vw = Screen.width / s;
+
+            const float w = 320f;
+            const float h = 46f;
+            var rect = new Rect(vw - w - 20f, 20f, w, h);
             string label = $"Вид: {Names[(int)_view]}  [C]";
-            if (GUI.Button(rect, label))
+            if (GUI.Button(rect, label, _pillBtn))
             {
                 SetView((View)(((int)_view + 1) % Names.Length));
             }
 
             if (_view == View.Orbit)
             {
-                GUI.Label(new Rect(rect.x, rect.yMax + 44f, w, 40f), "ПКМ + мышь — вращать, колесо — приблизить");
+                GUI.Label(new Rect(rect.x, rect.yMax + 64f, w, 58f), "ПКМ + мышь — вращать\nКолесо мыши — приблизить", _hintStyle);
             }
+
+            GUI.matrix = saved;
         }
     }
 }

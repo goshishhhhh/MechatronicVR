@@ -234,13 +234,15 @@ namespace Ferry.Platform
         private void UpdateRapidsRumble()
         {
             if (boat == null || Time.time < _nextRapidsTime) return;
+            bool windy = GameSettings.Windy;
+            float threshold = windy ? 1.05f : 1.12f;
             float waveScale = RiverReach.WaveScale(boat.transform.position.z);
-            if (waveScale <= 1.12f) return;
+            if (waveScale <= threshold) return;
             _nextRapidsTime = Time.time + 0.45f;
 
-            float rapids01 = Mathf.Clamp01((waveScale - 1.12f) / 0.8f);
+            float rapids01 = Mathf.Clamp01((waveScale - threshold) / 0.8f);
             float tilt01 = Mathf.Clamp01(Mathf.Max(Mathf.Abs(boat.RollDeg), Mathf.Abs(boat.PitchDeg)) / 12f);
-            int intensity = Mathf.RoundToInt(Mathf.Lerp(12f, 28f, Mathf.Clamp01(rapids01 * 0.65f + tilt01 * 0.35f)));
+            int intensity = Mathf.RoundToInt(Mathf.Lerp(12f, 28f, Mathf.Clamp01(rapids01 * 0.65f + tilt01 * 0.35f))) + (windy ? 5 : 0);
 
             ClearVest();
             for (int col = 0; col < 4; col++)

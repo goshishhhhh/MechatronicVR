@@ -14,6 +14,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.XR;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using ShadowCastingMode = UnityEngine.Rendering.ShadowCastingMode;
 using UnityEngine.XR.Management;
@@ -66,7 +67,7 @@ namespace Ferry.EditorTools
             Material glow = CreateLit("Lantern_Glow", new Color(1f, 0.65f, 0.25f), 0.3f);
             // Unlit: стекло светится всегда, независимо от ключей эмиссии у Lit.
             glow.shader = Shader.Find("Universal Render Pipeline/Unlit");
-            glow.SetColor("_BaseColor", new Color(1f, 0.62f, 0.22f));
+            glow.SetColor("_BaseColor", new Color(1.9f, 1.12f, 0.42f));
             EditorUtility.SetDirty(glow);
 
             ConfigureEnvironment();
@@ -145,13 +146,20 @@ namespace Ferry.EditorTools
             lanternLight.transform.localPosition = new Vector3(0f, 1.05f, 1.4f);
             var light = lanternLight.AddComponent<Light>();
             light.type = LightType.Point;
-            light.color = new Color(1f, .77f, .48f);
-            light.intensity = 1.7f;
-            light.range = 9f;
+            light.color = new Color(1f, .74f, .42f);
+            light.intensity = 2.15f;
+            light.range = 10.5f;
             light.shadows = LightShadows.Soft;
-            light.shadowResolution = LightShadowResolution.Low;
+            var lightData = lanternLight.AddComponent<UniversalAdditionalLightData>();
+            SetInt(lightData, "m_AdditionalLightsShadowResolutionTier", UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierLow);
             lanternLight.AddComponent<FlickerLight>();
             AddFireSound(lanternLight, 0.35f, 12f);
+
+            var lanternSway = boatRoot.AddComponent<LanternSway>();
+            SetField(lanternSway, "motion", motion);
+            SetField(lanternSway, "controller", controller);
+            SetField(lanternSway, "glass", boatRoot.transform.Find("Model/Lantern_Glass"));
+            SetField(lanternSway, "lamp", lanternLight.transform);
 
             // XR-рига: игрок сидит на среднем сиденье
             Camera seatCamera = BuildXrRig(boatRoot.transform);
@@ -170,6 +178,9 @@ namespace Ferry.EditorTools
             SetField(hud, "haptics", haptics);
             systems.AddComponent<FullscreenToggle>();
             systems.AddComponent<GameMenu>();
+            var weather = systems.AddComponent<WeatherAtmosphere>();
+            SetField(weather, "target", boatRoot.transform);
+            SetField(weather, "rainMaterial", splashMat);
             var views = systems.AddComponent<CameraViews>();
             SetField(views, "boat", motion);
             SetField(views, "seatCamera", seatCamera);
@@ -265,7 +276,17 @@ namespace Ferry.EditorTools
             DockStop dockA = BuildDock("Старт", new Vector3(-8f, 0f, 2f), 90f, +1f, "Island_A", world.transform, all, beamMat, ringMat);
             DockStop dockB = BuildDock("Мельница", new Vector3(22f, 0f, 110f), -90f, -1f, "Island_B", world.transform, all, beamMat, ringMat);
             DockStop dockC = BuildDock("Старая пристань", new Vector3(-20f, 0f, 230f), 90f, +1f, "Island_A", world.transform, all, beamMat, ringMat);
-            AddRiverLandmarks(dockA, dockB, dockC, baseMaterials[1], baseMaterials[3]);
+            AddRiverLandmarks(dockA, dockB, dockC, all);
+
+            Material fireflyMat = LoadOrCreate("Firefly_Glow", "Ferry/Foam");
+            fireflyMat.SetColor("_Color", new Color(1.55f, 1.25f, 0.55f));
+            fireflyMat.SetFloat("_Softness", 1.4f);
+            EditorUtility.SetDirty(fireflyMat);
+            foreach (var dock in new[] { dockA, dockB, dockC })
+            {
+                var swarm = dock.gameObject.AddComponent<FireflySwarm>();
+                SetField(swarm, "glowMaterial", fireflyMat);
+            }
             SetObjectArray(water, "banks", new Object[]
             {
                 dockA.GetComponentInChildren<Obstacle2D>(),
@@ -329,9 +350,15 @@ namespace Ferry.EditorTools
             PlaceRock("Rock_B", new Vector3(-14f, 0f, 160f), 95f, 1.4f, world.transform, all);
             PlaceRock("Rock_A", new Vector3(-26f, 0f, 190f), 250f, 1.9f, world.transform, all);
             PlaceRock("Rock_B", new Vector3(-9f, 0f, 204f), 33f, 1.4f, world.transform, all);
-            AddDriftwood(new Vector3(13f, 0f, 139f), 23f, world.transform, baseMaterials[1]);
-            AddDriftwood(new Vector3(-8f, 0f, 153f), -26f, world.transform, baseMaterials[1]);
+            AddDriftwood(new Vector3(13f, 0f, 139f), 23f, world.transform, all);
+            AddDriftwood(new Vector3(-8f, 0f, 153f), -26f, world.transform, all);
             BuildWaterfall(world.transform, all);
+            Transform fallsT = world.transform.Find("Moonlit falls");
+            if (fallsT != null)
+            {
+                var fallsSwarm = fallsT.gameObject.AddComponent<FireflySwarm>();
+                SetField(fallsSwarm, "glowMaterial", fireflyMat);
+            }
 
             // Далёкие острова для глубины горизонта
             PlaceIsland("Island_B", new Vector3(70f, 0f, 40f), 20f, world.transform, all);
@@ -389,21 +416,25 @@ namespace Ferry.EditorTools
             gangway.SetActive(false);
             SetField(director, "gangway", gangway.transform);
             SetField(director, "lantern", boatRoot.transform.Find("LanternLight").gameObject);
+
+            var boatMotion = boatRoot.GetComponent<BoatMotion>();
+            for (int i = 0; i < passengers.Length; i++)
+            {
+                var life = passengers[i].gameObject.AddComponent<PassengerLife>();
+                SetInt(life, "passengerIndex", i);
+                SetField(life, "motion", boatMotion);
+                SetField(life, "balance", balance);
+                SetField(life, "director", director);
+            }
         }
 
-        private static void AddDriftwood(Vector3 position, float yaw, Transform parent, Material wood)
+        private static void AddDriftwood(Vector3 position, float yaw, Transform parent, Material[] mats)
         {
             var driftwood = new GameObject("Driftwood");
             driftwood.transform.SetParent(parent, false);
             driftwood.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
             driftwood.AddComponent<FloatOnWaves>();
-            var trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            trunk.name = "Trunk";
-            trunk.transform.SetParent(driftwood.transform, false);
-            trunk.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            trunk.transform.localScale = new Vector3(.38f, 1.65f, .38f);
-            Object.DestroyImmediate(trunk.GetComponent<Collider>());
-            trunk.GetComponent<Renderer>().sharedMaterial = wood;
+            PlaceModel("Driftwood", driftwood.transform, Vector3.zero, 0f, mats, local: true);
             for (int i = -1; i <= 1; i++)
             {
                 var part = new GameObject("Driftwood obstacle");
@@ -501,9 +532,9 @@ namespace Ferry.EditorTools
             lampGo.transform.localPosition = new Vector3(-0.95f, 2.7f, -0.4f);
             var lamp = lampGo.AddComponent<Light>();
             lamp.type = LightType.Point;
-            lamp.color = new Color(1f, 0.72f, 0.42f);
-            lamp.intensity = 3f;
-            lamp.range = 14f;
+            lamp.color = new Color(1f, 0.70f, 0.38f);
+            lamp.intensity = 3.4f;
+            lamp.range = 15.5f;
             lamp.shadows = LightShadows.None;
             lampGo.AddComponent<FlickerLight>();
             AddFireSound(lampGo, 0.25f, 16f);
@@ -707,6 +738,13 @@ namespace Ferry.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        private static void SetInt(Object target, string field, int value)
+        {
+            var so = new SerializedObject(target);
+            so.FindProperty(field).intValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         private static void SetVector3(Object target, string field, Vector3 value)
         {
             var so = new SerializedObject(target);
@@ -874,6 +912,60 @@ namespace Ferry.EditorTools
             light.shadows = LightShadows.Soft;
             RenderSettings.sun = light;
             moon.AddComponent<SkyMoon>();
+
+            ConfigurePostProcessing();
+        }
+
+        private static T EnsureVolumeComponent<T>(VolumeProfile profile) where T : VolumeComponent
+        {
+            if (!profile.TryGet(out T component))
+            {
+                component = profile.Add<T>(true);
+            }
+
+            component.active = true;
+            return component;
+        }
+
+        private static void ConfigurePostProcessing()
+        {
+            Directory.CreateDirectory("Assets/Settings");
+            const string profilePath = "Assets/Settings/FerryVolumeProfile.asset";
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath);
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                AssetDatabase.CreateAsset(profile, profilePath);
+            }
+
+            var tonemapping = EnsureVolumeComponent<Tonemapping>(profile);
+            tonemapping.mode.Override(TonemappingMode.ACES);
+
+            var bloom = EnsureVolumeComponent<Bloom>(profile);
+            bloom.threshold.Override(0.92f);
+            bloom.intensity.Override(0.42f);
+            bloom.scatter.Override(0.65f);
+            bloom.tint.Override(new Color(1f, 0.92f, 0.80f));
+            bloom.highQualityFiltering.Override(false);
+            bloom.maxIterations.Override(5);
+
+            var colorAdjustments = EnsureVolumeComponent<ColorAdjustments>(profile);
+            colorAdjustments.postExposure.Override(0.08f);
+            colorAdjustments.contrast.Override(10f);
+            colorAdjustments.saturation.Override(8f);
+
+            var splitToning = EnsureVolumeComponent<SplitToning>(profile);
+            splitToning.shadows.Override(new Color(0.42f, 0.52f, 0.62f));
+            splitToning.highlights.Override(new Color(0.62f, 0.54f, 0.44f));
+            splitToning.balance.Override(-10f);
+
+            EditorUtility.SetDirty(profile);
+
+            var volumeGo = new GameObject("PostProcessing");
+            var volume = volumeGo.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 1f;
+            volume.sharedProfile = profile;
         }
 
         private static Camera BuildXrRig(Transform parent)
@@ -892,6 +984,9 @@ namespace Ferry.EditorTools
             cam.nearClipPlane = 0.05f;
             cam.farClipPlane = 300f;
             cam.clearFlags = CameraClearFlags.Skybox;
+            var camData = camGo.AddComponent<UniversalAdditionalCameraData>();
+            camData.renderPostProcessing = true;
+            camData.antialiasing = AntialiasingMode.None;
             camGo.AddComponent<AudioListener>();
 
             var driver = camGo.AddComponent<TrackedPoseDriver>();

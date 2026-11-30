@@ -31,8 +31,9 @@ namespace Ferry.Game
             float slow = Mathf.PerlinNoise(t, 0.3f) - 0.5f;
             float fast = Mathf.PerlinNoise(t * 3.1f, 7.7f) - 0.5f;
             float n = slow * 1.2f + fast * 0.5f;
+            float windBoost = GameSettings.Windy ? 1.45f : 1f;
 
-            _light.intensity = _baseIntensity * (1f + n * amount * 2f);
+            _light.intensity = _baseIntensity * (1f + n * amount * windBoost * 2f);
             // Ярче — чуть жёлтее, тусклее — краснее.
             _light.color = Color.Lerp(_baseColor, new Color(1f, 0.55f, 0.25f), Mathf.Clamp01(-n * 0.8f));
         }

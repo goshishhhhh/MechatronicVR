@@ -56,8 +56,9 @@ Shader "Ferry/Glow"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float fade = pow(saturate(1.0 - i.uv.y), _FadePower);
-                float pulse = 0.7 + 0.3 * sin(_Time.y * _PulseSpeed * 6.2831);
-                return half4(_Color.rgb * fade * pulse, 1.0);
+                float wave = 0.86 + 0.14 * sin(i.uv.y * 18.0 - _Time.y * 1.45 + i.uv.x * 6.2831);
+                float pulse = 0.72 + 0.28 * sin(_Time.y * _PulseSpeed * 6.2831);
+                return half4(_Color.rgb * fade * wave * pulse, 1.0);
             }
             ENDHLSL
         }

@@ -1,11 +1,11 @@
+using Ferry.Game;
 using UnityEngine;
 
 namespace Ferry.Boat
 {
     /// <summary>
     /// Гребля: аниматор гребца играет «Покой» или «Гребля» (чем быстрее лодка, тем чаще гребки),
-    /// а вёсла следуют за его руками — каждое весло поворачивается вокруг уключины так,
-    /// чтобы рукоять была в кисти. Поэтому вёсла и руки всегда согласованы, в том числе при смене анимаций.
+    /// а вёсла следуют за его руками с проворотом лопасти (feathering) и акцентом при развороте.
     /// </summary>
     public class OarRowing : MonoBehaviour
     {
@@ -30,10 +30,16 @@ namespace Ferry.Boat
 
         private Transform _handLeft;
         private Transform _handRight;
+        private Transform _spine;
+        private Transform _head;
         private ParticleSystem _splashLeft;
         private ParticleSystem _splashRight;
         private bool _inWaterLeft;
         private bool _inWaterRight;
+        private float _featherLeft;
+        private float _featherRight;
+        private Quaternion _smoothSpine = Quaternion.identity;
+        private Quaternion _smoothHead = Quaternion.identity;
 
         private void Start()
         {
@@ -51,32 +57,56 @@ namespace Ferry.Boat
             foreach (var t in ferryman.GetComponentsInChildren<Transform>(true))
             {
                 if (t.name == "Hand_L") _handLeft = t;
-                if (t.name == "Hand_R") _handRight = t;
+                else if (t.name == "Hand_R") _handRight = t;
+                else if (t.name == "Spine") _spine = t;
+                else if (t.name == "Head") _head = t;
             }
         }
 
         private void Update()
         {
-            if (boat == null || ferryman == null)
+            if (boat == null || ferryman == null || GameMenu.IsBlocking)
             {
                 return;
             }
 
             float speed = boat.Speed;
-            bool rowing = Mathf.Abs(speed) > startThreshold;
-            float rate = Mathf.Lerp(minRate, maxRate, Mathf.Clamp01(Mathf.Abs(speed) / speedForMaxRate));
+            float turn = Mathf.Abs(boat.TurnInput);
+            bool rowing = Mathf.Abs(speed) > startThreshold || turn > 0.2f;
+            float drive = Mathf.Max(Mathf.Abs(speed) / speedForMaxRate, turn * 0.55f);
+            float rate = Mathf.Lerp(minRate, maxRate, Mathf.Clamp01(drive));
 
             ferryman.SetBool(RowingId, rowing);
-            ferryman.SetFloat(RowSpeedId, speed >= 0f ? rate : -rate);
+            ferryman.SetFloat(RowSpeedId, speed >= -0.05f ? rate : -rate);
         }
 
-        // После аниматора: вёсла берут положение из рук.
+        // После аниматора: дыхание гребца, поворот корпуса и следование вёсел за руками.
         private void LateUpdate()
         {
-            Follow(rightPivot, _handRight, +1f);
-            Follow(leftPivot, _handLeft, -1f);
+            if (GameMenu.IsBlocking) return;
+            float dt = Time.deltaTime;
+            if (dt > 0f) ApplyUpperBodyMotion(dt);
+
+            float turn = boat != null ? boat.TurnInput : 0f;
+            Follow(rightPivot, _handRight, +1f, turn, _inWaterRight, ref _featherRight, dt);
+            Follow(leftPivot, _handLeft, -1f, turn, _inWaterLeft, ref _featherLeft, dt);
             Splash(rightPivot, _splashRight, +1f, ref _inWaterRight);
             Splash(leftPivot, _splashLeft, -1f, ref _inWaterLeft);
+        }
+
+        private void ApplyUpperBodyMotion(float dt)
+        {
+            float turn = boat != null ? boat.TurnInput : 0f;
+            float speedAbs = boat != null ? Mathf.Abs(boat.Speed) : 0f;
+            float idleWeight = 1f - Mathf.Clamp01(speedAbs / startThreshold);
+            float breath = Mathf.Sin(Time.time * 1.45f) * 1.6f * idleWeight;
+
+            float k = 1f - Mathf.Exp(-6f * dt);
+            _smoothSpine = Quaternion.Slerp(_smoothSpine, Quaternion.Euler(breath, turn * 10f, turn * 4f), k);
+            _smoothHead = Quaternion.Slerp(_smoothHead, Quaternion.Euler(0f, turn * 8f, 0f), k);
+
+            if (_spine != null) _spine.localRotation *= _smoothSpine;
+            if (_head != null) _head.localRotation *= _smoothHead;
         }
 
         private ParticleSystem CreateSplash(string name)
@@ -157,7 +187,7 @@ namespace Ferry.Boat
         }
 
         /// <summary>side = +1 для правого борта, −1 для левого: наружу от уключины по оси X лодки.</summary>
-        private void Follow(Transform pivot, Transform hand, float side)
+        private void Follow(Transform pivot, Transform hand, float side, float turnInput, bool inWater, ref float feather, float dt)
         {
             if (pivot == null || hand == null)
             {
@@ -174,7 +204,13 @@ namespace Ferry.Boat
                 return;
             }
 
-            pivot.localRotation = Quaternion.FromToRotation(new Vector3(side, 0f, 0f), outboard.normalized);
+            Quaternion baseRot = Quaternion.FromToRotation(new Vector3(side, 0f, 0f), outboard.normalized);
+            Quaternion turnSwing = Quaternion.Euler(0f, -side * turnInput * 6f, 0f);
+            float targetFeather = inWater ? 0f : 24f * side;
+            feather = dt > 0f ? Mathf.Lerp(feather, targetFeather, 1f - Mathf.Exp(-10f * dt)) : targetFeather;
+            Quaternion featherRot = Quaternion.AngleAxis(feather, new Vector3(side, 0f, 0f));
+
+            pivot.localRotation = turnSwing * baseRot * featherRot;
         }
     }
 }

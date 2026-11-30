@@ -59,8 +59,11 @@ Shader "Ferry/Waterfall"
                 float streaks = pow(saturate(sin(uv.x * 230 + sin(y * 27) * 1.2)), 4);
                 float foam = (1 - smoothstep(0, .16, uv.y)) * (.6 + .4 * sin(y * 33 + uv.x * 39));
                 float edges = smoothstep(0, .15, min(uv.x, 1 - uv.x)) * smoothstep(0, .06, uv.y);
-                half3 color = _Color.rgb * (.60 + ribbons * .50 + streaks * .85 + foam * 1.2);
-                return half4(MixFog(color, i.fog), edges * (.66 + .28 * ribbons));
+                float moonStreaks = streaks * (.6 + .4 * sin(_Time.y * 2.1 + uv.x * 19.0));
+                float mistGlow = (1.0 - smoothstep(0.0, .24, uv.y)) * (.45 + .25 * sin(_Time.y * 1.6 + uv.x * 9.0));
+                half3 color = _Color.rgb * (.64 + ribbons * .52 + moonStreaks * .95 + foam * 1.3)
+                    + half3(.22, .34, .48) * mistGlow * .35;
+                return half4(MixFog(color, i.fog), edges * (.68 + .28 * ribbons));
             }
             ENDHLSL
         }
