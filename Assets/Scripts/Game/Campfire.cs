@@ -10,18 +10,24 @@ namespace Ferry.Game
 
         private ParticleSystem _flame;
         private ParticleSystem _smoke;
+        private bool _lastWindy;
 
         private void Start()
         {
             if (flameMaterial != null) _flame = CreateFlame();
-            if (smokeMaterial != null) _smoke = CreateSmoke();
+            if (smokeMaterial != null)
+            {
+                _smoke = CreateSmoke();
+                _lastWindy = GameSettings.Windy;
+            }
         }
 
         private void Update()
         {
-            if (_smoke == null) return;
+            if (_smoke == null || _lastWindy == GameSettings.Windy) return;
+            _lastWindy = GameSettings.Windy;
             var vel = _smoke.velocityOverLifetime;
-            vel.x = GameSettings.Windy ? 0.45f : 0.12f;
+            vel.x = new ParticleSystem.MinMaxCurve(_lastWindy ? 0.45f : 0.12f);
         }
 
         private ParticleSystem CreateFlame()
@@ -78,8 +84,9 @@ namespace Ferry.Game
             var vel = ps.velocityOverLifetime;
             vel.enabled = true;
             vel.space = ParticleSystemSimulationSpace.World;
-            vel.x = 0.12f;
-            vel.y = 0.1f;
+            vel.x = new ParticleSystem.MinMaxCurve(GameSettings.Windy ? 0.45f : 0.12f);
+            vel.y = new ParticleSystem.MinMaxCurve(0.1f);
+            vel.z = new ParticleSystem.MinMaxCurve(0f);
 
             var colorOverLife = ps.colorOverLifetime;
             colorOverLife.enabled = true;
