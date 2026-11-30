@@ -467,10 +467,10 @@ namespace Ferry.EditorTools
                 cliff.transform.position += Vector3.up * (-.45f - bounds.min.y);
 
                 if (i == 0 || i == 4) continue;
-                float stream = height - .52f - (i == 2 ? .2f : .45f);
-                Vector3 water = new Vector3(pillar.x + .13f, .5f * stream, bounds.min.z - .22f);
-                WaterfallQuad("Falling water", falls.transform, water, new Vector3(i == 2 ? 3.15f : 2.32f, stream, 1f),
-                    Quaternion.Euler(0f, (i - 2) * 8f, 0f), flowingWater);
+                float stream = height - 1.45f - (i == 2 ? .25f : .45f);
+                Vector3 water = new Vector3(pillar.x + .13f, .47f * stream, bounds.min.z - .12f);
+                WaterfallQuad("Falling water", falls.transform, water, new Vector3(i == 2 ? 3.2f : 2.3f, stream, 1f),
+                    Quaternion.Euler(-6f, (i - 2) * 8f, 0f), flowingWater);
                 for (int lobe = -1; lobe <= 1; lobe++)
                 {
                     Vector3 baseFoam = new Vector3(water.x + .79f * lobe, .18f, water.z - .66f - .20f * Mathf.Abs(lobe));
@@ -479,6 +479,7 @@ namespace Ferry.EditorTools
                     SetFloat(foam.AddComponent<FloatOnWaves>(), "heightOffset", .125f + .02f * (lobe + 1));
                 }
             }
+            AddWaterfallMist(falls.transform, poolFoam);
             SetFloat(falls.AddComponent<Obstacle2D>(), "radius", 8f);
             var ambience = falls.AddComponent<AudioSource>();
             ambience.clip = LoadClip("water_ambience");
@@ -490,6 +491,49 @@ namespace Ferry.EditorTools
             ambience.maxDistance = 52f;
             ambience.volume = .76f;
             falls.AddComponent<AudioLevel>();
+        }
+
+        private static void AddWaterfallMist(Transform parent, Material mistMaterial)
+        {
+            var go = new GameObject("WaterfallMist");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = new Vector3(0f, 0.4f, -0.8f);
+            var ps = go.AddComponent<ParticleSystem>();
+
+            var main = ps.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(2.4f, 3.8f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.25f, 0.55f);
+            main.startSize = new ParticleSystem.MinMaxCurve(1.4f, 2.4f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startColor = new Color(0.68f, 0.80f, 0.90f, 0.22f);
+            main.maxParticles = 45;
+            main.playOnAwake = true;
+
+            var emission = ps.emission;
+            emission.rateOverTime = 12f;
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(9.5f, 0.6f, 2.2f);
+
+            var velocity = ps.velocityOverLifetime;
+            velocity.enabled = true;
+            velocity.y = new ParticleSystem.MinMaxCurve(0.35f, 0.65f);
+
+            var color = ps.colorOverLifetime;
+            color.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.25f), new GradientAlphaKey(0f, 1f) });
+            color.color = gradient;
+
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.sharedMaterial = mistMaterial;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
         }
 
         private static Bounds RendererBounds(GameObject model)

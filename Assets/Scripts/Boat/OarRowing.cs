@@ -38,6 +38,8 @@ namespace Ferry.Boat
         private bool _inWaterRight;
         private float _featherLeft;
         private float _featherRight;
+        private float _tuckLeft;
+        private float _tuckRight;
         private Quaternion _smoothSpine = Quaternion.identity;
         private Quaternion _smoothHead = Quaternion.identity;
 
@@ -95,10 +97,10 @@ namespace Ferry.Boat
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (dt > 0f) ApplyUpperBodyMotion(dt);
 
-            Follow(rightPivot, _handRight, +1f, _inWaterRight, ref _featherRight, dt);
-            Follow(leftPivot, _handLeft, -1f, _inWaterLeft, ref _featherLeft, dt);
-            Splash(rightPivot, _splashRight, +1f, ref _inWaterRight);
-            Splash(leftPivot, _splashLeft, -1f, ref _inWaterLeft);
+            Follow(rightPivot, _handRight, +1f, _inWaterRight, ref _featherRight, ref _tuckRight, dt);
+            Follow(leftPivot, _handLeft, -1f, _inWaterLeft, ref _featherLeft, ref _tuckLeft, dt);
+            Splash(rightPivot, _splashRight, +1f, _tuckRight, ref _inWaterRight);
+            Splash(leftPivot, _splashLeft, -1f, _tuckLeft, ref _inWaterLeft);
         }
 
         private void ApplyUpperBodyMotion(float dt)
@@ -158,10 +160,11 @@ namespace Ferry.Boat
         }
 
         /// <summary>Пока лопасть в воде — рождаем расходящиеся круги пены у её центра.</summary>
-        private void Splash(Transform pivot, ParticleSystem ps, float side, ref bool inWater)
+        private void Splash(Transform pivot, ParticleSystem ps, float side, float tuck, ref bool inWater)
         {
-            if (pivot == null || ps == null)
+            if (pivot == null || ps == null || tuck > 0.35f)
             {
+                inWater = false;
                 return;
             }
 
@@ -194,7 +197,7 @@ namespace Ferry.Boat
         }
 
         /// <summary>side = +1 для правого борта, −1 для левого: наружу от уключины по оси X лодки.</summary>
-        private void Follow(Transform pivot, Transform hand, float side, bool inWater, ref float feather, float dt)
+        private void Follow(Transform pivot, Transform hand, float side, bool inWater, ref float feather, ref float tuck, float dt)
         {
             if (pivot == null || hand == null)
             {
@@ -211,12 +214,49 @@ namespace Ferry.Boat
                 return;
             }
 
-            Quaternion baseRot = Quaternion.FromToRotation(new Vector3(side, 0f, 0f), outboard.normalized);
-            float targetFeather = inWater ? 0f : 24f * side;
+            Vector3 nominal = outboard.normalized;
+            float targetTuck = ComputeObstacleTuck(pivot, parent.TransformDirection(nominal));
+            tuck = dt > 0f
+                ? Mathf.MoveTowards(tuck, targetTuck, (targetTuck > tuck ? 12f : 4.5f) * dt)
+                : targetTuck;
+
+            Vector3 shipped = new Vector3(side * 0.10f, 0.24f, -0.965f).normalized;
+            Vector3 finalDir = Vector3.Slerp(nominal, shipped, Mathf.SmoothStep(0f, 1f, tuck));
+
+            Quaternion baseRot = Quaternion.FromToRotation(new Vector3(side, 0f, 0f), finalDir);
+            float targetFeather = inWater ? 0f : 24f * side * (1f - tuck);
             feather = dt > 0f ? Mathf.Lerp(feather, targetFeather, 1f - Mathf.Exp(-10f * dt)) : targetFeather;
             Quaternion featherRot = Quaternion.AngleAxis(feather, new Vector3(side, 0f, 0f));
 
             pivot.localRotation = baseRot * featherRot;
+        }
+
+        private static float ComputeObstacleTuck(Transform pivot, Vector3 nominalOutboardWorld)
+        {
+            Vector2 dir2 = new Vector2(nominalOutboardWorld.x, nominalOutboardWorld.z);
+            float dirLen = dir2.magnitude;
+            if (dirLen < 0.001f) return 0f;
+
+            Vector2 u = dir2 / dirLen;
+            Vector2 a = new Vector2(pivot.position.x, pivot.position.z);
+            float segLen = 1.95f * dirLen;
+            float maxTuck = 0f;
+
+            var obstacles = Obstacle2D.All;
+            for (int i = 0; i < obstacles.Count; i++)
+            {
+                Obstacle2D obs = obstacles[i];
+                if (obs == null) continue;
+                Vector2 center = obs.Position;
+                Vector2 toObs = center - a;
+                float proj = Mathf.Clamp(Vector2.Dot(toObs, u), 0f, segLen);
+                Vector2 closest = a + u * proj;
+                float clearance = Vector2.Distance(center, closest) - obs.Radius;
+                float need = 1f - Mathf.InverseLerp(0.12f, 0.75f, clearance);
+                if (need > maxTuck) maxTuck = need;
+            }
+
+            return maxTuck;
         }
     }
 }
