@@ -1,0 +1,258 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &7130412370952232504
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -6.0410514
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 14.8969755
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -4355983748587326812, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: dba39fa64d2ecb7448345f8336f9b158, type: 2}
+    - target: {fileID: -1632031899749333650, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 21773a48bc5e0214f9150c2de19a3fe8, type: 2}
+    - target: {fileID: -1106364467957280277, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 064a4e69fcd2b0443a4884bf49c320ec, type: 2}
+    - target: {fileID: 919132149155446097, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      propertyPath: m_Name
+      value: Buoy
+      objectReference: {fileID: 0}
+    - target: {fileID: 1288631007428805558, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: fd08cf7a75023f647bc3d12f504ef3a1, type: 2}
+    - target: {fileID: 7888170024948554471, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: ad84d84ff2ca9584aad0c1dd789835ca, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2014494718102896401}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 963902875997956434}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3891034113176686512}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 178009444939041985}
+    - targetCorrespondingSourceObject: {fileID: -8910218414431423874, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1551743999159781544}
+  m_SourcePrefab: {fileID: 100100000, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+--- !u!1 &7398529951177321542 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -8910218414431423874, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+  m_PrefabInstance: {fileID: 7130412370952232504}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1551743999159781544
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7398529951177321542}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d6cbe61e04266f42bae5cebf21dcdc4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.BlinkLight
+  bright: {r: 1.85, g: 1.05, b: 0.36, a: 1}
+  dim: {r: 0.18, g: 0.08, b: 0.03, a: 1}
+  period: 2.2
+  phase: 0
+--- !u!1 &7941316826773169001 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: e5e60c9ff184d334ca754a2067abf574, type: 3}
+  m_PrefabInstance: {fileID: 7130412370952232504}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2014494718102896401
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7941316826773169001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c58544258992a22448ad742a349aa5c0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.FloatOnWaves
+  heightOffset: 0
+  tiltGain: 2.2
+--- !u!114 &963902875997956434
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7941316826773169001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 0.5
+--- !u!82 &3891034113176686512
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7941316826773169001}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 526e0966d389d074ab42e0450042c77c, type: 3}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!114 &178009444939041985
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7941316826773169001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7438b88a20dc77546a3e16168b1f37ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Audio.BuoyBell
+  interval: {x: 5.5, y: 10}
+  volume: 0.32

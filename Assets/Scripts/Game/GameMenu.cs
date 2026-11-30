@@ -176,7 +176,7 @@ namespace Ferry.Game
             }
         }
 
-        /// <summary>Навигация меню без мыши: стик/стрелки — выбор, триггер/Enter — подтвердить, ← → — слайдеры.</summary>
+        // Навигация меню без мыши: стик/стрелки - выбор, триггер/Enter - подтвердить, <- -> - слайдеры.
         private void UpdateNavigation()
         {
             Vector2 nav = _navigate.ReadValue<Vector2>();

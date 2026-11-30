@@ -3,10 +3,8 @@ using UnityEngine;
 
 namespace Ferry.Water
 {
-    /// <summary>
-    /// Сетка воды вокруг цели. Высоты считаются на CPU из <see cref="WaveField"/>,
-    /// сетка сдвигается шагами в одну клетку, чтобы волны не «плыли» по поверхности.
-    /// </summary>
+    // Сетка воды вокруг цели. Высоты считаются на CPU из WaveField,
+    // сетка сдвигается шагами в одну клетку, чтобы волны не «плыли» по поверхности.
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public class WaterSurface : MonoBehaviour
     {
@@ -111,8 +109,7 @@ namespace Ferry.Water
                 }
             }
 
-            // The outer band reaches beyond the far plane. It shares the shoreward vertices
-            // of the wave grid, so there is no seam between near waves and the distant river.
+            // Внешнее кольцо уходит за плоскость отсечения и стыкуется с краями волновой сетки без шва.
             var boundary = new int[edgeVertices];
             for (int i = 0; i < cells; i++)
             {

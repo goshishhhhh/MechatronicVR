@@ -5,11 +5,9 @@ using UnityEngine.InputSystem;
 
 namespace Ferry.Boat
 {
-    /// <summary>
-    /// Базовое управление лодкой: вперёд/назад и поворот.
-    /// Клавиатура (WASD/стрелки), геймпад (левый стик) и стики контроллеров Quest.
-    /// Разгон и торможение плавные, чтобы не вызывать укачивания.
-    /// </summary>
+    // Базовое управление лодкой: вперёд/назад и поворот.
+    // Клавиатура (WASD/стрелки), геймпад (левый стик) и стики контроллеров Quest.
+    // Разгон и торможение плавные, чтобы не вызывать укачивания.
     public class BoatController : MonoBehaviour
     {
         [SerializeField] private BoatMotion boat;
@@ -29,16 +27,16 @@ namespace Ferry.Boat
         private InputAction _move;
         private float _speed;
 
-        /// <summary>Текущая скорость, м/с. Положительная — вперёд.</summary>
+        // Текущая скорость, м/с. Положительная - вперёд.
         public float Speed => _speed;
 
-        /// <summary>Поворот руля, −1…1 (положительный — вправо).</summary>
+        // Поворот руля, -1..1 (положительный - вправо).
         public float TurnInput { get; private set; }
 
-        /// <summary>Удар: оставить долю скорости (0 — остановиться, 1 — ничего не потерять).</summary>
+        // Удар: оставить долю скорости (0 - остановиться, 1 - ничего не потерять).
         public void Bump(float speedKept) => _speed *= Mathf.Clamp01(speedKept);
 
-        /// <summary>Мгновенно остановить лодку (посадка, финиш).</summary>
+        // Мгновенно остановить лодку (посадка, финиш).
         public void Stop()
         {
             _speed = 0f;

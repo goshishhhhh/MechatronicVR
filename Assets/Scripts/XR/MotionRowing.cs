@@ -3,7 +3,7 @@ using UnityEngine.XR;
 
 namespace Ferry.XR
 {
-    /// <summary>Гребок от движения зажатой руки в калиброванных осях сиденья.</summary>
+    // Гребок от движения зажатой руки в калиброванных осях сиденья.
     public sealed class MotionRowing : MonoBehaviour
     {
         [SerializeField] private Transform trackingSpace;

@@ -3,10 +3,8 @@ using UnityEngine;
 
 namespace Ferry.Boat
 {
-    /// <summary>
-    /// В виде от первого лица голова гребца скрыта (камера стоит на месте глаз), руки и плащ остаются.
-    /// В остальных видах видна вся фигура.
-    /// </summary>
+    // В виде от первого лица голова гребца скрыта (камера стоит на месте глаз), руки и плащ остаются.
+    // В остальных видах видна вся фигура.
     public class FerrymanView : MonoBehaviour
     {
         [SerializeField] private Renderer[] headRenderers;

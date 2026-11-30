@@ -3,10 +3,8 @@ using UnityEngine;
 
 namespace Ferry.Boat
 {
-    /// <summary>
-    /// Диегетический прибор на носу лодки для VR: показывает крен груза (бусина на рейке)
-    /// и направление на активный причал (стрелка-компас).
-    /// </summary>
+    // Диегетический прибор на носу лодки для VR: показывает крен груза (бусина на рейке)
+    // и направление на активный причал (стрелка-компас).
     public class BoatGauges : MonoBehaviour
     {
         [SerializeField] private BoatMotion motion;

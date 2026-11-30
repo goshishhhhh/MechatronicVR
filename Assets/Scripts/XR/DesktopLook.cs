@@ -5,10 +5,8 @@ using UnityEngine.XR;
 
 namespace Ferry.XR
 {
-    /// <summary>
-    /// Обзор мышью для теста без шлема (правая кнопка мыши + движение).
-    /// Включается только если VR-устройства нет, в шлеме ничего не делает.
-    /// </summary>
+    // Обзор мышью для теста без шлема (правая кнопка мыши + движение).
+    // Включается только если VR-устройства нет, в шлеме ничего не делает.
     public class DesktopLook : MonoBehaviour
     {
         [SerializeField] private TrackedPoseDriver poseDriver;
@@ -25,7 +23,7 @@ namespace Ferry.XR
         private float _yaw;
         private float _pitch;
 
-        /// <summary>True, если камера управляется мышью, а не шлемом.</summary>
+        // True, если камера управляется мышью, а не шлемом.
         public static bool Active { get; private set; }
 
         private void Awake()

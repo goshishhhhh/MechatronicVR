@@ -8,10 +8,8 @@ using UnityEngine.InputSystem;
 
 namespace Ferry.Game
 {
-    /// <summary>
-    /// Ход первого уровня: доплыть до причала, швартовка, посадка двух пассажиров,
-    /// рейс до второго причала, высадка и финиш. Экранный интерфейс: цель, расстояние, компас.
-    /// </summary>
+    // Ход первого уровня: доплыть до причала, швартовка, посадка двух пассажиров,
+    // рейс до второго причала, высадка и финиш. Экранный интерфейс: цель, расстояние, компас.
     public class LevelDirector : MonoBehaviour
     {
         private enum State { Intro, ToPickup, DockPickup, Boarding, ToDropoff, DockDropoff, Unloading, Finished }
@@ -340,7 +338,7 @@ namespace Ferry.Game
             if (!GameMenu.IsBlocking) UpdateGangway();
         }
 
-        /// <summary>Лодка в кольце швартовки и почти стоит — набираем прогресс; возвращает true, когда причалили.</summary>
+        // Лодка в кольце швартовки и почти стоит - набираем прогресс; возвращает true, когда причалили.
         private bool UpdateDocking(DockStop dock, float dt)
         {
             Vector3 d = boat.transform.position - dock.BerthPosition;
@@ -359,14 +357,14 @@ namespace Ferry.Game
             Vector3 position = Vector3.Lerp(_dockFrom, target.BerthPosition, Mathf.SmoothStep(0f, 1f, t));
             position.y = boat.transform.position.y;
             boat.transform.position = position;
-            // Move out to the berth center before turning the hull parallel to the pier.
+            // Сначала выходим к центру причала, затем разворачиваем корпус вдоль пирса.
             float yaw = Mathf.LerpAngle(_dockYaw, target.transform.eulerAngles.y,
                 Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.36f, 1f, t)));
             _motion.AddYaw(Mathf.DeltaAngle(_motion.Heading.eulerAngles.y, yaw));
             if (t >= 1f) BeginState(_state == State.DockPickup ? State.Boarding : State.Unloading);
         }
 
-        /// <summary>Пассажиры перебираются на лодку (board) или с лодки на причал. True, когда все дошли.</summary>
+        // Пассажиры перебираются на лодку (board) или с лодки на причал. True, когда все дошли.
         private bool Transfer(float dt, bool board)
         {
             _timer += dt;
@@ -755,7 +753,7 @@ namespace Ferry.Game
             }
         }
 
-        /// <summary>Шкала баланса внизу экрана: зелёная зона — ровно, жёлтая — опасно, красная — зачерпнёте воду.</summary>
+        // Шкала баланса внизу экрана: зелёная зона - ровно, жёлтая - опасно, красная - зачерпнёте воду.
         private void DrawBalance(float w)
         {
             const float scale = 260f / 16f; // пикселей на градус

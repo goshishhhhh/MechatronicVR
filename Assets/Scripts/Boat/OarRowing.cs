@@ -3,10 +3,8 @@ using UnityEngine;
 
 namespace Ferry.Boat
 {
-    /// <summary>
-    /// Гребля: аниматор гребца играет «Покой» или «Гребля» (чем быстрее лодка, тем чаще гребки),
-    /// а вёсла следуют за его руками с проворотом лопасти (feathering) и акцентом при развороте.
-    /// </summary>
+    // Гребля: аниматор гребца играет «Покой» или «Гребля» (чем быстрее лодка, тем чаще гребки),
+    // а вёсла следуют за его руками с проворотом лопасти (feathering) и акцентом при развороте.
     public class OarRowing : MonoBehaviour
     {
         [SerializeField] private BoatController boat;
@@ -159,7 +157,7 @@ namespace Ferry.Boat
             return ps;
         }
 
-        /// <summary>Пока лопасть в воде — рождаем расходящиеся круги пены у её центра.</summary>
+        // Пока лопасть в воде - рождаем расходящиеся круги пены у её центра.
         private void Splash(Transform pivot, ParticleSystem ps, float side, float tuck, ref bool inWater)
         {
             if (pivot == null || ps == null || tuck > 0.35f)
@@ -173,7 +171,7 @@ namespace Ferry.Boat
             float water = Ferry.Water.WaveField.Height(blade.x, blade.z, Time.time);
             bool now = blade.y <= water + 0.12f;
 
-            // Момент входа лопасти в воду — звук плеска и тактильный отклик.
+            // Момент входа лопасти в воду - звук плеска и тактильный отклик.
             if (now && !inWater && boat != null)
             {
                 float strength = Mathf.Clamp01(Mathf.Max(Mathf.Abs(boat.Speed) / 3f, Mathf.Abs(boat.TurnInput) * 0.55f));
@@ -196,7 +194,7 @@ namespace Ferry.Boat
             ps.Emit(emitParams, count);
         }
 
-        /// <summary>side = +1 для правого борта, −1 для левого: наружу от уключины по оси X лодки.</summary>
+        // side = +1 для правого борта, -1 для левого: наружу от уключины по оси X лодки.
         private void Follow(Transform pivot, Transform hand, float side, bool inWater, ref float feather, ref float tuck, float dt)
         {
             if (pivot == null || hand == null)

@@ -37,8 +37,8 @@ Shader "Ferry/Sea"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
 
-            // Light the body of the water with URP. Reflections use separate normals
-            // so a long wave cannot turn into a broad, glossy stripe.
+            // Основное освещение воды от URP, а блики считаются по отдельным нормалям,
+            // чтобы длинная волна не превращалась в широкую глянцевую полосу.
             #define _ENVIRONMENTREFLECTIONS_OFF 1
             #define _SPECULARHIGHLIGHTS_OFF 1
 
@@ -108,7 +108,7 @@ Shader "Ferry/Sea"
                 return frac((h.x + h.y) * h.z);
             }
 
-            // Height and analytical slope of a smooth, bounded noise patch.
+            // Высота и аналитический градиент гладкого шумового патча.
             float3 RipplePatch(float2 p)
             {
                 float2 cell = floor(p);
@@ -157,7 +157,7 @@ Shader "Ferry/Sea"
                     float radius = _FerryBanks[i].z;
                     float2 offset = position - _FerryBanks[i].xy;
                     float dist = length(offset);
-                    // Broken banks, rather than a perfect foam ring.
+                    // Неровный контур берега вместо ровного кольца пены.
                     float shape = .42 * sin(offset.x * 1.13 + offset.y * .81)
                         + .23 * sin(offset.x * 2.57 - offset.y * 1.33);
                     bank = min(bank, radius > 0.0 ? dist - radius + shape : 10000.0);
@@ -251,8 +251,8 @@ Shader "Ferry/Sea"
                 float reflectedHaze = crestLight * (.34 + .66 * breakup) * (1.0 - smoothstep(.20, .45, footprint));
                 color.rgb += float3(.016, .030, .037) * reflectedHaze * (1.0 - foam);
 
-                // When projected ripples get smaller than a pixel, broaden and dim the lobe.
-                // This gives a continuous distant reflection without temporal sparkle in VR.
+                // На дистанции, где рябь мельче пикселя, расширяем и приглушаем блик,
+                // чтобы отражение вдалеке не мерцало в VR.
                 float unresolvable = smoothstep(.085, .30, footprint);
                 float glintWidth = lerp(.00085, .00275, 1.0 - _Smoothness) + _MoonSize * _MoonSize * .10;
                 float glitter = LightGlint(facets, V, moon, glintWidth + .006 * unresolvable);

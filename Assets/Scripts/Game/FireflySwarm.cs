@@ -2,9 +2,7 @@ using UnityEngine;
 
 namespace Ferry.Game
 {
-    /// <summary>
-    /// Небольшой рой ночных светлячков у причалов и водопада.
-    /// </summary>
+    // Небольшой рой ночных светлячков у причалов и водопада.
     public class FireflySwarm : MonoBehaviour
     {
         [SerializeField] private Material glowMaterial;

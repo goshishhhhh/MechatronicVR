@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Ferry.Game
 {
-    /// <summary>Мигание огня на бую: меняет цвет Unlit-материала через MaterialPropertyBlock.</summary>
+    // Мигание огня на бую: меняет цвет Unlit-материала через MaterialPropertyBlock.
     [RequireComponent(typeof(Renderer))]
     public class BlinkLight : MonoBehaviour
     {

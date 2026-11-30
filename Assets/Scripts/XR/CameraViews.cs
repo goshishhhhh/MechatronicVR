@@ -6,16 +6,14 @@ using UnityEngine.Rendering.Universal;
 
 namespace Ferry.XR
 {
-    /// <summary>
-    /// Смена ракурсов для теста без шлема: от первого лица, сзади, сбоку, сверху и свободный облёт.
-    /// Переключение: кнопка на экране, клавиша C, цифры 1–5, кнопка Y геймпада.
-    /// В шлеме компонент отключается: чужой ракурс в VR вызывает укачивание.
-    /// </summary>
+    // Смена ракурсов для теста без шлема: от первого лица, сзади, сбоку, сверху и свободный облёт.
+    // Переключение: кнопка на экране, клавиша C, цифры 1-5, кнопка Y геймпада.
+    // В шлеме компонент отключается: чужой ракурс в VR вызывает укачивание.
     public class CameraViews : MonoBehaviour
     {
         private enum View { Seat, Chase, Side, Top, Orbit }
 
-        /// <summary>True, когда активна не камера гребца, а внешний ракурс.</summary>
+        // True, когда активна не камера гребца, а внешний ракурс.
         public static bool ObserverActive { get; private set; }
 
         private static readonly string[] Names =

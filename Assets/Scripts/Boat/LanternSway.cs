@@ -3,10 +3,8 @@ using UnityEngine;
 
 namespace Ferry.Boat
 {
-    /// <summary>
-    /// Физичное покачивание носового фонаря как маятника на подвесе: реагирует на крен,
-    /// тангаж, повороты лодки и порывы ветра. Не меняет иерархию Lantern_Glass.
-    /// </summary>
+    // Физичное покачивание носового фонаря как маятника на подвесе: реагирует на крен,
+    // тангаж, повороты лодки и порывы ветра. Не меняет иерархию Lantern_Glass.
     public class LanternSway : MonoBehaviour
     {
         [SerializeField] private BoatMotion motion;

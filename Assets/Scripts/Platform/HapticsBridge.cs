@@ -9,11 +9,9 @@ using UnityEngine.InputSystem;
 
 namespace Ferry.Platform
 {
-    /// <summary>
-    /// Передаёт тактильные события игры в bHaptics (жилет и предплечья).
-    /// Работает полностью офлайн через PlayMotors, а при наличии задеплоенных событий
-    /// из bHaptics Designer может вызывать их по Event ID. Безопасен без запущенного Player.
-    /// </summary>
+    // Передаёт тактильные события игры в bHaptics (жилет и предплечья).
+    // Работает полностью офлайн через PlayMotors, а при наличии задеплоенных событий
+    // из bHaptics Designer может вызывать их по Event ID. Безопасен без запущенного Player.
     public class HapticsBridge : MonoBehaviour
     {
         public static HapticsBridge Instance { get; private set; }
@@ -87,7 +85,6 @@ namespace Ferry.Platform
 
         private void Start()
         {
-            if (Application.isBatchMode) return;
             TryInitialize();
             RefreshConnection(autoRunPlayer);
             _nextRefreshTime = Time.unscaledTime + 2.5f;
@@ -114,7 +111,7 @@ namespace Ferry.Platform
         private void OnApplicationQuit()
         {
             StopAll();
-            if (_sdkInitialized && !Application.isBatchMode)
+            if (_sdkInitialized)
             {
                 try { BhapticsLibrary.OnApplicationQuit(); }
                 catch (Exception e) { LastError = e.Message; }
@@ -145,7 +142,6 @@ namespace Ferry.Platform
 
         private void RefreshConnection(bool tryLaunch)
         {
-            if (Application.isBatchMode) return;
             try
             {
                 bool available = BhapticsLibrary.IsBhapticsAvailableForce(tryLaunch);
@@ -182,8 +178,6 @@ namespace Ferry.Platform
 
         private void Update()
         {
-            if (Application.isBatchMode) return;
-
             bool blocking = GameMenu.IsBlocking;
             if (blocking && !_wasBlocking)
             {
@@ -265,14 +259,14 @@ namespace Ferry.Platform
                 StopCoroutine(_sequenceRoutine);
                 _sequenceRoutine = null;
             }
-            if (Application.isBatchMode || !IsAvailable) return;
+            if (!IsAvailable) return;
             try { BhapticsLibrary.StopAll(); }
             catch (Exception e) { LastError = e.Message; }
         }
 
         // ------------------------------------------------------------------ события игры
 
-        /// <summary>Удар о скалу или корягу: side/forwardDot — направление выталкивания от препятствия.</summary>
+        // Удар о скалу или корягу: side/forwardDot - направление выталкивания от препятствия.
         public void PlayHit(float side, float forwardDot, float strength)
         {
             LastEvent = "Удар о скалу";
@@ -311,7 +305,7 @@ namespace Ferry.Platform
             if (impactRight >= -0.25f) SendArm(true, armPower, 180);
         }
 
-        /// <summary>Зачерпывание воды бортом: волна снизу вверх по опущенному борту.</summary>
+        // Зачерпывание воды бортом: волна снизу вверх по опущенному борту.
         public void PlaySpill(float rollBias)
         {
             LastEvent = "Заливание борта";
@@ -322,7 +316,7 @@ namespace Ferry.Platform
             _spillRoutine = StartCoroutine(SpillWaveRoutine(rollBias >= 0f));
         }
 
-        /// <summary>Гребок веслом: side &lt; 0 — левое, &gt;= 0 — правое.</summary>
+        // Гребок веслом: side < 0 - левое, >= 0 - правое.
         public void PlayOarStroke(float side, float strength)
         {
             bool right = side >= 0f;

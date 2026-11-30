@@ -4,12 +4,10 @@ using UnityEngine.InputSystem;
 
 namespace Ferry.Boat
 {
-    /// <summary>
-    /// Баланс лодки с грузом. Пока на борту пассажиры, лодка валкая: пассажиры смещаются и сползают
-    /// к нижнему борту (это само усиливает крен), добавляются порывы ветра и крен на поворотах.
-    /// Игрок гасит крен наклоном корпуса: в шлеме — смещением головы вбок, на мониторе — клавишами Q/E
-    /// (на геймпаде — правый стик). Крен уходит в BoatMotion, а оттуда на платформу.
-    /// </summary>
+    // Баланс лодки с грузом. Пока на борту пассажиры, лодка валкая: пассажиры смещаются и сползают
+    // к нижнему борту (это само усиливает крен), добавляются порывы ветра и крен на поворотах.
+    // Игрок гасит крен наклоном корпуса: в шлеме - смещением головы вбок, на мониторе - клавишами Q/E
+    // (на геймпаде - правый стик). Крен уходит в BoatMotion, а оттуда на платформу.
     public class BoatBalance : MonoBehaviour
     {
         [SerializeField] private BoatMotion motion;
@@ -41,7 +39,6 @@ namespace Ferry.Boat
         [SerializeField] private Material splashMaterial;
 
         private InputAction _leanInput;
-        private float? _leanOverride; // только для автоматической проверки
         private float _shift;
         private float _shiftTarget;
         private float _nextShift;
@@ -52,21 +49,21 @@ namespace Ferry.Boat
         private float _seed;
         private ParticleSystem _spillSplash;
 
-        /// <summary>Наклон корпуса игрока, −1…1 (положительный — вправо). Нужен камере.</summary>
+        // Наклон корпуса игрока, -1..1 (положительный - вправо). Нужен камере.
         public static float Lean { get; private set; }
 
-        /// <summary>Включено ли испытание (есть пассажиры на борту).</summary>
+        // Включено ли испытание (есть пассажиры на борту).
         public bool Active { get; set; }
 
         public float IncidentWeight { get; set; }
 
-        /// <summary>Доля нагрузки 0…1 (число пассажиров на борту).</summary>
+        // Доля нагрузки 0..1 (число пассажиров на борту).
         public float Load { get; set; } = 1f;
 
-        /// <summary>Итоговый крен от баланса, градусы (положительный — правый борт вверх).</summary>
+        // Итоговый крен от баланса, градусы (положительный - правый борт вверх).
         public float RollBias { get; private set; }
 
-        /// <summary>Смещение веса пассажиров, −1…1 (положительное — вправо).</summary>
+        // Смещение веса пассажиров, -1..1 (положительное - вправо).
         public float Shift => _shift;
 
         public int Spills { get; private set; }
@@ -127,7 +124,7 @@ namespace Ferry.Boat
             if (Ferry.Game.GameMenu.IsBlocking) return;
             float dt = Time.deltaTime;
 
-            float target = _leanOverride ?? ReadLean();
+            float target = ReadLean();
             Lean = Mathf.MoveTowards(Lean, Mathf.Clamp(target, -1f, 1f), 4f * dt);
 
             float disturbance = 0f;
@@ -227,7 +224,7 @@ namespace Ferry.Boat
 
         private void ApplyVisuals()
         {
-            // Пассажиры наклоняются в сторону смещённого веса, гребец — вместе с игроком.
+            // Пассажиры наклоняются в сторону смещённого веса, гребец - вместе с игроком.
             for (int i = 0; i < passengerSeats.Length; i++)
             {
                 var seat = passengerSeats[i];

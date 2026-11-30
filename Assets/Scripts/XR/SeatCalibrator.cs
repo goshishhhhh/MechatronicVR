@@ -3,10 +3,8 @@ using UnityEngine.InputSystem;
 
 namespace Ferry.XR
 {
-    /// <summary>
-    /// Ставит голову игрока на сиденье лодки независимо от того, как шлем отсчитывает высоту.
-    /// Работает при старте и по кнопке сброса (R, B на правом контроллере, Back/View на геймпаде).
-    /// </summary>
+    // Ставит голову игрока на сиденье лодки независимо от того, как шлем отсчитывает высоту.
+    // Работает при старте и по кнопке сброса (R, B на правом контроллере, Back/View на геймпаде).
     public class SeatCalibrator : MonoBehaviour
     {
         [SerializeField] private Transform cameraOffset;

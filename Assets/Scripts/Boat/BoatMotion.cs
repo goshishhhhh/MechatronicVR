@@ -3,11 +3,9 @@ using UnityEngine;
 
 namespace Ferry.Boat
 {
-    /// <summary>
-    /// Лодка на волнах: по четырём точкам корпуса берёт высоту воды,
-    /// строит плоскость и плавно наклоняет лодку. Кинематика вместо Rigidbody —
-    /// так движение предсказуемо и комфортно для VR и платформы.
-    /// </summary>
+    // Лодка на волнах: по четырём точкам корпуса берёт высоту воды,
+    // строит плоскость и плавно наклоняет лодку. Кинематика вместо Rigidbody -
+    // так движение предсказуемо и комфортно для VR и платформы.
     public class BoatMotion : MonoBehaviour
     {
         [Header("Геометрия опоры")]
@@ -25,24 +23,24 @@ namespace Ferry.Boat
         private Quaternion _tilt = Quaternion.identity;
         private Vector2 _kick; // (тангаж, крен) от ударов, градусы, затухает сам
 
-        /// <summary>Резко качнуть лодку (удар о скалу). Углы в градусах, затухают за пару секунд.</summary>
+        // Резко качнуть лодку (удар о скалу). Углы в градусах, затухают за пару секунд.
         public void Kick(float pitchDeg, float rollDeg) => _kick += new Vector2(pitchDeg, rollDeg);
 
         private Vector2 _bias; // постоянный наклон от баланса (тангаж, крен), градусы
 
-        /// <summary>Задать постоянный наклон: крен положительный — правый борт вверх.</summary>
+        // Задать постоянный наклон: крен положительный - правый борт вверх.
         public void SetBias(float pitchDeg, float rollDeg) => _bias = new Vector2(pitchDeg, rollDeg);
 
-        /// <summary>Тангаж, градусы. Положительный — нос вверх.</summary>
+        // Тангаж, градусы. Положительный - нос вверх.
         public float PitchDeg { get; private set; }
 
-        /// <summary>Крен, градусы. Положительный — правый борт вверх.</summary>
+        // Крен, градусы. Положительный - правый борт вверх.
         public float RollDeg { get; private set; }
 
-        /// <summary>Курс лодки без учёта наклона на волнах.</summary>
+        // Курс лодки без учёта наклона на волнах.
         public Quaternion Heading => Quaternion.Euler(0f, _yaw, 0f);
 
-        /// <summary>Повернуть лодку по курсу на указанное число градусов.</summary>
+        // Повернуть лодку по курсу на указанное число градусов.
         public void AddYaw(float degrees) => _yaw = Mathf.Repeat(_yaw + degrees, 360f);
 
         private void Awake()

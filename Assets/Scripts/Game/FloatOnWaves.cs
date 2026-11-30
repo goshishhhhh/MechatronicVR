@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Ferry.Game
 {
-    /// <summary>Объект покачивается на волнах: буи, бочки и прочее.</summary>
+    // Объект покачивается на волнах: буи, бочки и прочее.
     public class FloatOnWaves : MonoBehaviour
     {
         [SerializeField] private float heightOffset;

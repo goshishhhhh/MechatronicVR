@@ -8,10 +8,8 @@ using UnityEngine;
 
 namespace Ferry.Platform
 {
-    /// <summary>
-    /// Передаёт наклон лодки платформе Futurift. Без железа работает как симулятор:
-    /// считает и показывает целевые углы, ничего не отправляя.
-    /// </summary>
+    // Передаёт наклон лодки платформе Futurift. Без железа работает как симулятор:
+    // считает и показывает целевые углы, ничего не отправляя.
     public class PlatformBridge : MonoBehaviour
     {
         [Header("Источник")]
@@ -46,10 +44,10 @@ namespace Ferry.Platform
         private string _startError = string.Empty;
         private LevelDirector _voyage;
 
-        /// <summary>Текущий угол платформы, градусы, в осях Futurift.</summary>
+        // Текущий угол платформы, градусы, в осях Futurift.
         public float Pitch => _pitch;
 
-        /// <summary>Текущий крен платформы, градусы, в осях Futurift.</summary>
+        // Текущий крен платформы, градусы, в осях Futurift.
         public float Roll => _roll;
 
         public Vector2 PitchLimits => pitchLimits;
@@ -73,7 +71,7 @@ namespace Ferry.Platform
         private void OnApplicationFocus(bool focused) { if (!focused) SetHardware(false); }
         private void OnApplicationPause(bool paused) { if (paused) SetHardware(false); }
 
-        /// <summary>Включить или выключить отправку на платформу без пересборки сцены (F2).</summary>
+        // Включить или выключить отправку на платформу без пересборки сцены (F2).
         public void SetHardware(bool enabled)
         {
             if (enabled && _labMode)

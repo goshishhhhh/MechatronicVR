@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Ferry.Water
 {
-    /// <summary>Участки рейса. У причалов остаётся тихая вода.</summary>
+    // Участки рейса. У причалов остаётся тихая вода.
     public static class RiverReach
     {
         private static float Current(float z) => Envelope(z, 124f, 139f, 156f, 171f);

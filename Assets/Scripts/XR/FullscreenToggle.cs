@@ -4,9 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace Ferry.XR
 {
-    /// <summary>
-    /// Полноэкранный режим окна игры: F11, Alt+Enter или кнопка на экране.
-    /// </summary>
+    // Полноэкранный режим окна игры: F11, Alt+Enter или кнопка на экране.
     public class FullscreenToggle : MonoBehaviour
     {
         [SerializeField] private Vector2Int windowedSize = new Vector2Int(1280, 720);

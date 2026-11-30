@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Ferry.Audio
 {
-    /// <summary>Колокол на бую: звонит через случайные паузы, слышен в объёме и затухает с расстоянием.</summary>
+    // Колокол на бую: звонит через случайные паузы, слышен в объёме и затухает с расстоянием.
     [RequireComponent(typeof(AudioSource))]
     public class BuoyBell : MonoBehaviour
     {

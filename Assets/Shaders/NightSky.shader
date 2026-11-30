@@ -114,7 +114,7 @@ Shader "Ferry/NightSky"
                 float3 col = lerp(_HorizonColor.rgb, _ZenithColor.rgb, pow(saturate(h), 0.45));
                 col = lerp(col, _GroundColor.rgb, saturate(-h * 5.0));
 
-                // Two drifting noise layers stretch along the horizon into thin banks of cloud.
+                // Два слоя дрейфующего шума у горизонта формируют редкие полосы облаков.
                 float wind = saturate(_FerryWindFactor);
                 float azimuth = atan2(dir.x, dir.z);
                 float2 cloudUV = float2(azimuth * 1.45 + _Time.y * (.006 + wind * .014), h * 11.0);

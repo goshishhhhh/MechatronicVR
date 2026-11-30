@@ -2,10 +2,8 @@ using UnityEngine;
 
 namespace Ferry.Game
 {
-    /// <summary>
-    /// Причал уровня: где швартоваться, где стоят и куда выходят пассажиры.
-    /// Начало координат объекта — кончик причала, пирс уходит назад по локальной оси −Z.
-    /// </summary>
+    // Причал уровня: где швартоваться, где стоят и куда выходят пассажиры.
+    // Начало координат объекта - кончик причала, пирс уходит назад по локальной оси -Z.
     public class DockStop : MonoBehaviour
     {
         [SerializeField] private string stopName = "Причал";
@@ -35,7 +33,7 @@ namespace Ferry.Game
             }
         }
 
-        /// <summary>Точка на настиле, где стоит или куда выходит пассажир номер index.</summary>
+        // Точка на настиле, где стоит или куда выходит пассажир номер index.
         public Vector3 PierSpot(int index)
         {
             float x = index % 2 == 0 ? -0.4f : 0.4f;

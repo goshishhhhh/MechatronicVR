@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Ferry.Game
 {
-    /// <summary>Живое мерцание огня: яркость и оттенок плавно «дышат» по шуму Перлина.</summary>
+    // Живое мерцание огня: яркость и оттенок плавно «дышат» по шуму Перлина.
     [RequireComponent(typeof(Light))]
     public class FlickerLight : MonoBehaviour
     {
@@ -34,7 +34,7 @@ namespace Ferry.Game
             float windBoost = GameSettings.Windy ? 1.45f : 1f;
 
             _light.intensity = _baseIntensity * (1f + n * amount * windBoost * 2f);
-            // Ярче — чуть жёлтее, тусклее — краснее.
+            // Ярче - чуть жёлтее, тусклее - краснее.
             _light.color = Color.Lerp(_baseColor, new Color(1f, 0.55f, 0.25f), Mathf.Clamp01(-n * 0.8f));
         }
     }

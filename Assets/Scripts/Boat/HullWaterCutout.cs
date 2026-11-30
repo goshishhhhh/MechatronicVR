@@ -2,10 +2,8 @@ using UnityEngine;
 
 namespace Ferry.Boat
 {
-    /// <summary>
-    /// Передаёт шейдеру моря положение лодки, чтобы внутри корпуса вода не рисовалась.
-    /// Без выреза поверхность моря просвечивает сквозь дно, потому что дно лодки ниже уровня воды.
-    /// </summary>
+    // Передаёт шейдеру моря положение лодки, чтобы внутри корпуса вода не рисовалась.
+    // Без выреза поверхность моря просвечивает сквозь дно, потому что дно лодки ниже уровня воды.
     public class HullWaterCutout : MonoBehaviour
     {
         private static readonly int WorldToLocalId = Shader.PropertyToID("_FerryBoatWorldToLocal");

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Ferry.EditorTools
 {
-    /// <summary>Сборка Windows-версии (для ПК VR через Quest Link).</summary>
+    // Сборка Windows-версии под ПК VR (Quest Link) и стенд Futurift
     public static class FerryBuild
     {
         private const string OutputPath = "Builds/Windows/MechatronicVR.exe";
@@ -13,6 +13,7 @@ namespace Ferry.EditorTools
         [MenuItem("Ferry/Build Windows")]
         public static void BuildWindows()
         {
+            PlayerSettings.companyName = "MechatronicVR";
             PlayerSettings.productName = "Paromshchik";
             PlayerSettings.runInBackground = true;
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
@@ -37,10 +38,6 @@ namespace Ferry.EditorTools
                 File.Copy("Docs/Lab.md", Path.Combine(output, "Lab.md"), true);
             }
             Debug.Log($"Ferry build: {summary.result}, size {summary.totalSize / (1024 * 1024)} MB, errors {summary.totalErrors}");
-            if (Application.isBatchMode)
-            {
-                EditorApplication.Exit(summary.result == BuildResult.Succeeded ? 0 : 1);
-            }
         }
     }
 }

@@ -2,9 +2,7 @@ using UnityEngine;
 
 namespace Ferry.Game
 {
-    /// <summary>
-    /// Управляет плотностью тумана и наклонной ветреной моросью при выборе погоды «Ветреная переправа».
-    /// </summary>
+    // Управляет плотностью тумана и наклонной ветреной моросью при выборе погоды «Ветреная переправа».
     public class WeatherAtmosphere : MonoBehaviour
     {
         [SerializeField] private Transform target;

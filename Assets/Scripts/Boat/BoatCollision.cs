@@ -3,10 +3,8 @@ using UnityEngine;
 
 namespace Ferry.Boat
 {
-    /// <summary>
-    /// Столкновения лодки со скалами. Корпус — три круга (нос, середина, корма).
-    /// При ударе лодку отталкивает, скорость падает, корпус качнуло. Физики Unity не требуется.
-    /// </summary>
+    // Столкновения лодки со скалами. Корпус - три круга (нос, середина, корма).
+    // При ударе лодку отталкивает, скорость падает, корпус качнуло. Физики Unity не требуется.
     [RequireComponent(typeof(BoatMotion), typeof(BoatController))]
     public class BoatCollision : MonoBehaviour
     {
@@ -20,7 +18,7 @@ namespace Ferry.Boat
         private BoatController _controller;
         private float _lastHit = -10f;
 
-        /// <summary>Сколько раз лодка ударилась о скалы.</summary>
+        // Сколько раз лодка ударилась о скалы.
         public int Hits { get; private set; }
 
         private void Awake()

@@ -2,10 +2,8 @@ using UnityEngine;
 
 namespace Ferry.Game
 {
-    /// <summary>
-    /// Светящиеся метки цели: вертикальный луч над причалом и кольцо на воде вокруг места швартовки.
-    /// Меш строится в Awake, чтобы не хранить его в сцене.
-    /// </summary>
+    // Светящиеся метки цели: вертикальный луч над причалом и кольцо на воде вокруг места швартовки.
+    // Меш строится в Awake, чтобы не хранить его в сцене.
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public class ProceduralGlow : MonoBehaviour
     {

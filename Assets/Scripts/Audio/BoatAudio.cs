@@ -4,11 +4,9 @@ using Ferry.Game;
 
 namespace Ferry.Audio
 {
-    /// <summary>
-    /// Звук игры: фоновые петли (вода, ветер, музыка), которые меняются со скоростью лодки,
-    /// и разовые звуки (плеск вёсел, скрип дерева, удары, шаги, причал). Остальные скрипты вызывают его
-    /// через <see cref="Instance"/>. Клавиша M — выключить/включить звук.
-    /// </summary>
+    // Звук игры: фоновые петли (вода, ветер, музыка), которые меняются со скоростью лодки,
+    // и разовые звуки (плеск вёсел, скрип дерева, удары, шаги, причал). Остальные скрипты вызывают его
+    // через Instance. Клавиша M - выключить/включить звук.
     public class BoatAudio : MonoBehaviour
     {
         public static BoatAudio Instance { get; private set; }
@@ -156,7 +154,7 @@ namespace Ferry.Audio
         private static AudioClip Pick(AudioClip[] clips) =>
             clips != null && clips.Length > 0 ? clips[Random.Range(0, clips.Length)] : null;
 
-        /// <summary>Лопасть вошла в воду. strength 0…1 — сила гребка.</summary>
+        // Лопасть вошла в воду. strength 0..1 - сила гребка.
         public void PlaySplash(Vector3 position, float strength)
         {
             PlayAt(Pick(oarSplashes), position, Mathf.Lerp(0.3f, 0.85f, strength), Random.Range(0.9f, 1.12f));

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Ferry.Game
 {
-    /// <summary>Круглое препятствие на воде (скала). Лодка отталкивается и теряет скорость.</summary>
+    // Круглое препятствие на воде (скала). Лодка отталкивается и теряет скорость.
     public class Obstacle2D : MonoBehaviour
     {
         public static readonly List<Obstacle2D> All = new List<Obstacle2D>();

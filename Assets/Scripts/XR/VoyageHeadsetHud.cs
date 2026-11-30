@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace Ferry.XR
 {
-    // Screen-space GUI is visible on the PC mirror, but does not draw into the headset.
+    // Экранный HUD виден в окне на ПК, но не выводится в VR-шлем.
     public sealed class VoyageHeadsetHud : MonoBehaviour
     {
         [SerializeField] private Camera head;
