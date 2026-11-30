@@ -19,8 +19,8 @@ namespace Ferry.Game
         private static readonly int SeatedId = Animator.StringToHash("Seated");
 
         private Animator _animator;
-        private Transform _root;
-        private Transform _head;
+        private BoneOffset _rootOffset;
+        private BoneOffset _headOffset;
         private Quaternion _smoothTorso = Quaternion.identity;
         private Quaternion _smoothHead = Quaternion.identity;
         private float _seed;
@@ -29,8 +29,16 @@ namespace Ferry.Game
         {
             _seed = passengerIndex * 11.7f + 2.3f;
             _animator = GetComponentInChildren<Animator>();
-            _root = transform.Find("Passenger/Passenger_Rig/Root");
-            _head = _root != null ? _root.Find("Head") : null;
+            Transform root = transform.Find("Passenger/Passenger_Rig/Root");
+            _rootOffset = new BoneOffset(root);
+            _headOffset = new BoneOffset(root != null ? root.Find("Head") : null);
+        }
+
+        private void Update()
+        {
+            if (GameMenu.IsBlocking) return;
+            _rootOffset.Revert();
+            _headOffset.Revert();
         }
 
         private void LateUpdate()
@@ -92,8 +100,42 @@ namespace Ferry.Game
             _smoothTorso = Quaternion.Slerp(_smoothTorso, Quaternion.Euler(torsoPitch, 0f, torsoRoll), k);
             _smoothHead = Quaternion.Slerp(_smoothHead, Quaternion.Euler(headPitch, headYaw, 0f), k);
 
-            if (_root != null) _root.localRotation *= _smoothTorso;
-            if (_head != null) _head.localRotation *= _smoothHead;
+            _rootOffset.Apply(_smoothTorso);
+            _headOffset.Apply(_smoothHead);
+        }
+    }
+
+    /// <summary>
+    /// Накладывает поворот поверх позы аниматора без накопления, даже если кривая кости
+    /// в клипе статична и аниматор не перезаписывает её каждый кадр.
+    /// </summary>
+    public sealed class BoneOffset
+    {
+        private readonly Transform _bone;
+        private Quaternion _before;
+        private Quaternion _after;
+        private bool _applied;
+
+        public BoneOffset(Transform bone) => _bone = bone;
+
+        public void Revert()
+        {
+            if (_bone == null || !_applied) return;
+            if (Quaternion.Angle(_bone.localRotation, _after) < 0.05f)
+            {
+                _bone.localRotation = _before;
+            }
+            _applied = false;
+        }
+
+        public void Apply(Quaternion offset)
+        {
+            if (_bone == null) return;
+            Revert();
+            _before = _bone.localRotation;
+            _after = _before * offset;
+            _bone.localRotation = _after;
+            _applied = true;
         }
     }
 }

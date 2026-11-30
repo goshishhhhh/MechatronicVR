@@ -30,8 +30,8 @@ namespace Ferry.Boat
 
         private Transform _handLeft;
         private Transform _handRight;
-        private Transform _spine;
-        private Transform _head;
+        private BoneOffset _spineOffset;
+        private BoneOffset _headOffset;
         private ParticleSystem _splashLeft;
         private ParticleSystem _splashRight;
         private bool _inWaterLeft;
@@ -58,14 +58,22 @@ namespace Ferry.Boat
             {
                 if (t.name == "Hand_L") _handLeft = t;
                 else if (t.name == "Hand_R") _handRight = t;
-                else if (t.name == "Spine") _spine = t;
-                else if (t.name == "Head") _head = t;
+                else if (t.name == "Spine") _spineOffset = new BoneOffset(t);
+                else if (t.name == "Head") _headOffset = new BoneOffset(t);
             }
         }
 
         private void Update()
         {
-            if (boat == null || ferryman == null || GameMenu.IsBlocking)
+            if (GameMenu.IsBlocking)
+            {
+                return;
+            }
+
+            _spineOffset?.Revert();
+            _headOffset?.Revert();
+
+            if (boat == null || ferryman == null)
             {
                 return;
             }
@@ -104,8 +112,8 @@ namespace Ferry.Boat
             _smoothSpine = Quaternion.Slerp(_smoothSpine, Quaternion.Euler(breath, turn * 10f, turn * 4f), k);
             _smoothHead = Quaternion.Slerp(_smoothHead, Quaternion.Euler(0f, turn * 8f, 0f), k);
 
-            if (_spine != null) _spine.localRotation *= _smoothSpine;
-            if (_head != null) _head.localRotation *= _smoothHead;
+            _spineOffset?.Apply(_smoothSpine);
+            _headOffset?.Apply(_smoothHead);
         }
 
         private ParticleSystem CreateSplash(string name)
