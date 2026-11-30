@@ -454,27 +454,26 @@ namespace Ferry.EditorTools
             poolFoam.SetColor("_Color", new Color(.54f, .67f, .73f));
             poolFoam.SetFloat("_Softness", 1.7f);
             EditorUtility.SetDirty(poolFoam);
-            for (int i = 0; i < 5; i++)
-            {
-                float x = (i - 2) * 3.6f;
-                float height = 7.7f - Mathf.Abs(i - 2) * 1.03f;
-                Vector3 pillar = falls.transform.position + new Vector3(x, 0f, 1.25f + .7f * Mathf.Abs(i - 2));
-                GameObject cliff = PlaceModel(i % 2 == 0 ? "Rock_A" : "Rock_B", falls.transform, pillar, i * 29f, materials);
-                cliff.transform.localScale = new Vector3(2.5f, 1f, 2.35f);
-                Bounds bounds = RendererBounds(cliff);
-                cliff.transform.localScale = new Vector3(2.5f, height / Mathf.Max(.1f, bounds.size.y), 2.35f);
-                bounds = RendererBounds(cliff);
-                cliff.transform.position += Vector3.up * (-.45f - bounds.min.y);
 
-                if (i == 0 || i == 4) continue;
-                float stream = height - 1.45f - (i == 2 ? .25f : .45f);
-                Vector3 water = new Vector3(pillar.x + .13f, .47f * stream, bounds.min.z - .12f);
-                WaterfallQuad("Falling water", falls.transform, water, new Vector3(i == 2 ? 3.2f : 2.3f, stream, 1f),
-                    Quaternion.Euler(-6f, (i - 2) * 8f, 0f), flowingWater);
+            PlaceModel("WaterfallCliff", falls.transform, Vector3.zero, 0f, materials, local: true);
+            GameObject streams = PlaceModel("WaterfallStreams", falls.transform, Vector3.zero, 0f, new[] { flowingWater }, local: true);
+            foreach (var r in streams.GetComponentsInChildren<Renderer>(true))
+            {
+                r.sharedMaterials = new[] { flowingWater };
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
+
+            // Точки впадения 3 каскадов (с учётом поворота FBX: X_unity = -X_blender, Z_unity = -Y_blender).
+            float[] streamXs = { 3.35f, 0f, -3.30f };
+            for (int i = 0; i < streamXs.Length; i++)
+            {
+                float wx = falls.transform.position.x + streamXs[i];
+                float wz = falls.transform.position.z - 1.78f;
                 for (int lobe = -1; lobe <= 1; lobe++)
                 {
-                    Vector3 baseFoam = new Vector3(water.x + .79f * lobe, .18f, water.z - .66f - .20f * Mathf.Abs(lobe));
-                    var foam = WaterfallQuad("Foaming basin", falls.transform, baseFoam, new Vector3(2.4f, 1.7f, 1f),
+                    Vector3 baseFoam = new Vector3(wx + .82f * lobe, .18f, wz - .24f * Mathf.Abs(lobe));
+                    var foam = WaterfallQuad("Foaming basin", falls.transform, baseFoam, new Vector3(2.4f, 1.8f, 1f),
                         Quaternion.Euler(90f, lobe * 13f, 0f), poolFoam);
                     SetFloat(foam.AddComponent<FloatOnWaves>(), "heightOffset", .125f + .02f * (lobe + 1));
                 }
@@ -497,7 +496,7 @@ namespace Ferry.EditorTools
         {
             var go = new GameObject("WaterfallMist");
             go.transform.SetParent(parent, false);
-            go.transform.localPosition = new Vector3(0f, 0.4f, -0.8f);
+            go.transform.localPosition = new Vector3(0f, 0.45f, -2.0f);
             var ps = go.AddComponent<ParticleSystem>();
 
             var main = ps.main;

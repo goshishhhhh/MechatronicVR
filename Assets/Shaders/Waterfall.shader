@@ -93,23 +93,23 @@ Shader "Ferry/Waterfall"
                 float streaks = Fbm(float2(uv.x * 16.0 + coarse * 0.7, uv.y * 4.5 + t * 1.85));
                 float wisps = ValueNoise(float2(uv.x * 32.0 - coarse * 0.4, uv.y * 8.0 + t * 2.5));
 
-                float crestFoam = smoothstep(0.55, 0.88, uv.y) * smoothstep(0.32, 0.78, coarse);
-                float baseFoam = (1.0 - smoothstep(0.0, 0.28, uv.y)) * (0.55 + 0.45 * streaks);
+                float lipFoam = exp(-pow((uv.y - 0.76) * 10.5, 2.0)) * (0.55 + 0.45 * streaks);
+                float crestFoam = smoothstep(0.58, 0.86, uv.y) * smoothstep(0.32, 0.78, coarse) * 0.45 + lipFoam;
+                float baseFoam = (1.0 - smoothstep(0.02, 0.24, uv.y)) * (0.60 + 0.40 * streaks);
 
-                // Мягкое затухание верхнего, нижнего и боковых краёв без прямоугольной рамки.
-                float edgeNoise = (coarse - 0.5) * 0.16;
-                float topFade = smoothstep(1.0, 0.74, uv.y + edgeNoise);
-                float bottomFade = smoothstep(0.0, 0.06, uv.y);
+                // Плавное затухание в глубине верхнего русла и по краям каскада; низ уходит под воду.
+                float edgeNoise = (coarse - 0.5) * 0.14;
+                float topFade = smoothstep(1.0, 0.88, uv.y + edgeNoise * 0.4);
                 float sideDist = min(uv.x, 1.0 - uv.x);
-                float sideFade = smoothstep(0.0, 0.24, sideDist + edgeNoise * 0.7);
-                float shapeMask = topFade * bottomFade * sideFade;
+                float sideFade = smoothstep(0.0, 0.18, sideDist + edgeNoise * 0.7);
+                float shapeMask = topFade * sideFade;
 
-                float body = saturate(0.35 + coarse * 0.45 + pow(saturate(streaks), 1.6) * 0.75 + wisps * 0.25);
-                half3 waterCol = _Color.rgb * (0.65 + body * 0.85);
+                float body = saturate(0.38 + coarse * 0.44 + pow(saturate(streaks), 1.6) * 0.72 + wisps * 0.24);
+                half3 waterCol = _Color.rgb * (0.68 + body * 0.85);
                 half3 foamCol = half3(0.76, 0.88, 0.98);
-                half3 color = lerp(waterCol, foamCol, saturate(baseFoam * 0.85 + crestFoam * 0.45 + pow(saturate(streaks), 3.0) * 0.45));
+                half3 color = lerp(waterCol, foamCol, saturate(baseFoam * 0.88 + crestFoam * 0.68 + pow(saturate(streaks), 3.0) * 0.42));
 
-                float alpha = saturate(shapeMask * (0.48 + 0.42 * body + baseFoam * 0.35));
+                float alpha = saturate(shapeMask * (0.54 + 0.38 * body + baseFoam * 0.35 + lipFoam * 0.25));
                 return half4(MixFog(color, i.fog), alpha);
             }
             ENDHLSL
