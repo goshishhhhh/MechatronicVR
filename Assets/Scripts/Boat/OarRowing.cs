@@ -25,7 +25,7 @@ namespace Ferry.Boat
 
         [Header("Брызги у лопасти")]
         [SerializeField] private Material splashMaterial;
-        [SerializeField, Min(0.5f)] private float bladeDistance = 1.55f;
+        [SerializeField, Min(0.5f)] private float bladeDistance = 1.50f;
         [SerializeField] private float splashRate = 40f;
 
         private Transform _handLeft;
@@ -195,7 +195,7 @@ namespace Ferry.Boat
 
             Transform parent = pivot.parent;
             Vector3 pivotPos = parent.InverseTransformPoint(pivot.position);
-            Vector3 handPos = parent.InverseTransformPoint(hand.position);
+            Vector3 handPos = parent.InverseTransformPoint(hand.TransformPoint(new Vector3(0f, 0.04f, 0f)));
 
             Vector3 outboard = pivotPos - handPos;
             if (outboard.sqrMagnitude < 0.0001f)

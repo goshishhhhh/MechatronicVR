@@ -12,6 +12,8 @@ namespace Ferry.Game
         [Tooltip("Место швартовки лодки в локальных координатах причала.")]
         [SerializeField] private Vector3 berthLocal = new Vector3(2.2f, 0f, -2.2f);
         [SerializeField, Min(0.5f)] private float berthRadius = 3.0f;
+        [SerializeField, Min(0.5f)] private float visualRingRadius = 1.65f;
+        [SerializeField] private float visualRingOutboard = 0.95f;
         [SerializeField] private GameObject beacon;
         [SerializeField] private GameObject ring;
 
@@ -43,15 +45,18 @@ namespace Ferry.Game
 
         private void Awake()
         {
+            Vector3 visualPos = transform.TransformPoint(berthLocal + new Vector3(Side * visualRingOutboard, 0f, 0f));
+            visualPos.y = 0f;
+
             if (ring != null)
             {
-                ring.transform.position = BerthPosition + Vector3.up * 0.12f;
-                ring.transform.localScale = Vector3.one * berthRadius;
+                ring.transform.position = visualPos + Vector3.up * 0.12f;
+                ring.transform.localScale = Vector3.one * visualRingRadius;
             }
 
             if (beacon != null)
             {
-                beacon.transform.position = BerthPosition;
+                beacon.transform.position = visualPos;
             }
 
             SetTargeted(false);

@@ -267,8 +267,8 @@ namespace Ferry.EditorTools
 
             _bellClip = LoadClip("bell_buoy_0");
             _bellClip2 = LoadClip("bell_buoy_1");
-            Material beamMat = CreateGlowMaterial("Glow_Beam", new Color(1f, .70f, .30f) * .67f, 1.8f, .47f);
-            Material ringMat = CreateGlowMaterial("Glow_Ring", new Color(1f, 0.68f, 0.28f) * 1.8f, 1.0f, 0.9f);
+            Material beamMat = CreateGlowMaterial("Glow_Beam", new Color(1f, .72f, .30f) * .38f, 2.2f, .45f, 1.8f);
+            Material ringMat = CreateGlowMaterial("Glow_Ring", new Color(1f, .70f, .30f) * 1.15f, 1.0f, .85f, 0f);
 
             var world = new GameObject("World");
 
@@ -539,7 +539,7 @@ namespace Ferry.EditorTools
             lampGo.AddComponent<FlickerLight>();
             AddFireSound(lampGo, 0.25f, 16f);
 
-            GameObject beacon = CreateGlow("Beacon", root.transform, ProceduralGlow.Kind.Beam, .32f, 21f, beamMat);
+            GameObject beacon = CreateGlow("Beacon", root.transform, ProceduralGlow.Kind.Beam, .24f, 18f, beamMat);
             GameObject ring = CreateGlow("BerthRing", root.transform, ProceduralGlow.Kind.Ring, 1f, 1f, ringMat);
 
             var dock = root.AddComponent<DockStop>();
@@ -581,13 +581,14 @@ namespace Ferry.EditorTools
             return go;
         }
 
-        private static Material CreateGlowMaterial(string name, Color color, float fade, float pulse)
+        private static Material CreateGlowMaterial(string name, Color color, float fade, float pulse, float edgeFade = 0f)
         {
             Material m = LoadOrCreate(name, "Ferry/Glow");
             m.shader = Shader.Find("Ferry/Glow");
             m.SetColor("_Color", color);
             m.SetFloat("_FadePower", fade);
             m.SetFloat("_PulseSpeed", pulse);
+            m.SetFloat("_EdgeFade", edgeFade);
             EditorUtility.SetDirty(m);
             return m;
         }
@@ -765,7 +766,7 @@ namespace Ferry.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        /// <summary>Шарнир весла в точке уключины: вёсла вращаются вокруг него.</summary>
+        /// <summary>Шарнир весла на уровне уключины: ось древка проходит через центр уключины, рукоять — в ладони.</summary>
         private static Transform CreateOarPivot(Transform model, string pivotName, string lockName, string oarName)
         {
             Transform lockT = model.Find(lockName);
@@ -778,11 +779,15 @@ namespace Ferry.EditorTools
 
             var pivot = new GameObject(pivotName).transform;
             pivot.SetParent(model, false);
-            pivot.position = lockT.position;
+            pivot.position = lockT.position + Vector3.up * 0.07f;
             oar.SetParent(pivot, true);
             if (oar.parent != pivot)
             {
                 Debug.LogError($"Весло {oarName} не удалось вложить в шарнир {pivotName}");
+            }
+            else
+            {
+                oar.localPosition = new Vector3(Mathf.Sign(oar.localPosition.x) * 0.53f, 0f, 0f);
             }
 
             return pivot;
@@ -1061,11 +1066,16 @@ namespace Ferry.EditorTools
         private static void BuildBowGauges(Transform boatRoot, BoatMotion motion, BoatBalance balance,
             LevelDirector director, Material metal, Material woodDark, Material glow)
         {
-            var root = DetailGroup("BowGauges", boatRoot, new Vector3(0f, 0.58f, 0.92f));
+            var root = DetailGroup("BowGauges", boatRoot, new Vector3(0f, 0.44f, 1.08f));
 
-            var balanceGroup = DetailGroup("BalanceGauge", root, Vector3.zero);
-            Box("Rail", balanceGroup, Vector3.zero, new Vector3(0.40f, 0.020f, 0.030f), woodDark).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-            Box("CenterMark", balanceGroup, new Vector3(0f, 0.014f, 0f), new Vector3(0.012f, 0.012f, 0.036f), glow).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            var thwart = Box("BowThwart", root, new Vector3(0f, -0.016f, 0f), new Vector3(1.12f, 0.032f, 0.14f), woodDark);
+            thwart.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            var balanceGroup = DetailGroup("BalanceGauge", root, new Vector3(0f, 0.010f, -0.025f));
+            Box("Rail", balanceGroup, Vector3.zero, new Vector3(0.40f, 0.016f, 0.028f), woodDark).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            Box("EndCapL", balanceGroup, new Vector3(-0.205f, 0.004f, 0f), new Vector3(0.014f, 0.024f, 0.034f), metal).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            Box("EndCapR", balanceGroup, new Vector3(0.205f, 0.004f, 0f), new Vector3(0.014f, 0.024f, 0.034f), metal).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            Box("CenterMark", balanceGroup, new Vector3(0f, 0.010f, 0f), new Vector3(0.010f, 0.010f, 0.034f), glow).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
 
             Material beadMat = LoadOrCreate("Gauge_Bead", "Universal Render Pipeline/Unlit");
             beadMat.shader = Shader.Find("Universal Render Pipeline/Unlit");
@@ -1076,18 +1086,27 @@ namespace Ferry.EditorTools
             beadGo.name = "BalanceBead";
             Object.DestroyImmediate(beadGo.GetComponent<Collider>());
             beadGo.transform.SetParent(balanceGroup, false);
-            beadGo.transform.localPosition = new Vector3(0f, 0.026f, 0f);
-            beadGo.transform.localScale = Vector3.one * 0.042f;
+            beadGo.transform.localPosition = new Vector3(0f, 0.020f, 0f);
+            beadGo.transform.localScale = Vector3.one * 0.036f;
             var beadRenderer = beadGo.GetComponent<Renderer>();
             beadRenderer.sharedMaterial = beadMat;
             beadRenderer.shadowCastingMode = ShadowCastingMode.Off;
             beadRenderer.receiveShadows = false;
 
-            var compassGroup = DetailGroup("CompassGauge", root, new Vector3(0f, 0.055f, 0f));
-            Box("CompassBase", compassGroup, new Vector3(0f, -0.012f, 0f), new Vector3(0.09f, 0.008f, 0.09f), metal).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-            var pivot = DetailGroup("CompassPivot", compassGroup, Vector3.zero);
-            Box("NeedleShaft", pivot, new Vector3(0f, 0f, 0.012f), new Vector3(0.014f, 0.010f, 0.075f), glow).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-            Box("NeedleHead", pivot, new Vector3(0f, 0f, 0.048f), new Vector3(0.030f, 0.012f, 0.022f), glow).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            var compassGroup = DetailGroup("CompassGauge", root, new Vector3(0f, 0.012f, 0.032f));
+            var bezel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            bezel.name = "CompassBase";
+            Object.DestroyImmediate(bezel.GetComponent<Collider>());
+            bezel.transform.SetParent(compassGroup, false);
+            bezel.transform.localPosition = new Vector3(0f, -0.004f, 0f);
+            bezel.transform.localScale = new Vector3(0.095f, 0.008f, 0.095f);
+            var bezelRenderer = bezel.GetComponent<Renderer>();
+            bezelRenderer.sharedMaterial = metal;
+            bezelRenderer.shadowCastingMode = ShadowCastingMode.Off;
+
+            var pivot = DetailGroup("CompassPivot", compassGroup, new Vector3(0f, 0.008f, 0f));
+            Box("NeedleShaft", pivot, new Vector3(0f, 0f, 0.008f), new Vector3(0.010f, 0.007f, 0.056f), glow).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            Box("NeedleHead", pivot, new Vector3(0f, 0f, 0.038f), new Vector3(0.022f, 0.008f, 0.018f), glow).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
 
             var gauges = root.gameObject.AddComponent<BoatGauges>();
             SetField(gauges, "motion", motion);

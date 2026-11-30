@@ -15,18 +15,18 @@ namespace Ferry.EditorTools
             var matList = new System.Collections.Generic.List<Material>(baseMaterials) { siding, trim, roof, stone };
             Material[] mats = matList.ToArray();
 
-            GameObject mill = PlaceModel("Windmill", millDock.transform, new Vector3(.3f, .71f, -12.2f), 0f, mats, local: true);
+            GameObject mill = PlaceModel("Windmill", millDock.transform, new Vector3(.3f, .48f, -12.2f), 0f, mats, local: true);
             GameObject sails = PlaceModel("WindmillSails", mill.transform, new Vector3(0f, 4.95f, 2.36f), 0f, mats, local: true);
             sails.transform.localRotation = Quaternion.Euler(0f, 0f, 22.5f);
             sails.AddComponent<MillSails>();
             AddWindowLight(mill.transform, new Vector3(0f, 3.85f, 1.95f));
             AddWindowLight(mill.transform, new Vector3(-1.95f, 2.88f, 0f));
 
-            GameObject shelter = PlaceModel("Shelter", start.transform, new Vector3(1.7f, .6f, -10.7f), 0f, mats, local: true);
+            GameObject shelter = PlaceModel("Shelter", start.transform, new Vector3(1.7f, .45f, -10.7f), 0f, mats, local: true);
             AddWindowLight(shelter.transform, new Vector3(-0.56f, 1.44f, 1.35f));
             AddWindowLight(shelter.transform, new Vector3(-1.75f, 1.44f, -0.22f));
 
-            GameObject boathouse = PlaceModel("Boathouse", oldDock.transform, new Vector3(-1.85f, .62f, -11.7f), 0f, mats, local: true);
+            GameObject boathouse = PlaceModel("Boathouse", oldDock.transform, new Vector3(-1.85f, .48f, -11.7f), 0f, mats, local: true);
             AddWindowLight(boathouse.transform, new Vector3(-1.15f, 1.78f, 2.15f));
             AddWindowLight(boathouse.transform, new Vector3(-3.05f, 1.78f, -0.35f));
 

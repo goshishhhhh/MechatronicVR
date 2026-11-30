@@ -25,9 +25,10 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _EdgeFade: 0
     - _FadePower: 1
-    - _PulseSpeed: 0.9
+    - _PulseSpeed: 0.85
     m_Colors:
-    - _Color: {r: 1.8, g: 1.224, b: 0.504, a: 1.8}
+    - _Color: {r: 1.15, g: 0.80499995, b: 0.345, a: 1.15}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

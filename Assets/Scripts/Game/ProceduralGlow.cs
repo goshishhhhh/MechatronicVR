@@ -24,6 +24,7 @@ namespace Ferry.Game
         {
             const int segments = 16;
             var vertices = new Vector3[(segments + 1) * 2];
+            var normals = new Vector3[vertices.Length];
             var uv = new Vector2[vertices.Length];
             var triangles = new int[segments * 6];
 
@@ -33,6 +34,7 @@ namespace Ferry.Game
                 var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
                 vertices[i] = dir * size;
                 vertices[i + segments + 1] = dir * size + Vector3.up * height;
+                normals[i] = normals[i + segments + 1] = dir;
                 uv[i] = new Vector2(i / (float)segments, 0f);
                 uv[i + segments + 1] = new Vector2(i / (float)segments, 1f);
             }
@@ -44,7 +46,7 @@ namespace Ferry.Game
                 triangles[t + 3] = b; triangles[t + 4] = c; triangles[t + 5] = d;
             }
 
-            return Make("GlowBeam", vertices, uv, triangles);
+            return Make("GlowBeam", vertices, normals, uv, triangles);
         }
 
         private Mesh BuildRing()
@@ -52,6 +54,7 @@ namespace Ferry.Game
             const int segments = 64;
             float inner = size * 0.82f;
             var vertices = new Vector3[(segments + 1) * 2];
+            var normals = new Vector3[vertices.Length];
             var uv = new Vector2[vertices.Length];
             var triangles = new int[segments * 6];
 
@@ -61,6 +64,7 @@ namespace Ferry.Game
                 var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
                 vertices[i] = dir * size;
                 vertices[i + segments + 1] = dir * inner;
+                normals[i] = normals[i + segments + 1] = Vector3.up;
                 uv[i] = new Vector2(i / (float)segments, 0f);
                 uv[i + segments + 1] = new Vector2(i / (float)segments, 1f);
             }
@@ -72,12 +76,12 @@ namespace Ferry.Game
                 triangles[t + 3] = b; triangles[t + 4] = d; triangles[t + 5] = c;
             }
 
-            return Make("GlowRing", vertices, uv, triangles);
+            return Make("GlowRing", vertices, normals, uv, triangles);
         }
 
-        private static Mesh Make(string name, Vector3[] vertices, Vector2[] uv, int[] triangles)
+        private static Mesh Make(string name, Vector3[] vertices, Vector3[] normals, Vector2[] uv, int[] triangles)
         {
-            var mesh = new Mesh { name = name, vertices = vertices, uv = uv, triangles = triangles };
+            var mesh = new Mesh { name = name, vertices = vertices, normals = normals, uv = uv, triangles = triangles };
             mesh.RecalculateBounds();
             return mesh;
         }
