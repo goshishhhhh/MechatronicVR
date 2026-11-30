@@ -36,7 +36,7 @@ namespace Ferry.Game
         private void LateUpdate()
         {
             if (GameMenu.IsBlocking || _animator == null) return;
-            float dt = Time.deltaTime;
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (dt <= 0f) return;
 
             bool walking = _animator.GetBool(WalkingId);

@@ -44,7 +44,7 @@ namespace Ferry.EditorTools
             EditorApplication.EnterPlaymode();
         }
         private static float Timer => (float)typeof(LevelDirector).GetField("_timer", BindingFlags.Instance | BindingFlags.NonPublic)
-            .GetValue(UnityEngine.Object.FindFirstObjectByType<LevelDirector>());
+            .GetValue(UnityEngine.Object.FindAnyObjectByType<LevelDirector>());
         private static void Require(bool condition, string message)
         {
             if (!condition) throw new Exception(message);
@@ -57,7 +57,7 @@ namespace Ferry.EditorTools
                 if (now > _deadline) throw new Exception("Menu verification timed out");
                 if (now < _next) return;
                 var menu = GameMenu.Instance;
-                var boat = UnityEngine.Object.FindFirstObjectByType<BoatMotion>();
+                var boat = UnityEngine.Object.FindAnyObjectByType<BoatMotion>();
                 Require(menu != null && boat != null, "Menu or boat missing from scene");
                 switch (_stage++)
                 {
@@ -91,7 +91,7 @@ namespace Ferry.EditorTools
                     case 3:
                         Require(Time.time == _time && Timer == _timer && boat.transform.position == _position && boat.transform.rotation == _rotation,
                             "Pause changed time or boat pose");
-                        var levels = UnityEngine.Object.FindObjectsByType<AudioLevel>(FindObjectsSortMode.None);
+                        var levels = UnityEngine.Object.FindObjectsByType<AudioLevel>();
                         Require(levels.Count(x => x.Music) == 1 && levels.Length > 5, "Audio routing missing");
                         foreach (var level in levels)
                         {

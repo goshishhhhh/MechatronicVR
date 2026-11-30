@@ -46,16 +46,32 @@ namespace Ferry.Boat
             _captured = true;
         }
 
+        private bool _wasBlocking;
+
         private void LateUpdate()
         {
-            if (!_captured || GameMenu.IsBlocking) return;
-            float dt = Time.deltaTime;
-            if (dt <= 0f) return;
+            if (!_captured) return;
+            bool blocking = GameMenu.IsBlocking;
+            if (blocking)
+            {
+                _wasBlocking = true;
+                return;
+            }
+
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            if (dt <= 0.0001f) return;
 
             float roll = motion != null ? motion.RollDeg : 0f;
             float pitch = motion != null ? motion.PitchDeg : 0f;
-            float dRoll = (roll - _prevRoll) / dt;
-            float dPitch = (pitch - _prevPitch) / dt;
+            if (_wasBlocking)
+            {
+                _wasBlocking = false;
+                _prevRoll = roll;
+                _prevPitch = pitch;
+            }
+
+            float dRoll = Mathf.Clamp((roll - _prevRoll) / dt, -120f, 120f);
+            float dPitch = Mathf.Clamp((pitch - _prevPitch) / dt, -120f, 120f);
             _prevRoll = roll;
             _prevPitch = pitch;
 
@@ -75,12 +91,16 @@ namespace Ferry.Boat
             Vector2 accel = (target - _angle) * stiffness + drive - _velocity * damping;
             _velocity += accel * dt;
             _angle += _velocity * dt;
-            _angle.x = Mathf.Clamp(_angle.x, -18f, 18f);
-            _angle.y = Mathf.Clamp(_angle.y, -22f, 22f);
+            _angle.x = Mathf.Clamp(_angle.x, -16f, 16f);
+            _angle.y = Mathf.Clamp(_angle.y, -18f, 18f);
 
             if (glass != null)
             {
-                Quaternion sway = Quaternion.Euler(_angle.x, 0f, _angle.y);
+                // Корпус фонаря закреплён на стойке: лёгкая вибрация стекла без выхода за металлические крышки.
+                Quaternion sway = Quaternion.Euler(
+                    Mathf.Clamp(_angle.x * 0.06f, -1.2f, 1.2f),
+                    0f,
+                    Mathf.Clamp(_angle.y * 0.06f, -1.2f, 1.2f));
                 Vector3 hook = new Vector3(0f, hookOffsetY, 0f);
                 glass.localRotation = _glassBaseRot * sway;
                 glass.localPosition = _glassBasePos + hook - sway * hook;
@@ -89,9 +109,9 @@ namespace Ferry.Boat
             if (lamp != null)
             {
                 Vector3 swayOffset = new Vector3(
-                    -Mathf.Sin(_angle.y * Mathf.Deg2Rad) * 0.08f,
+                    Mathf.Clamp(-Mathf.Sin(_angle.y * Mathf.Deg2Rad) * 0.11f, -0.035f, 0.035f),
                     0f,
-                    Mathf.Sin(_angle.x * Mathf.Deg2Rad) * 0.08f);
+                    Mathf.Clamp(Mathf.Sin(_angle.x * Mathf.Deg2Rad) * 0.11f, -0.035f, 0.035f));
                 lamp.localPosition = _lampBasePos + swayOffset;
             }
         }

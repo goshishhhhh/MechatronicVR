@@ -252,7 +252,7 @@ namespace Ferry.XR
 
             EnsureStyles();
             var saved = GUI.matrix;
-            float s = Mathf.Max(0.55f, Screen.height / 1080f);
+            float s = Mathf.Clamp(Screen.height / 1080f, 0.45f, 1.5f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             float vw = Screen.width / s;
 

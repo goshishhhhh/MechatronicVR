@@ -68,6 +68,8 @@ namespace Ferry.Game
         private MaterialPropertyBlock _darkGlass;
         private float _gangwayDeploy;
         private bool _gangwayWantActive;
+        private DockStop _gangwayDock;
+        private bool _wasBlocking;
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
         private static readonly int WalkingId = Animator.StringToHash("Walking");
@@ -186,11 +188,25 @@ namespace Ferry.Game
 
         private void Update()
         {
-            if (Ferry.Game.GameMenu.IsBlocking) return;
+            if (Ferry.Game.GameMenu.IsBlocking)
+            {
+                _wasBlocking = true;
+                return;
+            }
+            bool justUnblocked = _wasBlocking;
+            _wasBlocking = false;
             float dt = Time.deltaTime;
             if (_running)
             {
                 _elapsed += dt;
+            }
+
+            if (Approaching && Target != null && _motion != null)
+            {
+                Vector3 d = Target.BerthPosition - boat.transform.position;
+                d.y = 0f;
+                float angle = Vector3.SignedAngle(_motion.Heading * Vector3.forward, d, Vector3.up);
+                _displayAngle = Mathf.LerpAngle(_displayAngle, angle, 1f - Mathf.Exp(-10f * dt));
             }
 
             switch (_state)
@@ -238,7 +254,7 @@ namespace Ferry.Game
 
                     break;
                 case State.Finished:
-                    if (_restart.WasPressedThisFrame())
+                    if (!justUnblocked && _restart.WasPressedThisFrame())
                     {
                         GameMenu.Reload(true);
                     }
@@ -291,6 +307,8 @@ namespace Ferry.Game
                 case State.Unloading:
                     BoatAudio.Instance?.PlayDock(boat.transform.position);
                     Ferry.Platform.HapticsBridge.Instance?.PlayDock();
+                    _gangwayDock = Target;
+                    _gangwayDeploy = 0f;
                     _gangwayWantActive = true;
                     if (gangway != null) gangway.gameObject.SetActive(true);
                     for (int i = 0; i < passengers.Length; i++)
@@ -422,7 +440,7 @@ namespace Ferry.Game
 
         private void UpdateGangway()
         {
-            if (gangway == null || !gangway.gameObject.activeSelf) return;
+            if (gangway == null || !gangway.gameObject.activeSelf || _gangwayDock == null) return;
             float dt = Time.deltaTime;
             float rate = _gangwayWantActive ? 2.4f : 3.2f;
             _gangwayDeploy = Mathf.MoveTowards(_gangwayDeploy, _gangwayWantActive ? 1f : 0f, rate * dt);
@@ -433,8 +451,8 @@ namespace Ferry.Game
             }
 
             float k = Mathf.SmoothStep(0f, 1f, _gangwayDeploy);
-            Vector3 edge = Target.DeckEdge;
-            Vector3 entry = boat.transform.TransformPoint(Target.BoatEntryLocal);
+            Vector3 edge = _gangwayDock.DeckEdge;
+            Vector3 entry = boat.transform.TransformPoint(_gangwayDock.BoatEntryLocal);
             Vector3 span = entry - edge;
             Vector3 pos = Vector3.Lerp(edge + Vector3.up * 0.28f, (edge + entry) * .5f - Vector3.up * .042f, k);
             Quaternion rot = Quaternion.LookRotation(span) * Quaternion.Euler((1f - k) * -28f, 0f, 0f);
@@ -698,9 +716,6 @@ namespace Ferry.Game
 
             if (!transferring)
             {
-                Vector3 fwd = _motion.Heading * Vector3.forward;
-                float angle = Vector3.SignedAngle(fwd, d, Vector3.up);
-                _displayAngle = Mathf.LerpAngle(_displayAngle, angle, 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime));
                 var center = new Vector2(x + 64f, 94f);
                 if (_dialTex != null) GUI.DrawTexture(new Rect(center.x - 42f, center.y - 42f, 84f, 84f), _dialTex);
                 var saved = GUI.matrix;
@@ -729,7 +744,7 @@ namespace Ferry.Game
                         IncidentProgress, FerryUiArt.GoldTitle);
                 }
             }
-            else if (!balance.SpillToast && HasRemark)
+            else if ((balance == null || !balance.SpillToast) && HasRemark)
             {
                 float remAlpha = Mathf.Clamp01((_remarkUntil - Time.time) * 1.4f);
                 GUI.color = new Color(1f, 1f, 1f, remAlpha);

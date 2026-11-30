@@ -91,6 +91,9 @@ namespace Ferry.Platform
             }
 
             EnsureStyles();
+            var saved = GUI.matrix;
+            float s = Mathf.Clamp(Screen.height / 1080f, 0.45f, 1.5f);
+            GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             const float w = 356f;
             const float h = 434f;
             if (Event.current.type == EventType.Repaint)
@@ -138,6 +141,7 @@ namespace Ferry.Platform
 
             GUI.Label(new Rect(26, 260, w - 24, 160),
                 "Ход: WASD, стрелки, стик\nБаланс: Q / E или смещение в шлеме\nПКМ — обзор · C — смена вида\nF11 — полный экран · Esc — пауза\nR / B — калибровка посадки\nM — звук · F1 — скрыть панель\nF2 — Futurift · F3 — тест bHaptics", _labelStyle);
+            GUI.matrix = saved;
         }
 
         private static float Axis(float degrees) => Mathf.DeltaAngle(0f, degrees);

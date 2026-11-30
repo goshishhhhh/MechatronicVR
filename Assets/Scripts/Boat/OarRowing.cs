@@ -84,12 +84,11 @@ namespace Ferry.Boat
         private void LateUpdate()
         {
             if (GameMenu.IsBlocking) return;
-            float dt = Time.deltaTime;
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (dt > 0f) ApplyUpperBodyMotion(dt);
 
-            float turn = boat != null ? boat.TurnInput : 0f;
-            Follow(rightPivot, _handRight, +1f, turn, _inWaterRight, ref _featherRight, dt);
-            Follow(leftPivot, _handLeft, -1f, turn, _inWaterLeft, ref _featherLeft, dt);
+            Follow(rightPivot, _handRight, +1f, _inWaterRight, ref _featherRight, dt);
+            Follow(leftPivot, _handLeft, -1f, _inWaterLeft, ref _featherLeft, dt);
             Splash(rightPivot, _splashRight, +1f, ref _inWaterRight);
             Splash(leftPivot, _splashLeft, -1f, ref _inWaterLeft);
         }
@@ -166,7 +165,7 @@ namespace Ferry.Boat
             // Момент входа лопасти в воду — звук плеска и тактильный отклик.
             if (now && !inWater && boat != null)
             {
-                float strength = Mathf.Clamp01(Mathf.Abs(boat.Speed) / 3f);
+                float strength = Mathf.Clamp01(Mathf.Max(Mathf.Abs(boat.Speed) / 3f, Mathf.Abs(boat.TurnInput) * 0.55f));
                 Ferry.Audio.BoatAudio.Instance?.PlaySplash(blade, strength);
                 Ferry.Platform.HapticsBridge.Instance?.PlayOarStroke(side, strength);
             }
@@ -187,7 +186,7 @@ namespace Ferry.Boat
         }
 
         /// <summary>side = +1 для правого борта, −1 для левого: наружу от уключины по оси X лодки.</summary>
-        private void Follow(Transform pivot, Transform hand, float side, float turnInput, bool inWater, ref float feather, float dt)
+        private void Follow(Transform pivot, Transform hand, float side, bool inWater, ref float feather, float dt)
         {
             if (pivot == null || hand == null)
             {
@@ -205,12 +204,11 @@ namespace Ferry.Boat
             }
 
             Quaternion baseRot = Quaternion.FromToRotation(new Vector3(side, 0f, 0f), outboard.normalized);
-            Quaternion turnSwing = Quaternion.Euler(0f, -side * turnInput * 6f, 0f);
             float targetFeather = inWater ? 0f : 24f * side;
             feather = dt > 0f ? Mathf.Lerp(feather, targetFeather, 1f - Mathf.Exp(-10f * dt)) : targetFeather;
             Quaternion featherRot = Quaternion.AngleAxis(feather, new Vector3(side, 0f, 0f));
 
-            pivot.localRotation = turnSwing * baseRot * featherRot;
+            pivot.localRotation = baseRot * featherRot;
         }
     }
 }
