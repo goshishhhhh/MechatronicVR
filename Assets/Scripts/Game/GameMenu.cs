@@ -44,9 +44,24 @@ namespace Ferry.Game
                 return string.Join("\n", options);
             }
         }
-        public string HeadsetControls => _page == Page.Settings
-            ? "Стик ↑↓ — выбрать · ← → — изменить · Y — назад"
-            : "Стик ↑↓ — выбрать · Триггер — подтвердить";
+        public string HeadsetControls
+        {
+            get
+            {
+                if (_page == Page.Settings)
+                    return "Стик ↑↓ — выбрать · ← → — изменить · Y — назад";
+                string controls = "Стик ↑↓ — выбрать · Триггер — подтвердить";
+                string rec = FormatRecord();
+                return _page == Page.Main && !string.IsNullOrEmpty(rec) ? controls + "\n" + rec : controls;
+            }
+        }
+
+        private static string FormatRecord()
+        {
+            if (GameSettings.BestTime < 0f) return string.Empty;
+            int total = Mathf.FloorToInt(GameSettings.BestTime);
+            return $"Рекорд: {total / 60}:{total % 60:00} · комфорт {GameSettings.BestComfort}% · рейсов: {GameSettings.VoyagesCompleted}";
+        }
 
         private static string Percent(float value) => $"{Mathf.RoundToInt(value * 100)}%";
         private static string GaugeText(float value)
@@ -547,6 +562,12 @@ namespace Ferry.Game
 
                 GUILayout.Space(10);
                 GUILayout.Label("Доберись до Мельницы, забери пассажиров и доставь их на Старую пристань.", _missionStyle);
+                string record = _page == Page.Main ? FormatRecord() : string.Empty;
+                if (!string.IsNullOrEmpty(record))
+                {
+                    GUILayout.Space(6);
+                    GUILayout.Label(record, _small);
+                }
                 if (_platform != null && _platform.LabMode)
                 {
                     GUILayout.Space(4);

@@ -68,6 +68,8 @@ namespace Ferry.Game
         private bool _gangwayWantActive;
         private DockStop _gangwayDock;
         private bool _wasBlocking;
+        private bool _isReturnLeg;
+        private bool _isNewRecord;
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
         private static readonly int WalkingId = Animator.StringToHash("Walking");
@@ -79,6 +81,7 @@ namespace Ferry.Game
         private Texture2D _dialTex, _arrowTex, _pipTex, _btnNormalTex, _btnHoverTex, _btnActiveTex;
         private float _displayAngle;
         private InputAction _restart;
+        private InputAction _returnVoyage;
 
         private DockStop Target => _state <= State.Boarding ? pickupDock : dropoffDock;
         private bool Approaching => _state == State.ToPickup || _state == State.ToDropoff;
@@ -100,8 +103,17 @@ namespace Ferry.Game
             State.Unloading => "Пассажиры выходят",
             _ => "Рейс завершён"
         };
-        private string Results => $"Время: {FormatTime(_elapsed)}  ·  ударов: {collision.Hits}\n" +
-            $"Комфорт: {Mathf.RoundToInt(balance.ComfortPercent)}%  ·  заливаний: {balance.Spills}\n{Farewell}";
+        private string Results
+        {
+            get
+            {
+                string rec = _isNewRecord ? "\nНовый рекорд переправы!"
+                    : GameSettings.BestTime > 0f ? $"\nРекорд: {FormatTime(GameSettings.BestTime)} · комфорт {GameSettings.BestComfort}%"
+                    : string.Empty;
+                return $"Время: {FormatTime(_elapsed)}  ·  ударов: {collision.Hits}\n" +
+                    $"Комфорт: {Mathf.RoundToInt(balance.ComfortPercent)}%  ·  заливаний: {balance.Spills}\n{Farewell}{rec}";
+            }
+        }
         private string Farewell => balance.ComfortPercent >= 80f && balance.Spills == 0
             ? "«Вот это переправа. Спасибо, паромщик!»"
             : "«Спасибо, что довёз. На берегу передохнём»";
@@ -128,7 +140,7 @@ namespace Ferry.Game
                 return balance.Active ? route + $"\nКрен {balance.RollBias:+0.0;-0.0;0.0}° · комфорт {balance.ComfortPercent:0}%" : route;
             }
         }
-        public string HeadsetHint => IsFinished ? "Триггер — новый рейс · Y — меню паузы"
+        public string HeadsetHint => IsFinished ? "A — обратный рейс · Триггер — заново · Y — пауза"
             : ShowIncident && _incidentActive ? BalanceHint
             : _dockProgress > 0f ? $"Швартовка · {_dockProgress:P0}"
             : _state == State.ToDropoff ? "Наклон корпуса — баланс · B — сброс посадки · Y — пауза"
@@ -164,11 +176,18 @@ namespace Ferry.Game
             _restart.AddBinding("<XRController>{RightHand}/triggerPressed");
             _restart.AddBinding("<XRController>{LeftHand}/triggerPressed");
             _restart.Enable();
+
+            _returnVoyage = new InputAction("FerryReturnVoyage", InputActionType.Button);
+            _returnVoyage.AddBinding("<Keyboard>/space");
+            _returnVoyage.AddBinding("<Gamepad>/buttonWest");
+            _returnVoyage.AddBinding("<XRController>{RightHand}/primaryButton");
+            _returnVoyage.Enable();
         }
 
         private void OnDestroy()
         {
             _restart?.Dispose();
+            _returnVoyage?.Dispose();
             FerryUiArt.DestroySafely(_pixel);
             FerryUiArt.DestroySafely(_cardTex);
             FerryUiArt.DestroySafely(_warnCardTex);
@@ -252,7 +271,11 @@ namespace Ferry.Game
 
                     break;
                 case State.Finished:
-                    if (!justUnblocked && _restart.WasPressedThisFrame())
+                    if (!justUnblocked && _returnVoyage.WasPressedThisFrame())
+                    {
+                        StartReturnVoyage();
+                    }
+                    else if (!justUnblocked && _restart.WasPressedThisFrame())
                     {
                         GameMenu.Reload(true);
                     }
@@ -298,7 +321,7 @@ namespace Ferry.Game
                     _seenCurrent = _seenRapids = _seenBasin = false;
                     ShowRemark(GameSettings.Windy
                         ? "«Ну и ветер сегодня… держи вёсла крепче!»"
-                        : "«Тихая ночь, держим курс на Старую пристань»", 4.2f);
+                        : $"«Тихая ночь, держим курс на {dropoffDock.StopName}»", 4.2f);
                     _gangwayWantActive = false;
                     break;
                 case State.Boarding:
@@ -321,10 +344,34 @@ namespace Ferry.Game
                 case State.Finished:
                     _running = false;
                     _gangwayWantActive = false;
+                    _isNewRecord = GameSettings.RecordVoyage(_elapsed, Mathf.RoundToInt(balance.ComfortPercent));
                     BoatAudio.Instance?.PlayChime();
                     Ferry.Platform.HapticsBridge.Instance?.PlayChime();
                     break;
             }
+        }
+
+        // Обратный рейс с текущего причала без перезагрузки сцены.
+        public void StartReturnVoyage()
+        {
+            if (_state != State.Finished) return;
+            var prevPickup = pickupDock;
+            pickupDock = dropoffDock;
+            dropoffDock = prevPickup;
+
+            _isReturnLeg = !_isReturnLeg;
+            _isNewRecord = false;
+            _elapsed = 0f;
+            _running = true;
+            _loadedDistance = 0f;
+            _incidentStarted = _incidentActive = false;
+            _incidentTime = _steadyTime = _toastUntil = 0f;
+            _steadyRelight = false;
+            _remarkText = null;
+            _remarkUntil = 0f;
+            collision.ResetHits();
+            balance.ResetBalance();
+            BeginState(State.Boarding);
         }
 
         private void LockBoat()
@@ -476,6 +523,26 @@ namespace Ferry.Game
             }
 
             float z = boat.transform.position.z;
+            if (_isReturnLeg)
+            {
+                if (!_seenRapids && z <= 202f)
+                {
+                    _seenRapids = true;
+                    ShowRemark("«Обратно через пороги — держи курс!»");
+                }
+                else if (!_seenCurrent && z <= 152f)
+                {
+                    _seenCurrent = true;
+                    ShowRemark("«Здесь течение и коряги, обходим осторожно»");
+                }
+                else if (!_seenBasin && z <= 128f)
+                {
+                    _seenBasin = true;
+                    ShowRemark($"«Вон огни причала «{dropoffDock.StopName}», почти пришли!»");
+                }
+                return;
+            }
+
             if (!_seenCurrent && z >= 124f)
             {
                 _seenCurrent = true;
@@ -819,10 +886,11 @@ namespace Ferry.Game
         {
             if (_vignetteTex != null) GUI.DrawTexture(new Rect(0, 0, w, h), _vignetteTex);
 
-            var card = new Rect(w * 0.5f - 460f, h * 0.5f - 280f, 920f, 560f);
+            var card = new Rect(w * 0.5f - 460f, h * 0.5f - 298f, 920f, 596f);
             DrawCard(card);
 
-            FerryUiArt.DrawShadowedLabel(new Rect(card.x, card.y + 32f, card.width, 74f), "РЕЙС ЗАВЕРШЁН", _title, FerryUiArt.GoldTitle);
+            string title = _isReturnLeg ? "ОБРАТНЫЙ РЕЙС ЗАВЕРШЁН" : "РЕЙС ЗАВЕРШЁН";
+            FerryUiArt.DrawShadowedLabel(new Rect(card.x, card.y + 32f, card.width, 74f), title, _title, FerryUiArt.GoldTitle);
             if (_dividerTex != null) GUI.DrawTexture(new Rect(w * 0.5f - 260f, card.y + 114f, 520f, 8f), _dividerTex);
 
             string grade = balance.ComfortPercent >= 85f && collision.Hits <= 1 && balance.Spills == 0
@@ -841,13 +909,27 @@ namespace Ferry.Game
             DrawStatTile(new Rect(startX + (tileW + gap) * 2f, tileY, tileW, 124f),
                 $"ЗАЛИВАНИЙ: {balance.Spills}", $"{Mathf.RoundToInt(balance.ComfortPercent)}%");
 
-            var quoteRect = new Rect(card.x + 70f, card.y + 344f, card.width - 140f, 68f);
+            var quoteRect = new Rect(card.x + 70f, card.y + 340f, card.width - 140f, 64f);
             DrawCard(quoteRect);
             GUI.Label(quoteRect, Farewell, _small);
 
-            if (GUI.Button(new Rect(w * 0.5f - 265f, card.y + 444f, 250f, 64f), "Плыть заново [Enter]", _btnStyle))
+            if (_isNewRecord)
+            {
+                FerryUiArt.DrawShadowedLabel(new Rect(card.x + 40f, card.y + 416f, card.width - 80f, 34f),
+                    "★  Новый рекорд переправы!", _small, FerryUiArt.GoldTitle);
+            }
+            else if (GameSettings.BestTime > 0f)
+            {
+                GUI.Label(new Rect(card.x + 40f, card.y + 416f, card.width - 80f, 34f),
+                    $"Лучший рейс: {FormatTime(GameSettings.BestTime)}  ·  лучший комфорт: {GameSettings.BestComfort}%  ·  рейсов: {GameSettings.VoyagesCompleted}",
+                    _caption);
+            }
+
+            if (GUI.Button(new Rect(w * 0.5f - 426f, card.y + 468f, 272f, 64f), "Обратный рейс [Space]", _btnStyle))
+                StartReturnVoyage();
+            if (GUI.Button(new Rect(w * 0.5f - 136f, card.y + 468f, 272f, 64f), "Сначала [Enter]", _btnStyle))
                 GameMenu.Reload(true);
-            if (GUI.Button(new Rect(w * 0.5f + 15f, card.y + 444f, 250f, 64f), "Главное меню", _btnStyle))
+            if (GUI.Button(new Rect(w * 0.5f + 154f, card.y + 468f, 272f, 64f), "Главное меню", _btnStyle))
                 GameMenu.Reload(false);
         }
 

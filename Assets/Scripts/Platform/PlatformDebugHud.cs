@@ -16,8 +16,8 @@ namespace Ferry.Platform
         [SerializeField] private Transform head;
         [SerializeField] private bool visible;
 
-        private Texture2D _pixel, _cardTex, _dividerTex, _trackTex, _fillTex;
-        private GUIStyle _cardStyle, _trackStyle, _fillStyle, _headerStyle, _labelStyle;
+        private Texture2D _pixel, _cardTex, _dividerTex, _trackTex, _fillTex, _btnNormalTex, _btnHoverTex;
+        private GUIStyle _cardStyle, _trackStyle, _fillStyle, _headerStyle, _labelStyle, _btnStyle;
 
         private void Awake()
         {
@@ -49,6 +49,8 @@ namespace Ferry.Platform
             FerryUiArt.DestroySafely(_dividerTex);
             FerryUiArt.DestroySafely(_trackTex);
             FerryUiArt.DestroySafely(_fillTex);
+            FerryUiArt.DestroySafely(_btnNormalTex);
+            FerryUiArt.DestroySafely(_btnHoverTex);
         }
 
         private void EnsureStyles()
@@ -58,6 +60,8 @@ namespace Ferry.Platform
             _dividerTex = FerryUiArt.MakeDivider(256, 6, FerryUiArt.BrassSoft, FerryUiArt.GoldTitle);
             _trackTex = FerryUiArt.MakeRoundedRect(32, 6, FerryUiArt.TrackDark, FerryUiArt.TrackDark, Color.clear, 0, Color.clear);
             _fillTex = FerryUiArt.MakeRoundedRect(32, 6, FerryUiArt.ButtonActiveTop, FerryUiArt.ButtonActiveBottom, Color.clear, 0, Color.clear);
+            _btnNormalTex = FerryUiArt.MakeRoundedRect(32, 8, FerryUiArt.ButtonNormalTop, FerryUiArt.ButtonNormalBottom, FerryUiArt.BrassSoft, 1, Color.clear);
+            _btnHoverTex = FerryUiArt.MakeRoundedRect(32, 8, FerryUiArt.ButtonHoverTop, FerryUiArt.ButtonHoverBottom, FerryUiArt.GoldTitle, 1, Color.clear);
 
             _cardStyle = new GUIStyle { border = new RectOffset(14, 14, 14, 14) };
             _cardStyle.normal.background = _cardTex;
@@ -69,6 +73,20 @@ namespace Ferry.Platform
             _headerStyle.normal.textColor = FerryUiArt.GoldTitle;
             _labelStyle = new GUIStyle(GUI.skin.label) { fontSize = 12 };
             _labelStyle.normal.textColor = FerryUiArt.CreamText;
+            _btnStyle = new GUIStyle(GUI.skin.button)
+            {
+                fontSize = 12,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                border = new RectOffset(8, 8, 8, 8),
+                padding = new RectOffset(6, 6, 4, 4)
+            };
+            _btnStyle.normal.background = _btnNormalTex;
+            _btnStyle.normal.textColor = FerryUiArt.CreamText;
+            _btnStyle.hover.background = _btnHoverTex;
+            _btnStyle.hover.textColor = FerryUiArt.GoldTitle;
+            _btnStyle.active.background = _btnHoverTex;
+            _btnStyle.active.textColor = FerryUiArt.GoldTitle;
         }
 
         private void Update()
@@ -93,7 +111,7 @@ namespace Ferry.Platform
             float s = Mathf.Clamp(Screen.height / 1080f, 0.45f, 1.5f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             const float w = 356f;
-            const float h = 434f;
+            const float h = 512f;
             if (Event.current.type == EventType.Repaint)
             {
                 _cardStyle.Draw(new Rect(14f, 14f, w, h), false, false, false, false);
@@ -137,8 +155,20 @@ namespace Ferry.Platform
                 GUI.Label(new Rect(26, 234, w - 24, 20), $"Последний импульс: {haptics.LastEvent}", _labelStyle);
             }
 
-            GUI.Label(new Rect(26, 260, w - 24, 160),
-                "Ход: WASD, стрелки, стик\nБаланс: Q / E или смещение в шлеме\nПКМ — обзор · C — смена вида\nF11 — полный экран · Esc — пауза\nR / B — калибровка посадки\nM — звук · F1 — скрыть панель\nF2 — Futurift · F3 — тест bHaptics", _labelStyle);
+            if (GUI.Button(new Rect(26, 260, 158, 28), $"Pitch: {(bridge.InvertPitch ? "инверсия" : "обычно")}", _btnStyle))
+                bridge.InvertPitch = !bridge.InvertPitch;
+            if (GUI.Button(new Rect(194, 260, 158, 28), $"Roll: {(bridge.InvertRoll ? "инверсия" : "обычно")}", _btnStyle))
+                bridge.InvertRoll = !bridge.InvertRoll;
+
+            string testLabel = bridge.IsTestingAxes ? $"Стоп ({bridge.AxisTestLabel})" : "Тест осей ±3° [F4]";
+            if (GUI.Button(new Rect(26, 294, 326, 28), testLabel, _btnStyle))
+            {
+                if (bridge.IsTestingAxes) bridge.StopAxisTest();
+                else bridge.StartAxisTest();
+            }
+
+            GUI.Label(new Rect(26, 330, w - 24, 172),
+                "Ход: WASD, стрелки, стик\nБаланс: Q / E или смещение в шлеме\nПКМ — обзор · C — смена вида\nF11 — полный экран · Esc — пауза\nR / B — калибровка посадки\nM — звук · F1 — скрыть панель\nF2 — Futurift · F3 — bHaptics · F4 — тест осей", _labelStyle);
             GUI.matrix = saved;
         }
 

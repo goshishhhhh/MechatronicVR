@@ -23,6 +23,8 @@ namespace Ferry.Platform
         [SerializeField, Range(10, 60)] private int sendRateHz = 40;
         private const float LabAngle = 5f;
         private const float LabRate = 8f;
+        private const float TestAngle = 3f;
+        private const float TestDuration = 10.4f;
 
         [Header("Углы платформы")]
         [Tooltip("Доля реального наклона лодки, передаваемая платформе.")]
@@ -33,7 +35,7 @@ namespace Ferry.Platform
         [SerializeField, Min(0.1f)] private float smoothing = 8f;
 
         [Header("Знаки осей (проверить на железе)")]
-        [Tooltip("Futurift ждёт тангаж как в Unity: положительный — нос вниз.")]
+        [Tooltip("Futurift ждёт тангаж как в Unity: положительный - нос вниз.")]
         [SerializeField] private bool invertPitch = true;
         [SerializeField] private bool invertRoll;
 
@@ -41,6 +43,7 @@ namespace Ferry.Platform
         private float _pitch;
         private float _roll;
         private bool _labMode;
+        private float _axisTestTime = -1f;
         private string _startError = string.Empty;
         private LevelDirector _voyage;
 
@@ -57,6 +60,18 @@ namespace Ferry.Platform
         public int SendRateHz => sendRateHz;
         public string LastError => _controller != null ? _controller.LastError : _startError;
         public bool LabMode => _labMode;
+        public bool IsTestingAxes => _axisTestTime >= 0f;
+        public string AxisTestLabel { get; private set; } = string.Empty;
+        public bool InvertPitch
+        {
+            get => GameSettings.InvertPitch;
+            set { GameSettings.InvertPitch = value; invertPitch = value; GameSettings.Save(); }
+        }
+        public bool InvertRoll
+        {
+            get => GameSettings.InvertRoll;
+            set { GameSettings.InvertRoll = value; invertRoll = value; GameSettings.Save(); }
+        }
         public string LabStatus => !string.IsNullOrEmpty(LastError) ? "Futurift · ошибка отправки"
             : sendToHardware ? "Futurift · UDP включён · F2 — отключить" : "Futurift · UDP выключен · F2 — включить";
 
@@ -65,6 +80,16 @@ namespace Ferry.Platform
             _labMode = !Application.isEditor && Array.IndexOf(Environment.GetCommandLineArgs(), "-futurift") >= 0;
             _voyage = GetComponent<LevelDirector>();
             sendToHardware = false;
+            invertPitch = GameSettings.InvertPitch;
+            invertRoll = GameSettings.InvertRoll;
+        }
+
+        public void StartAxisTest() => _axisTestTime = 0f;
+
+        public void StopAxisTest()
+        {
+            _axisTestTime = -1f;
+            AxisTestLabel = string.Empty;
         }
 
         private void OnDisable() => StopHardware();
@@ -111,6 +136,7 @@ namespace Ferry.Platform
 
         private void StopHardware()
         {
+            StopAxisTest();
             sendToHardware = false;
             if (_controller == null)
             {
@@ -125,19 +151,33 @@ namespace Ferry.Platform
 
         private void Update()
         {
-            if (_labMode && UnityEngine.InputSystem.Keyboard.current != null &&
-                UnityEngine.InputSystem.Keyboard.current.f2Key.wasPressedThisFrame)
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (_labMode && kb != null && kb.f2Key.wasPressedThisFrame)
             {
                 SetHardware(!sendToHardware);
             }
-
-            if (boat == null)
+            if (kb != null && kb.f4Key.wasPressedThisFrame && !GameMenu.IsBlocking)
             {
-                return;
+                if (IsTestingAxes) StopAxisTest();
+                else StartAxisTest();
             }
 
-            float targetPitch = boat.PitchDeg * gain * (invertPitch ? -1f : 1f);
-            float targetRoll = boat.RollDeg * gain * (invertRoll ? -1f : 1f);
+            if (GameMenu.IsBlocking)
+            {
+                StopAxisTest();
+            }
+
+            float targetPitch = 0f;
+            float targetRoll = 0f;
+            if (IsTestingAxes)
+            {
+                SampleAxisTest(out targetPitch, out targetRoll);
+            }
+            else if (boat != null && !GameMenu.IsBlocking && (_voyage == null || !_voyage.IsFinished))
+            {
+                targetPitch = boat.PitchDeg * gain * (InvertPitch ? -1f : 1f);
+                targetRoll = boat.RollDeg * gain * (InvertRoll ? -1f : 1f);
+            }
 
             targetPitch = Mathf.Clamp(targetPitch, pitchLimits.x, pitchLimits.y);
             targetRoll = Mathf.Clamp(targetRoll, -rollLimit, rollLimit);
@@ -147,11 +187,6 @@ namespace Ferry.Platform
                 targetRoll = Mathf.Clamp(targetRoll, -LabAngle, LabAngle);
             }
 
-            if (GameMenu.IsBlocking || (_voyage != null && _voyage.IsFinished))
-            {
-                targetPitch = 0f;
-                targetRoll = 0f;
-            }
             float k = 1f - Mathf.Exp(-smoothing * Time.unscaledDeltaTime);
             float maxStep = _labMode ? LabRate * Mathf.Min(Time.unscaledDeltaTime, .05f) : float.PositiveInfinity;
             _pitch = Mathf.MoveTowards(_pitch, Mathf.Lerp(_pitch, targetPitch, k), maxStep);
@@ -161,6 +196,30 @@ namespace Ferry.Platform
             {
                 _controller.SetAngles(_pitch, _roll);
             }
+        }
+
+        private void SampleAxisTest(out float targetPitch, out float targetRoll)
+        {
+            _axisTestTime += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            float testP = 0f;
+            float testR = 0f;
+
+            if (_axisTestTime < 2.0f) { testP = TestAngle; AxisTestLabel = "Pitch +3° (нос вверх)"; }
+            else if (_axisTestTime < 4.0f) { testP = -TestAngle; AxisTestLabel = "Pitch -3° (нос вниз)"; }
+            else if (_axisTestTime < 5.2f) { AxisTestLabel = "Нейтраль"; }
+            else if (_axisTestTime < 7.2f) { testR = TestAngle; AxisTestLabel = "Roll +3° (правый борт вверх)"; }
+            else if (_axisTestTime < 9.2f) { testR = -TestAngle; AxisTestLabel = "Roll -3° (левый борт вверх)"; }
+            else if (_axisTestTime < TestDuration) { AxisTestLabel = "Возврат в ноль"; }
+            else
+            {
+                StopAxisTest();
+                targetPitch = 0f;
+                targetRoll = 0f;
+                return;
+            }
+
+            targetPitch = testP * (InvertPitch ? -1f : 1f);
+            targetRoll = testR * (InvertRoll ? -1f : 1f);
         }
     }
 }
