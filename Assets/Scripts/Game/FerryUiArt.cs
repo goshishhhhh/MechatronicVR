@@ -27,28 +27,60 @@ namespace Ferry.Game
         public static readonly Color DangerRed = new Color(0.84f, 0.30f, 0.25f, 0.95f);
 
         private static Font _cachedUiFont;
+        private static readonly System.Collections.Generic.HashSet<Font> PixelFonts = new System.Collections.Generic.HashSet<Font>();
+        private static bool _hookedRebuild;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetFonts() => _cachedUiFont = null;
-
-        public static Font CreateSerifFont(int size)
+        private static void ResetFonts()
         {
+            _cachedUiFont = null;
+            PixelFonts.Clear();
+            if (_hookedRebuild)
+            {
+                Font.textureRebuilt -= OnFontTextureRebuilt;
+                _hookedRebuild = false;
+            }
+        }
+
+        private static void OnFontTextureRebuilt(Font rebuilt)
+        {
+            if (rebuilt != null && PixelFonts.Contains(rebuilt) && rebuilt.material != null && rebuilt.material.mainTexture != null)
+            {
+                rebuilt.material.mainTexture.filterMode = FilterMode.Point;
+            }
+        }
+
+        public static Font CreatePixelFont(int size)
+        {
+            if (!_hookedRebuild)
+            {
+                Font.textureRebuilt += OnFontTextureRebuilt;
+                _hookedRebuild = true;
+            }
+
             Font font = Font.CreateDynamicFontFromOSFont(
-                new[] { "Palatino Linotype", "Georgia", "Cambria", "Times New Roman" },
+                new[] { "Consolas", "Courier New", "Lucida Console" },
                 size);
             if (font != null)
             {
                 font.hideFlags = HideFlags.DontSave;
+                PixelFonts.Add(font);
+                if (font.material != null && font.material.mainTexture != null)
+                {
+                    font.material.mainTexture.filterMode = FilterMode.Point;
+                }
                 return font;
             }
             return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         }
 
+        public static Font CreateSerifFont(int size) => CreatePixelFont(size);
+
         public static Font GetUiFont()
         {
             if (_cachedUiFont == null)
             {
-                _cachedUiFont = CreateSerifFont(20);
+                _cachedUiFont = CreatePixelFont(12);
             }
             return _cachedUiFont;
         }
@@ -58,11 +90,24 @@ namespace Ferry.Game
             var tex = new Texture2D(1, 1, TextureFormat.RGBA32, false)
             {
                 hideFlags = HideFlags.DontSave,
+                filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp
             };
             tex.SetPixel(0, 0, color);
             tex.Apply();
             return tex;
+        }
+
+        private static float Bayer2x2(int x, int y)
+        {
+            int idx = ((y & 1) << 1) | (x & 1);
+            switch (idx)
+            {
+                case 0: return 0.125f;
+                case 1: return 0.625f;
+                case 2: return 0.875f;
+                default: return 0.375f;
+            }
         }
 
         public static Texture2D MakeRoundedRect(int size, int radius, Color topFill, Color bottomFill,
@@ -71,40 +116,39 @@ namespace Ferry.Game
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
                 hideFlags = HideFlags.DontSave,
-                filterMode = FilterMode.Bilinear,
+                filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp
             };
 
             float half = (size - 1) * 0.5f;
-            float innerHalf = half - radius;
+            float innerHalf = Mathf.Max(0f, half - radius);
+            int bw = Mathf.Max(0, borderWidth);
             for (int y = 0; y < size; y++)
             {
-                float v = y / (float)(size - 1);
-                Color grad = Color.Lerp(bottomFill, topFill, v);
+                float v = y / (float)Mathf.Max(1, size - 1);
                 float dy = Mathf.Max(0f, Mathf.Abs(y - half) - innerHalf);
 
                 for (int x = 0; x < size; x++)
                 {
                     float dx = Mathf.Max(0f, Mathf.Abs(x - half) - innerHalf);
-                    float signedDist = Mathf.Sqrt(dx * dx + dy * dy) - radius;
-                    float outerAlpha = Mathf.Clamp01(0.75f - signedDist);
-                    if (outerAlpha <= 0f)
+                    float chamfer = dx + dy > 0f ? Mathf.Max(dx, dy) + 0.45f * Mathf.Min(dx, dy) : 0f;
+                    if (chamfer > radius + 0.35f)
                     {
                         tex.SetPixel(x, y, Color.clear);
                         continue;
                     }
 
-                    float borderT = borderWidth > 0
-                        ? Mathf.Clamp01((signedDist + borderWidth + 0.6f) * 0.9f)
-                        : 0f;
-                    Color fill = grad;
-                    if (signedDist > -borderWidth - 2.2f && signedDist < -borderWidth + 0.2f && v > 0.5f)
+                    bool isBorder = bw > 0 && (chamfer > radius + 0.35f - bw || x < bw || x >= size - bw || y < bw || y >= size - bw);
+                    float step = Mathf.Floor(v * 5f);
+                    float dither = (v * 5f - step) > Bayer2x2(x, y) ? 1f : 0f;
+                    Color fill = Color.Lerp(bottomFill, topFill, Mathf.Clamp01((step + dither) / 5f));
+                    if (!isBorder && bw > 0 && y == size - 1 - bw && innerHighlight.a > 0f)
                     {
-                        fill = Color.Lerp(fill, innerHighlight, (v - 0.5f) * 2f * innerHighlight.a);
+                        fill = Color.Lerp(fill, innerHighlight, innerHighlight.a);
                     }
 
-                    Color c = Color.Lerp(fill, border, borderT);
-                    c.a *= outerAlpha;
+                    Color c = isBorder ? border : fill;
+                    c.a = isBorder ? Mathf.Max(border.a, 0.92f) : fill.a;
                     tex.SetPixel(x, y, c);
                 }
             }
@@ -118,7 +162,7 @@ namespace Ferry.Game
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
                 hideFlags = HideFlags.DontSave,
-                filterMode = FilterMode.Bilinear,
+                filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp
             };
 
@@ -130,7 +174,10 @@ namespace Ferry.Game
                 {
                     float nx = (x - half) / half;
                     float d = Mathf.Clamp01(Mathf.Sqrt(nx * nx + ny * ny) * 0.85f);
-                    tex.SetPixel(x, y, Color.Lerp(center, edge, d * d));
+                    float t = d * d;
+                    float step = Mathf.Floor(t * 6f);
+                    float qt = Mathf.Clamp01((step + ((t * 6f - step) > Bayer2x2(x, y) ? 1f : 0f)) / 6f);
+                    tex.SetPixel(x, y, Color.Lerp(center, edge, qt));
                 }
             }
 
@@ -143,34 +190,32 @@ namespace Ferry.Game
             var tex = new Texture2D(width, height, TextureFormat.RGBA32, false)
             {
                 hideFlags = HideFlags.DontSave,
-                filterMode = FilterMode.Bilinear,
+                filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp
             };
 
-            float cx = (width - 1) * 0.5f;
-            float cy = (height - 1) * 0.5f;
+            int cx = width / 2;
+            int cy = height / 2;
             for (int y = 0; y < height; y++)
             {
-                float dy = Mathf.Abs(y - cy);
+                int dy = Mathf.Abs(y - cy);
                 for (int x = 0; x < width; x++)
                 {
-                    float u = x / (float)(width - 1);
-                    float edgeFade = Mathf.Sin(u * Mathf.PI);
-                    float lineAlpha = Mathf.Clamp01(1f - dy / 1.1f) * edgeFade * edgeFade;
-
-                    float gemDist = Mathf.Abs(x - cx) + dy * 1.4f;
-                    float gemAlpha = Mathf.Clamp01(1f - (gemDist - height * 0.25f) * 0.6f);
-
-                    Color c = lineColor;
-                    c.a *= lineAlpha;
-                    if (gemAlpha > 0f)
+                    int dx = Mathf.Abs(x - cx);
+                    if (dx + dy * 2 <= Mathf.Max(2, height / 2))
                     {
-                        Color g = gemColor;
-                        g.a *= gemAlpha;
-                        c = Color.Lerp(c, g, gemAlpha);
-                        c.a = Mathf.Max(c.a, g.a);
+                        tex.SetPixel(x, y, gemColor);
                     }
-                    tex.SetPixel(x, y, c);
+                    else if (dy == 0 && dx < width / 2 - 2)
+                    {
+                        Color c = lineColor;
+                        if (dx > width / 2 - 8) c.a *= 0.5f;
+                        tex.SetPixel(x, y, c);
+                    }
+                    else
+                    {
+                        tex.SetPixel(x, y, Color.clear);
+                    }
                 }
             }
 
@@ -183,30 +228,25 @@ namespace Ferry.Game
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
                 hideFlags = HideFlags.DontSave,
-                filterMode = FilterMode.Bilinear,
+                filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp
             };
 
             float half = (size - 1) * 0.5f;
-            float r = half - 1.5f;
+            float r = half - 1f;
             for (int y = 0; y < size; y++)
             {
                 float dy = y - half;
                 for (int x = 0; x < size; x++)
                 {
                     float dx = x - half;
-                    float dist = Mathf.Sqrt(dx * dx + dy * dy) - r;
-                    float alpha = Mathf.Clamp01(0.75f - dist);
-                    if (alpha <= 0f)
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (dist > r + 0.25f)
                     {
                         tex.SetPixel(x, y, Color.clear);
                         continue;
                     }
-
-                    float rim = Mathf.Clamp01((dist + 2.2f) * 0.9f);
-                    Color c = Color.Lerp(fill, border, rim);
-                    c.a *= alpha;
-                    tex.SetPixel(x, y, c);
+                    tex.SetPixel(x, y, dist > r - 1.1f ? border : fill);
                 }
             }
 
@@ -219,12 +259,12 @@ namespace Ferry.Game
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
                 hideFlags = HideFlags.DontSave,
-                filterMode = FilterMode.Bilinear,
+                filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp
             };
 
             float half = (size - 1) * 0.5f;
-            float outerR = half - 2f;
+            float outerR = half - 1f;
             for (int y = 0; y < size; y++)
             {
                 float dy = y - half;
@@ -232,31 +272,18 @@ namespace Ferry.Game
                 {
                     float dx = x - half;
                     float r = Mathf.Sqrt(dx * dx + dy * dy);
-                    float edgeAlpha = Mathf.Clamp01(outerR + 0.75f - r);
-                    if (edgeAlpha <= 0f)
+                    if (r > outerR + 0.25f)
                     {
                         tex.SetPixel(x, y, Color.clear);
                         continue;
                     }
 
-                    Color c = new Color(0.03f, 0.065f, 0.11f, 0.86f);
-                    float bezel = Mathf.Clamp01(1f - Mathf.Abs(r - (outerR - 2.2f)) / 2.2f);
-                    c = Color.Lerp(c, Brass, bezel);
-
-                    float innerRing = Mathf.Clamp01(1f - Mathf.Abs(r - outerR * 0.76f) / 1.1f);
-                    c = Color.Lerp(c, BrassSoft, innerRing * 0.65f);
-
-                    float angle = Mathf.Atan2(dx, dy);
-                    float deg = Mathf.Repeat(angle * Mathf.Rad2Deg + 360f, 90f);
-                    float tickDist = Mathf.Min(deg, 90f - deg);
-                    if (r > outerR * 0.66f && r < outerR * 0.88f && tickDist < 4f)
-                    {
-                        float tickAlpha = Mathf.Clamp01(1f - tickDist / 2.5f);
-                        bool north = dy > 0f && Mathf.Abs(dx) < outerR * 0.25f;
-                        c = Color.Lerp(c, north ? GoldTitle : Brass, tickAlpha * 0.85f);
-                    }
-
-                    c.a *= edgeAlpha;
+                    Color c = new Color(0.03f, 0.065f, 0.11f, 0.90f);
+                    if (r >= outerR - 1.5f) c = Brass;
+                    else if (Mathf.Abs(r - outerR * 0.72f) < 0.75f) c = BrassSoft;
+                    else if (Mathf.Abs(dx) < 1f && dy > outerR * 0.52f && dy < outerR * 0.88f) c = GoldTitle;
+                    else if ((Mathf.Abs(dy) < 1f && Mathf.Abs(dx) > outerR * 0.58f && Mathf.Abs(dx) < outerR * 0.86f) ||
+                             (Mathf.Abs(dx) < 1f && dy < -outerR * 0.58f && dy > -outerR * 0.86f)) c = Brass;
                     tex.SetPixel(x, y, c);
                 }
             }
@@ -270,7 +297,7 @@ namespace Ferry.Game
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
                 hideFlags = HideFlags.DontSave,
-                filterMode = FilterMode.Bilinear,
+                filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp
             };
 
@@ -287,10 +314,7 @@ namespace Ferry.Game
                     float notch = fy < 0.30f ? Mathf.Clamp01((0.30f - fy) / 0.16f) * 0.15f : 0f;
 
                     float dist = Mathf.Max(ax - halfWidth, notch - ax);
-                    float bodyAlpha = fy >= 0.14f && fy <= 0.90f
-                        ? Mathf.Clamp01(-dist * size * 0.55f + 0.5f)
-                        : 0f;
-                    if (bodyAlpha <= 0f)
+                    if (fy < 0.14f || fy > 0.90f || dist > 0f)
                     {
                         tex.SetPixel(x, y, Color.clear);
                         continue;
@@ -298,8 +322,7 @@ namespace Ferry.Game
 
                     Color baseCol = fx < 0f
                         ? new Color(1f, 0.86f, 0.50f, 1f)
-                        : new Color(0.91f, 0.64f, 0.27f, 1f);
-                    baseCol.a = bodyAlpha;
+                        : new Color(0.84f, 0.58f, 0.25f, 1f);
                     tex.SetPixel(x, y, baseCol);
                 }
             }
@@ -327,7 +350,7 @@ namespace Ferry.Game
         {
             var old = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, old.a * shadowAlpha);
-            GUI.Label(new Rect(rect.x + 1.5f, rect.y + 1.5f, rect.width, rect.height), text, style);
+            GUI.Label(new Rect(rect.x + 1f, rect.y + 1f, rect.width, rect.height), text, style);
             GUI.color = new Color(color.r, color.g, color.b, color.a * old.a);
             GUI.Label(rect, text, style);
             GUI.color = old;

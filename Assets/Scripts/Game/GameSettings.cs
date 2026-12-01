@@ -6,6 +6,7 @@ namespace Ferry.Game
     {
         public static float Master = 1f, Music = 1f, Effects = 1f, Rocking = 1f, Haptics = 1f;
         public static bool Muted, Windy;
+        public static int Pixelation = 2;
         public static bool InvertPitch = true, InvertRoll;
         public static string PlatformIp = "127.0.0.1";
         public static int PlatformPort = 6065;
@@ -20,6 +21,7 @@ namespace Ferry.Game
             Haptics = Read("Haptics");
             Muted = PlayerPrefs.GetInt("Ferry.Muted", 0) != 0;
             Windy = PlayerPrefs.GetInt("Ferry.Windy", 0) != 0;
+            Pixelation = Mathf.Clamp(PlayerPrefs.GetInt("Ferry.Pixelation", 2), 0, 3);
             InvertPitch = PlayerPrefs.GetInt("Ferry.InvertPitch", 1) != 0;
             InvertRoll = PlayerPrefs.GetInt("Ferry.InvertRoll", 0) != 0;
             PlatformIp = PlayerPrefs.GetString("Ferry.PlatformIp", "127.0.0.1");
@@ -42,6 +44,7 @@ namespace Ferry.Game
             PlayerPrefs.SetFloat("Ferry.Haptics", Haptics);
             PlayerPrefs.SetInt("Ferry.Muted", Muted ? 1 : 0);
             PlayerPrefs.SetInt("Ferry.Windy", Windy ? 1 : 0);
+            PlayerPrefs.SetInt("Ferry.Pixelation", Pixelation);
             PlayerPrefs.SetInt("Ferry.InvertPitch", InvertPitch ? 1 : 0);
             PlayerPrefs.SetInt("Ferry.InvertRoll", InvertRoll ? 1 : 0);
             PlayerPrefs.SetString("Ferry.PlatformIp", PlatformIp ?? "127.0.0.1");
@@ -53,7 +56,7 @@ namespace Ferry.Game
             PlayerPrefs.Save();
         }
 
-        public static void Defaults() { Master = Music = Effects = Rocking = Haptics = 1f; Muted = Windy = false; }
+        public static void Defaults() { Master = Music = Effects = Rocking = Haptics = 1f; Muted = Windy = false; Pixelation = 2; }
 
         public static bool RecordVoyage(float elapsedSeconds, int comfortPercent)
         {

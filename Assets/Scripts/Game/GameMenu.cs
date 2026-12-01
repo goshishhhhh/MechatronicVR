@@ -20,6 +20,14 @@ namespace Ferry.Game
         public bool ShowInHeadset => _page != Page.Playing;
         public string ScreenTitle => _page == Page.Main ? "ПАРОМЩИК" : _page == Page.Settings ? "НАСТРОЙКИ" : "ПАУЗА";
         private static string WeatherLabel => GameSettings.Windy ? "Погода: Ветреная переправа" : "Погода: Тихая ночь";
+        private static string PixelationLabel => GameSettings.Pixelation switch
+        {
+            0 => "Выкл",
+            1 => "Мягкая",
+            3 => "Сильная",
+            _ => "Ретро"
+        };
+
         public string HeadsetOptions
         {
             get
@@ -35,6 +43,7 @@ namespace Ferry.Game
                         $"Звуки мира: {Percent(GameSettings.Effects)}",
                         $"Качка: {Percent(GameSettings.Rocking)}",
                         $"Тактильный отклик: {Percent(GameSettings.Haptics)}",
+                        $"Пикселизация: {PixelationLabel}",
                         GameSettings.Muted ? "Включить звук" : "Выключить звук",
                         "Сбросить настройки",
                         "Назад"
@@ -201,7 +210,7 @@ namespace Ferry.Game
                 {
                     MoveSelection(nav.y > 0f ? -1 : 1);
                 }
-                else if (_page == Page.Settings && _selected < 5)
+                else if (_page == Page.Settings && _selected <= 5)
                 {
                     AdjustSetting(nav.x > 0f ? 1 : -1);
                 }
@@ -221,7 +230,7 @@ namespace Ferry.Game
                 {
                     case Page.Main: return 4;
                     case Page.Pause: return 5;
-                    case Page.Settings: return 8;
+                    case Page.Settings: return 9;
                     default: return 0;
                 }
             }
@@ -244,6 +253,10 @@ namespace Ferry.Game
                 case 2: GameSettings.Effects = Step(GameSettings.Effects, direction * step); break;
                 case 3: GameSettings.Rocking = Step(GameSettings.Rocking, direction * step); break;
                 case 4: GameSettings.Haptics = Step(GameSettings.Haptics, direction * step); break;
+                case 5:
+                    GameSettings.Pixelation = (GameSettings.Pixelation + (direction >= 0 ? 1 : 3)) % 4;
+                    GameSettings.Save();
+                    break;
             }
         }
 
@@ -270,15 +283,20 @@ namespace Ferry.Game
                 case Page.Settings:
                     if (_selected == 5)
                     {
-                        GameSettings.Muted = !GameSettings.Muted;
+                        GameSettings.Pixelation = (GameSettings.Pixelation + 1) % 4;
                         GameSettings.Save();
                     }
                     else if (_selected == 6)
                     {
-                        GameSettings.Defaults();
+                        GameSettings.Muted = !GameSettings.Muted;
                         GameSettings.Save();
                     }
                     else if (_selected == 7)
+                    {
+                        GameSettings.Defaults();
+                        GameSettings.Save();
+                    }
+                    else if (_selected == 8)
                     {
                         CloseSettings();
                     }
@@ -323,80 +341,80 @@ namespace Ferry.Game
         {
             if (_title != null && _cardTex != null && _normalTex != null && _dividerTex != null) return;
 
-            _vignetteTex = FerryUiArt.MakeVignette(128,
+            _vignetteTex = FerryUiArt.MakeVignette(64,
                 new Color(0.015f, 0.032f, 0.058f, 0.58f),
                 new Color(0.008f, 0.016f, 0.032f, 0.92f));
-            _cardTex = FerryUiArt.MakeRoundedRect(64, 16,
-                FerryUiArt.CardTop, FerryUiArt.CardBottom, FerryUiArt.BrassSoft, 2, new Color(1f, 0.9f, 0.72f, 0.16f));
-            _hintTex = FerryUiArt.MakeRoundedRect(48, 12,
+            _cardTex = FerryUiArt.MakeRoundedRect(24, 4,
+                FerryUiArt.CardTop, FerryUiArt.CardBottom, FerryUiArt.BrassSoft, 1, new Color(1f, 0.9f, 0.72f, 0.16f));
+            _hintTex = FerryUiArt.MakeRoundedRect(20, 4,
                 new Color(0.04f, 0.08f, 0.12f, 0.85f), new Color(0.025f, 0.055f, 0.09f, 0.90f),
                 new Color(0.75f, 0.58f, 0.32f, 0.35f), 1, Color.clear);
-            _badgeCalmTex = FerryUiArt.MakeRoundedRect(48, 12,
+            _badgeCalmTex = FerryUiArt.MakeRoundedRect(20, 3,
                 new Color(0.07f, 0.14f, 0.21f, 0.92f), new Color(0.05f, 0.10f, 0.16f, 0.94f),
                 new Color(0.45f, 0.68f, 0.88f, 0.65f), 1, Color.clear);
-            _badgeWindTex = FerryUiArt.MakeRoundedRect(48, 12,
+            _badgeWindTex = FerryUiArt.MakeRoundedRect(20, 3,
                 new Color(0.15f, 0.12f, 0.09f, 0.92f), new Color(0.10f, 0.08f, 0.06f, 0.94f),
                 FerryUiArt.Brass, 1, Color.clear);
-            _normalTex = FerryUiArt.MakeRoundedRect(48, 12,
+            _normalTex = FerryUiArt.MakeRoundedRect(20, 3,
                 FerryUiArt.ButtonNormalTop, FerryUiArt.ButtonNormalBottom,
                 FerryUiArt.BrassSoft, 1, new Color(1f, 0.92f, 0.75f, 0.12f));
-            _hoverTex = FerryUiArt.MakeRoundedRect(48, 12,
+            _hoverTex = FerryUiArt.MakeRoundedRect(20, 3,
                 FerryUiArt.ButtonHoverTop, FerryUiArt.ButtonHoverBottom,
-                FerryUiArt.Brass, 2, new Color(1f, 0.92f, 0.75f, 0.2f));
-            _activeTex = FerryUiArt.MakeRoundedRect(48, 12,
+                FerryUiArt.Brass, 1, new Color(1f, 0.92f, 0.75f, 0.2f));
+            _activeTex = FerryUiArt.MakeRoundedRect(20, 3,
                 FerryUiArt.ButtonActiveTop, FerryUiArt.ButtonActiveBottom,
                 Color.white, 1, new Color(1f, 1f, 1f, 0.25f));
-            _selectedTex = FerryUiArt.MakeRoundedRect(48, 12,
+            _selectedTex = FerryUiArt.MakeRoundedRect(20, 3,
                 new Color(0.18f, 0.26f, 0.32f, 0.98f), new Color(0.10f, 0.16f, 0.22f, 0.98f),
-                FerryUiArt.GoldTitle, 2, new Color(1f, 0.92f, 0.75f, 0.24f));
-            _dividerTex = FerryUiArt.MakeDivider(256, 8, FerryUiArt.Brass, FerryUiArt.GoldTitle);
-            _trackTex = FerryUiArt.MakeRoundedRect(32, 8,
+                FerryUiArt.GoldTitle, 1, new Color(1f, 0.92f, 0.75f, 0.24f));
+            _dividerTex = FerryUiArt.MakeDivider(64, 3, FerryUiArt.Brass, FerryUiArt.GoldTitle);
+            _trackTex = FerryUiArt.MakeRoundedRect(16, 2,
                 FerryUiArt.TrackDark, FerryUiArt.TrackDark, FerryUiArt.BrassSoft, 1, Color.clear);
-            _fillTex = FerryUiArt.MakeRoundedRect(32, 8,
+            _fillTex = FerryUiArt.MakeRoundedRect(16, 2,
                 FerryUiArt.ButtonActiveTop, FerryUiArt.ButtonActiveBottom, Color.clear, 0, Color.clear);
-            _thumbTex = FerryUiArt.MakeCircle(24, FerryUiArt.GoldTitle, new Color(0.12f, 0.08f, 0.03f, 1f));
+            _thumbTex = FerryUiArt.MakeCircle(10, FerryUiArt.GoldTitle, new Color(0.12f, 0.08f, 0.03f, 1f));
 
             Font uiFont = FerryUiArt.GetUiFont();
-            _title = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 42, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            _title = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             _title.normal.textColor = FerryUiArt.GoldTitle;
 
-            _subtitle = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 15, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            _subtitle = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 8, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             _subtitle.normal.textColor = new Color(0.74f, 0.80f, 0.86f, 0.9f);
 
-            _text = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 18, wordWrap = true, alignment = TextAnchor.MiddleLeft };
+            _text = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 10, wordWrap = true, alignment = TextAnchor.MiddleLeft };
             _text.normal.textColor = FerryUiArt.CreamText;
 
             _rightPct = new GUIStyle(_text) { alignment = TextAnchor.MiddleRight, fontStyle = FontStyle.Bold };
             _rightPct.normal.textColor = FerryUiArt.GoldTitle;
 
-            _small = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 14, wordWrap = true, alignment = TextAnchor.MiddleCenter };
+            _small = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 8, wordWrap = true, alignment = TextAnchor.MiddleCenter };
             _small.normal.textColor = FerryUiArt.MutedText;
 
-            _cardStyle = new GUIStyle { border = new RectOffset(16, 16, 16, 16) };
+            _cardStyle = new GUIStyle { border = new RectOffset(6, 6, 6, 6) };
             _cardStyle.normal.background = _cardTex;
 
-            _hintStyle = new GUIStyle { border = new RectOffset(12, 12, 12, 12), padding = new RectOffset(14, 14, 10, 10) };
+            _hintStyle = new GUIStyle { border = new RectOffset(5, 5, 5, 5), padding = new RectOffset(6, 6, 4, 4) };
             _hintStyle.normal.background = _hintTex;
 
             _badgeStyle = new GUIStyle(GUI.skin.label)
             {
                 font = uiFont,
-                fontSize = 14,
+                fontSize = 8,
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter,
-                border = new RectOffset(12, 12, 12, 12),
-                padding = new RectOffset(14, 14, 5, 5)
+                border = new RectOffset(5, 5, 5, 5),
+                padding = new RectOffset(6, 6, 2, 2)
             };
             _badgeStyle.normal.textColor = FerryUiArt.CreamText;
 
             _button = new GUIStyle(GUI.skin.button)
             {
                 font = uiFont,
-                fontSize = 20,
+                fontSize = 10,
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter,
-                border = new RectOffset(12, 12, 12, 12),
-                padding = new RectOffset(18, 18, 9, 9)
+                border = new RectOffset(5, 5, 5, 5),
+                padding = new RectOffset(8, 8, 4, 4)
             };
             _button.normal.background = _normalTex;
             _button.normal.textColor = FerryUiArt.CreamText;
@@ -411,27 +429,27 @@ namespace Ferry.Game
             _buttonSelected.normal.background = _selectedTex;
             _buttonSelected.normal.textColor = FerryUiArt.GoldTitle;
 
-            _pauseBtn = new GUIStyle(_button) { fontSize = 20, padding = new RectOffset(14, 14, 6, 6) };
+            _pauseBtn = new GUIStyle(_button) { fontSize = 10, padding = new RectOffset(6, 6, 3, 3) };
 
-            _trackStyle = new GUIStyle { border = new RectOffset(8, 8, 8, 8) };
+            _trackStyle = new GUIStyle { border = new RectOffset(3, 3, 3, 3) };
             _trackStyle.normal.background = _trackTex;
-            _fillStyle = new GUIStyle { border = new RectOffset(8, 8, 8, 8) };
+            _fillStyle = new GUIStyle { border = new RectOffset(3, 3, 3, 3) };
             _fillStyle.normal.background = _fillTex;
 
-            _sliderNormalStyle = new GUIStyle { padding = new RectOffset(8, 8, 3, 3) };
-            _sliderSelectedStyle = new GUIStyle { border = new RectOffset(12, 12, 12, 12), padding = new RectOffset(8, 8, 3, 3) };
+            _sliderNormalStyle = new GUIStyle { padding = new RectOffset(4, 4, 1, 1) };
+            _sliderSelectedStyle = new GUIStyle { border = new RectOffset(5, 5, 5, 5), padding = new RectOffset(4, 4, 1, 1) };
             _sliderSelectedStyle.normal.background = _selectedTex;
 
-            _sliderLabelStyle = new GUIStyle(_text) { fontSize = 17 };
+            _sliderLabelStyle = new GUIStyle(_text) { fontSize = 9 };
             _sliderLabelStyle.normal.textColor = FerryUiArt.CreamText;
-            _sliderLabelSelectedStyle = new GUIStyle(_text) { fontSize = 17 };
+            _sliderLabelSelectedStyle = new GUIStyle(_text) { fontSize = 9 };
             _sliderLabelSelectedStyle.normal.textColor = FerryUiArt.GoldTitle;
 
-            _missionStyle = new GUIStyle(_small) { fontSize = 16 };
+            _missionStyle = new GUIStyle(_small) { fontSize = 8 };
             _missionStyle.normal.textColor = FerryUiArt.CreamText;
 
-            _sliderTrackHit = new GUIStyle { fixedHeight = 22f };
-            _sliderThumbHit = new GUIStyle { fixedWidth = 22f, fixedHeight = 22f };
+            _sliderTrackHit = new GUIStyle { fixedHeight = 11f };
+            _sliderThumbHit = new GUIStyle { fixedWidth = 10f, fixedHeight = 10f };
         }
 
         private void OnGUI()
@@ -456,54 +474,58 @@ namespace Ferry.Game
                 GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _vignetteTex);
             }
 
-            float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
+            // Ретро-канвас 640x360 масштабируется в пиксель под экран.
+            float scale = Mathf.Min(Screen.width / 640f, Screen.height / 360f);
             GUI.matrix = Matrix4x4.TRS(
-                new Vector3((Screen.width - 1280f * scale) / 2f, (Screen.height - 720f * scale) / 2f),
+                new Vector3((Screen.width - 640f * scale) * 0.5f, (Screen.height - 360f * scale) * 0.5f),
                 Quaternion.identity,
                 Vector3.one * scale);
 
-            var cardRect = new Rect(335f, 20f, 610f, 680f);
+            var cardRect = new Rect(165f, 8f, 310f, 344f);
             if (Event.current.type == EventType.Repaint && _cardTex != null)
             {
                 _cardStyle.Draw(cardRect, false, false, false, false);
             }
 
-            GUILayout.BeginArea(new Rect(365f, 36f, 550f, 648f));
+            GUILayout.BeginArea(new Rect(180f, 15f, 280f, 330f));
 
-            Rect titleRect = GUILayoutUtility.GetRect(550f, 52f);
+            Rect titleRect = GUILayoutUtility.GetRect(280f, 25f);
             FerryUiArt.DrawShadowedLabel(titleRect, ScreenTitle, _title, FerryUiArt.GoldTitle);
-            GUILayout.Label(_page == Page.Main ? "НОЧНАЯ ПЕРЕПРАВА" : _page == Page.Settings ? "ЗВУК · КАЧКА · ТАКТИЛЬНОСТЬ" : "РЕЙС ОСТАНОВЛЕН", _subtitle);
+            GUILayout.Label(_page == Page.Main ? "НОЧНАЯ ПЕРЕПРАВА" : _page == Page.Settings ? "ЗВУК · КАЧКА · ПИКСЕЛИ" : "РЕЙС ОСТАНОВЛЕН", _subtitle);
 
-            GUILayout.Space(6);
-            Rect divRect = GUILayoutUtility.GetRect(550f, 8f);
+            GUILayout.Space(3);
+            Rect divRect = GUILayoutUtility.GetRect(280f, 4f);
             if (_dividerTex != null) GUI.DrawTexture(divRect, _dividerTex, ScaleMode.StretchToFill);
-            GUILayout.Space(8);
+            GUILayout.Space(4);
 
             if (_page == Page.Settings)
             {
                 GameSettings.Master = Slider("Общая громкость", GameSettings.Master, 0, pulse);
                 GameSettings.Music = Slider("Музыка", GameSettings.Music, 1, pulse);
                 GameSettings.Effects = Slider("Звуки мира", GameSettings.Effects, 2, pulse);
-                GameSettings.Rocking = Slider("Качка от волн и ударов", GameSettings.Rocking, 3, pulse);
-                GameSettings.Haptics = Slider("Вибрация (bHaptics)", GameSettings.Haptics, 4, pulse);
+                GameSettings.Rocking = Slider("Качка от волн", GameSettings.Rocking, 3, pulse);
+                GameSettings.Haptics = Slider("Тактильный отклик", GameSettings.Haptics, 4, pulse);
                 GUILayout.Space(2);
-                GUILayout.Label("Волны и удары о скалы плавно передаются на платформу.", _small);
-                GUILayout.Space(6);
-                if (Button(GameSettings.Muted ? "Включить звук" : "Выключить звук", 5, 42f, pulse))
+                if (Button($"Пикселизация: {PixelationLabel}", 5, 20f, pulse, addSpace: true))
+                {
+                    GameSettings.Pixelation = (GameSettings.Pixelation + 1) % 4;
+                    GameSettings.Save();
+                }
+                if (Button(GameSettings.Muted ? "Включить звук" : "Выключить звук", 6, 20f, pulse))
                 {
                     GameSettings.Muted = !GameSettings.Muted;
                     GameSettings.Save();
                 }
                 GUILayout.BeginHorizontal();
-                if (Button("По умолчанию", 6, 42f, pulse, addSpace: false, GUILayout.Width(258f)))
+                if (Button("По умолчанию", 7, 20f, pulse, addSpace: false, GUILayout.Width(134f)))
                 {
                     GameSettings.Defaults();
                     GameSettings.Save();
                 }
                 GUILayout.FlexibleSpace();
-                if (Button("Назад", 7, 42f, pulse, addSpace: false, GUILayout.Width(258f))) CloseSettings();
+                if (Button("Назад", 8, 20f, pulse, addSpace: false, GUILayout.Width(134f))) CloseSettings();
                 GUILayout.EndHorizontal();
-                GUILayout.Space(7);
+                GUILayout.Space(3);
                 GUILayout.Label("Стик — выбор и настройка", _small);
             }
             else
@@ -512,41 +534,41 @@ namespace Ferry.Game
                 {
                     _badgeStyle.normal.background = GameSettings.Windy ? _badgeWindTex : _badgeCalmTex;
                     string badgeText = GameSettings.Windy
-                        ? "Ветреная переправа · усиленные волны и морось"
-                        : "Тихая ночь · спокойная река и светлячки";
-                    GUILayout.Label(badgeText, _badgeStyle, GUILayout.Height(30));
-                    GUILayout.Space(10);
+                        ? "Ветреная переправа · волны и морось"
+                        : "Тихая ночь · спокойная река";
+                    GUILayout.Label(badgeText, _badgeStyle, GUILayout.Height(16));
+                    GUILayout.Space(6);
                 }
                 else
                 {
-                    GUILayout.Space(6);
+                    GUILayout.Space(4);
                 }
 
-                if (Button(_page == Page.Main ? "Начать рейс" : "Продолжить", 0, 48f, pulse)) StartVoyage();
-                if (_page == Page.Main && Button(WeatherLabel, 1, 46f, pulse))
+                if (Button(_page == Page.Main ? "Начать рейс" : "Продолжить", 0, 24f, pulse)) StartVoyage();
+                if (_page == Page.Main && Button(WeatherLabel, 1, 23f, pulse))
                 {
                     GameSettings.Windy = !GameSettings.Windy;
                     GameSettings.Save();
                 }
-                if (Button("Настройки", _page == Page.Main ? 2 : 1, 46f, pulse)) OpenSettings();
+                if (Button("Настройки", _page == Page.Main ? 2 : 1, 23f, pulse)) OpenSettings();
                 if (_page == Page.Pause)
                 {
-                    if (Button("Начать рейс заново", 2, 46f, pulse)) Reload(true);
-                    if (Button("Главное меню", 3, 46f, pulse)) Reload(false);
+                    if (Button("Начать рейс заново", 2, 23f, pulse)) Reload(true);
+                    if (Button("Главное меню", 3, 23f, pulse)) Reload(false);
                 }
-                if (Button("Выйти из игры", _page == Page.Pause ? 4 : 3, 46f, pulse)) QuitGame();
+                if (Button("Выйти из игры", _page == Page.Pause ? 4 : 3, 23f, pulse)) QuitGame();
 
-                GUILayout.Space(10);
+                GUILayout.Space(6);
                 GUILayout.Label("Доберись до Мельницы, забери пассажиров и доставь их на Старую пристань.", _missionStyle);
                 string record = _page == Page.Main ? FormatRecord() : string.Empty;
                 if (!string.IsNullOrEmpty(record))
                 {
-                    GUILayout.Space(6);
+                    GUILayout.Space(3);
                     GUILayout.Label(record, _small);
                 }
                 if (_platform != null && _platform.LabMode)
                 {
-                    GUILayout.Space(4);
+                    GUILayout.Space(2);
                     GUILayout.Label(_platform.LabStatus, _small);
                 }
             }
@@ -567,7 +589,7 @@ namespace Ferry.Game
             if (selected) GUI.color = new Color(1f, 1f, 1f, _fadeAlpha * pulse);
             bool clicked = GUILayout.Button(label, style, allOptions);
             GUI.color = prev;
-            if (addSpace) GUILayout.Space(7);
+            if (addSpace) GUILayout.Space(4);
             return clicked;
         }
 
@@ -585,28 +607,28 @@ namespace Ferry.Game
                 GUILayout.BeginVertical(_sliderNormalStyle);
             }
 
-            Rect topRect = GUILayoutUtility.GetRect(100f, 22f, GUILayout.ExpandWidth(true));
+            Rect topRect = GUILayoutUtility.GetRect(50f, 11f, GUILayout.ExpandWidth(true));
             GUI.Label(topRect, label, selected ? _sliderLabelSelectedStyle : _sliderLabelStyle);
             GUI.Label(topRect, Percent(value), _rightPct);
 
-            Rect sliderRect = GUILayoutUtility.GetRect(100f, 22f, GUILayout.ExpandWidth(true));
+            Rect sliderRect = GUILayoutUtility.GetRect(50f, 11f, GUILayout.ExpandWidth(true));
             if (Event.current.type == EventType.Repaint && _trackTex != null && _fillTex != null && _thumbTex != null)
             {
-                var trackRect = new Rect(sliderRect.x + 10f, sliderRect.y + 6f, sliderRect.width - 20f, 10f);
+                var trackRect = new Rect(sliderRect.x + 5f, sliderRect.y + 3f, sliderRect.width - 10f, 5f);
                 _trackStyle.Draw(trackRect, false, false, false, false);
                 float t = Mathf.Clamp01(value);
                 if (t > 0.005f)
                 {
-                    float fillW = Mathf.Max(8f, trackRect.width * t);
+                    float fillW = Mathf.Max(4f, trackRect.width * t);
                     _fillStyle.Draw(new Rect(trackRect.x, trackRect.y, fillW, trackRect.height), false, false, false, false);
                 }
-                float thumbX = trackRect.x + trackRect.width * t - 10f;
-                GUI.DrawTexture(new Rect(thumbX, sliderRect.y + 1f, 20f, 20f), _thumbTex);
+                float thumbX = trackRect.x + trackRect.width * t - 5f;
+                GUI.DrawTexture(new Rect(thumbX, sliderRect.y + 0.5f, 10f, 10f), _thumbTex);
             }
             float newValue = GUI.HorizontalSlider(sliderRect, value, 0f, 1f, _sliderTrackHit, _sliderThumbHit);
             if (!Mathf.Approximately(newValue, value)) _selected = index;
             GUILayout.EndVertical();
-            GUILayout.Space(2);
+            GUILayout.Space(1);
             return newValue;
         }
     }

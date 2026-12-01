@@ -94,7 +94,8 @@ namespace Ferry.XR
                     }
                 }
 
-                bool activeGrip = oars != null ? (isRight ? oars.RightOarHeld : oars.LeftOarHeld) : grabbed;
+                bool blocked = oars != null && (isRight ? oars.RightOarBlocked : oars.LeftOarBlocked);
+                bool activeGrip = !blocked && (oars != null ? (isRight ? oars.RightOarHeld : oars.LeftOarHeld) : grabbed);
 
                 _hapticCooldown = Mathf.Max(0f, _hapticCooldown - dt);
                 _recoveryBlock = Mathf.Max(0f, _recoveryBlock - dt);

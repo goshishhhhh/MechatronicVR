@@ -36,17 +36,19 @@ namespace Ferry.Boat
         private BoneOffset _headOffset;
         private ParticleSystem _splashLeft;
         private ParticleSystem _splashRight;
+        private Renderer[] _leftRenderers;
+        private Renderer[] _rightRenderers;
         private bool _inWaterLeft;
         private bool _inWaterRight;
         private float _featherLeft;
         private float _featherRight;
-        private float _tuckLeft;
-        private float _tuckRight;
         private Quaternion _smoothSpine = Quaternion.identity;
         private Quaternion _smoothHead = Quaternion.identity;
 
         public bool LeftOarHeld { get; private set; }
         public bool RightOarHeld { get; private set; }
+        public bool LeftOarBlocked { get; private set; }
+        public bool RightOarBlocked { get; private set; }
 
         private void Start()
         {
@@ -55,6 +57,9 @@ namespace Ferry.Boat
                 _splashLeft = CreateSplash("SplashLeft");
                 _splashRight = CreateSplash("SplashRight");
             }
+
+            if (leftPivot != null) _leftRenderers = leftPivot.GetComponentsInChildren<Renderer>(true);
+            if (rightPivot != null) _rightRenderers = rightPivot.GetComponentsInChildren<Renderer>(true);
 
             _vrHands = GetComponentInChildren<Ferry.XR.VRHandRig>() ?? FindAnyObjectByType<Ferry.XR.VRHandRig>();
 
@@ -111,21 +116,54 @@ namespace Ferry.Boat
             if (dt > 0f) ApplyUpperBodyMotion(dt);
 
             bool useVr = !Ferry.XR.DesktopLook.Active && _vrHands != null;
+            RightOarBlocked = CheckOarBlocked(rightPivot, +1f, RightOarBlocked, useVr ? _vrHands.RightHandTransform : _handRight, useVr, _rightRenderers);
+            LeftOarBlocked = CheckOarBlocked(leftPivot, -1f, LeftOarBlocked, useVr ? _vrHands.LeftHandTransform : _handLeft, useVr, _leftRenderers);
+
             if (useVr)
             {
-                RightOarHeld = UpdateVrOar(rightPivot, _vrHands.RightHandTransform, _vrHands.RightTracked, _vrHands.RightGrabbed, +1f, RightOarHeld, _inWaterRight, ref _featherRight, ref _tuckRight, dt);
-                LeftOarHeld = UpdateVrOar(leftPivot, _vrHands.LeftHandTransform, _vrHands.LeftTracked, _vrHands.LeftGrabbed, -1f, LeftOarHeld, _inWaterLeft, ref _featherLeft, ref _tuckLeft, dt);
+                RightOarHeld = !RightOarBlocked && UpdateVrOar(rightPivot, _vrHands.RightHandTransform, _vrHands.RightTracked, _vrHands.RightGrabbed, +1f, RightOarHeld, _inWaterRight, ref _featherRight, dt);
+                LeftOarHeld = !LeftOarBlocked && UpdateVrOar(leftPivot, _vrHands.LeftHandTransform, _vrHands.LeftTracked, _vrHands.LeftGrabbed, -1f, LeftOarHeld, _inWaterLeft, ref _featherLeft, dt);
             }
             else
             {
                 RightOarHeld = false;
                 LeftOarHeld = false;
-                Follow(rightPivot, _handRight, +1f, false, _inWaterRight, ref _featherRight, ref _tuckRight, dt);
-                Follow(leftPivot, _handLeft, -1f, false, _inWaterLeft, ref _featherLeft, ref _tuckLeft, dt);
+                if (!RightOarBlocked) Follow(rightPivot, _handRight, +1f, false, _inWaterRight, ref _featherRight, dt);
+                if (!LeftOarBlocked) Follow(leftPivot, _handLeft, -1f, false, _inWaterLeft, ref _featherLeft, dt);
             }
 
-            Splash(rightPivot, _splashRight, +1f, _tuckRight, ref _inWaterRight);
-            Splash(leftPivot, _splashLeft, -1f, _tuckLeft, ref _inWaterLeft);
+            Splash(rightPivot, _splashRight, +1f, RightOarBlocked, ref _inWaterRight);
+            Splash(leftPivot, _splashLeft, -1f, LeftOarBlocked, ref _inWaterLeft);
+        }
+
+        private bool CheckOarBlocked(Transform pivot, float side, bool wasBlocked, Transform hand, bool isVrHand, Renderer[] renderers)
+        {
+            if (pivot == null || pivot.parent == null) return false;
+            Vector3 nominal = new Vector3(side * 0.92f, -0.10f, -0.38f).normalized;
+            if (TryGetNominalOutboard(pivot, hand, side, isVrHand, out Vector3 computed))
+            {
+                nominal = computed;
+            }
+            bool blocked = IsOarBlocked(pivot, pivot.parent.TransformDirection(nominal), wasBlocked);
+            if (blocked && !wasBlocked)
+            {
+                Ferry.Audio.BoatAudio.Instance?.PlayHit(0.22f);
+                _vrHands?.SendHaptic(side > 0f, 0.32f, 0.08f);
+            }
+            SetOarVisible(renderers, !blocked);
+            return blocked;
+        }
+
+        private static void SetOarVisible(Renderer[] renderers, bool visible)
+        {
+            if (renderers == null) return;
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                if (renderers[i] != null && renderers[i].enabled != visible)
+                {
+                    renderers[i].enabled = visible;
+                }
+            }
         }
 
         private bool UpdateVrOar(
@@ -137,7 +175,6 @@ namespace Ferry.Boat
             bool wasHeld,
             bool inWater,
             ref float feather,
-            ref float tuck,
             float dt)
         {
             if (pivot == null)
@@ -153,19 +190,19 @@ namespace Ferry.Boat
                     if (Vector3.Distance(hand.position, handlePos) > vrGrabRadius)
                     {
                         Vector3 waitingDir = new Vector3(side * 0.92f, -0.10f, -0.38f).normalized;
-                        ApplyOarPose(pivot, waitingDir, side, inWater, ref feather, ref tuck, dt, 6f);
+                        ApplyOarPose(pivot, waitingDir, side, inWater, ref feather, dt, 6f);
                         return false;
                     }
 
                     _vrHands.SendHaptic(side > 0f, 0.35f, 0.08f);
                 }
 
-                Follow(pivot, hand, side, true, inWater, ref feather, ref tuck, dt);
+                Follow(pivot, hand, side, true, inWater, ref feather, dt);
                 return true;
             }
 
             Vector3 restDir = new Vector3(side * 0.92f, -0.10f, -0.38f).normalized;
-            ApplyOarPose(pivot, restDir, side, inWater, ref feather, ref tuck, dt, 6f);
+            ApplyOarPose(pivot, restDir, side, inWater, ref feather, dt, 6f);
             return false;
         }
 
@@ -226,9 +263,9 @@ namespace Ferry.Boat
         }
 
         // Пока лопасть в воде - рождаем расходящиеся круги пены у её центра.
-        private void Splash(Transform pivot, ParticleSystem ps, float side, float tuck, ref bool inWater)
+        private void Splash(Transform pivot, ParticleSystem ps, float side, bool blocked, ref bool inWater)
         {
-            if (pivot == null || ps == null || tuck > 0.35f)
+            if (pivot == null || ps == null || blocked)
             {
                 inWater = false;
                 return;
@@ -263,11 +300,20 @@ namespace Ferry.Boat
         }
 
         // side = +1 для правого борта, -1 для левого: наружу от уключины по оси X лодки.
-        private void Follow(Transform pivot, Transform hand, float side, bool isVrHand, bool inWater, ref float feather, ref float tuck, float dt)
+        private void Follow(Transform pivot, Transform hand, float side, bool isVrHand, bool inWater, ref float feather, float dt)
         {
-            if (pivot == null || hand == null)
+            if (TryGetNominalOutboard(pivot, hand, side, isVrHand, out Vector3 nominal))
             {
-                return;
+                ApplyOarPose(pivot, nominal, side, inWater, ref feather, dt, isVrHand ? 22f : 0f);
+            }
+        }
+
+        private static bool TryGetNominalOutboard(Transform pivot, Transform hand, float side, bool isVrHand, out Vector3 nominal)
+        {
+            nominal = Vector3.zero;
+            if (pivot == null || hand == null || pivot.parent == null)
+            {
+                return false;
             }
 
             Transform parent = pivot.parent;
@@ -288,11 +334,11 @@ namespace Ferry.Boat
             Vector3 outboard = pivotPos - handPos;
             if (outboard.sqrMagnitude < 0.0001f)
             {
-                return;
+                return false;
             }
 
-            Vector3 nominal = outboard.normalized;
-            ApplyOarPose(pivot, nominal, side, inWater, ref feather, ref tuck, dt, isVrHand ? 22f : 0f);
+            nominal = outboard.normalized;
+            return true;
         }
 
         private static void ApplyOarPose(
@@ -301,21 +347,11 @@ namespace Ferry.Boat
             float side,
             bool inWater,
             ref float feather,
-            ref float tuck,
             float dt,
             float followSpeed)
         {
-            Transform parent = pivot.parent;
-            float targetTuck = ComputeObstacleTuck(pivot, parent.TransformDirection(nominal));
-            tuck = dt > 0f
-                ? Mathf.MoveTowards(tuck, targetTuck, (targetTuck > tuck ? 12f : 4.5f) * dt)
-                : targetTuck;
-
-            Vector3 shipped = new Vector3(side * 0.10f, 0.24f, -0.965f).normalized;
-            Vector3 finalDir = Vector3.Slerp(nominal, shipped, Mathf.SmoothStep(0f, 1f, tuck));
-
-            Quaternion baseRot = Quaternion.FromToRotation(new Vector3(side, 0f, 0f), finalDir);
-            float targetFeather = inWater ? 0f : 24f * side * (1f - tuck);
+            Quaternion baseRot = Quaternion.FromToRotation(new Vector3(side, 0f, 0f), nominal);
+            float targetFeather = inWater ? 0f : 24f * side;
             feather = dt > 0f ? Mathf.Lerp(feather, targetFeather, 1f - Mathf.Exp(-10f * dt)) : targetFeather;
             Quaternion featherRot = Quaternion.AngleAxis(feather, new Vector3(side, 0f, 0f));
 
@@ -325,16 +361,16 @@ namespace Ferry.Boat
                 : targetRot;
         }
 
-        private static float ComputeObstacleTuck(Transform pivot, Vector3 nominalOutboardWorld)
+        private static bool IsOarBlocked(Transform pivot, Vector3 nominalOutboardWorld, bool wasBlocked)
         {
             Vector2 dir2 = new Vector2(nominalOutboardWorld.x, nominalOutboardWorld.z);
             float dirLen = dir2.magnitude;
-            if (dirLen < 0.001f) return 0f;
+            if (dirLen < 0.001f) return false;
 
             Vector2 u = dir2 / dirLen;
             Vector2 a = new Vector2(pivot.position.x, pivot.position.z);
             float segLen = 1.95f * dirLen;
-            float maxTuck = 0f;
+            float threshold = wasBlocked ? 0.28f : 0.14f;
 
             var obstacles = Obstacle2D.All;
             for (int i = 0; i < obstacles.Count; i++)
@@ -346,11 +382,13 @@ namespace Ferry.Boat
                 float proj = Mathf.Clamp(Vector2.Dot(toObs, u), 0f, segLen);
                 Vector2 closest = a + u * proj;
                 float clearance = Vector2.Distance(center, closest) - obs.Radius;
-                float need = 1f - Mathf.InverseLerp(0.12f, 0.75f, clearance);
-                if (need > maxTuck) maxTuck = need;
+                if (clearance < threshold)
+                {
+                    return true;
+                }
             }
 
-            return maxTuck;
+            return false;
         }
     }
 }
