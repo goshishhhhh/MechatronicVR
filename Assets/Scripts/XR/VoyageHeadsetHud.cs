@@ -77,18 +77,18 @@ namespace Ferry.XR
 
         private void BuildSprites()
         {
-            _bgTex = FerryUiArt.MakeRoundedRect(24, 5,
-                new Color(0.035f, 0.064f, 0.092f, 0.84f),
-                new Color(0.016f, 0.032f, 0.052f, 0.90f),
-                FerryUiArt.BrassSoft, 1, new Color(0.95f, 0.88f, 0.72f, 0.12f));
-            _dividerTex = FerryUiArt.MakeDivider(64, 3, FerryUiArt.BrassSoft, FerryUiArt.GoldTitle);
-            _trackTex = FerryUiArt.MakeRoundedRect(16, 3, FerryUiArt.TrackDark, FerryUiArt.TrackDark, FerryUiArt.BrassSoft, 1, Color.clear);
-            _fillTex = FerryUiArt.MakeRoundedRect(16, 3, FerryUiArt.ButtonActiveTop, FerryUiArt.ButtonActiveBottom, Color.clear, 0, Color.clear);
+            _bgTex = FerryUiArt.MakeRoundedRect(16, 2,
+                new Color(0.025f, 0.045f, 0.070f, 0.72f),
+                new Color(0.015f, 0.028f, 0.048f, 0.76f),
+                new Color(0.75f, 0.58f, 0.32f, 0.28f), 1, Color.clear);
+            _dividerTex = FerryUiArt.MakeDivider(64, 1, new Color(0.75f, 0.58f, 0.32f, 0.45f), FerryUiArt.GoldTitle);
+            _trackTex = FerryUiArt.MakeSolid(new Color(0.18f, 0.24f, 0.32f, 0.72f));
+            _fillTex = FerryUiArt.MakeSolid(FerryUiArt.GoldTitle);
 
-            _bgSprite = FerryUiArt.MakeSlicedSprite(_bgTex, 6);
+            _bgSprite = FerryUiArt.MakeSlicedSprite(_bgTex, 4);
             _dividerSprite = FerryUiArt.MakeSlicedSprite(_dividerTex, 0);
-            _trackSprite = FerryUiArt.MakeSlicedSprite(_trackTex, 4);
-            _fillSprite = FerryUiArt.MakeSlicedSprite(_fillTex, 4);
+            _trackSprite = FerryUiArt.MakeSlicedSprite(_trackTex, 0);
+            _fillSprite = FerryUiArt.MakeSlicedSprite(_fillTex, 0);
         }
 
         private void MakeDivider()
@@ -175,39 +175,46 @@ namespace Ferry.XR
                 _boat = motion != null ? motion.transform : head.transform;
             }
 
-            if (_panel == null) MakePanel();
-            _panel.gameObject.SetActive(true);
             var menu = GameMenu.Instance;
             bool large = menu.ShowInHeadset || voyage.IsFinished;
+            if (!large && !voyage.HasHudAlert)
+            {
+                if (_panel != null) _panel.gameObject.SetActive(false);
+                _menuActive = false;
+                return;
+            }
+
+            if (_panel == null) MakePanel();
+            _panel.gameObject.SetActive(true);
 
             if (!_layoutReady || large != _large)
             {
                 _layoutReady = true;
                 _large = large;
+                _dividerRect.gameObject.SetActive(large);
                 if (large)
                 {
-                    _panel.sizeDelta = new Vector2(420f, 290f);
-                    _panel.localScale = Vector3.one * 0.0022f;
+                    _panel.sizeDelta = new Vector2(400f, 270f);
+                    _panel.localScale = Vector3.one * 0.0021f;
                     SetAnchors(_title.rectTransform, 0.04f, 0.85f, 0.96f, 0.96f);
-                    SetAnchors(_dividerRect, 0.08f, 0.825f, 0.92f, 0.84f);
-                    SetAnchors(_body.rectTransform, 0.05f, 0.23f, 0.95f, 0.80f);
-                    SetAnchors(_hint.rectTransform, 0.05f, 0.04f, 0.95f, 0.19f);
+                    SetAnchors(_dividerRect, 0.14f, 0.825f, 0.86f, 0.832f);
+                    SetAnchors(_body.rectTransform, 0.05f, 0.22f, 0.95f, 0.80f);
+                    SetAnchors(_hint.rectTransform, 0.05f, 0.04f, 0.95f, 0.17f);
                     _title.fontSize = 18;
                     _body.fontSize = 13;
                     _hint.fontSize = 10;
                 }
                 else
                 {
-                    _panel.sizeDelta = new Vector2(350f, 98f);
-                    _panel.localScale = Vector3.one * 0.00175f;
-                    SetAnchors(_title.rectTransform, 0.05f, 0.74f, 0.95f, 0.94f);
-                    SetAnchors(_dividerRect, 0.10f, 0.70f, 0.90f, 0.72f);
-                    SetAnchors(_body.rectTransform, 0.05f, 0.34f, 0.95f, 0.68f);
-                    SetAnchors(_progressBar, 0.12f, 0.22f, 0.88f, 0.28f);
-                    SetAnchors(_hint.rectTransform, 0.05f, 0.05f, 0.95f, 0.19f);
-                    _title.fontSize = 13;
+                    _panel.sizeDelta = new Vector2(320f, 68f);
+                    _panel.localScale = Vector3.one * 0.00165f;
+                    SetAnchors(_title.rectTransform, 0.05f, 0.62f, 0.95f, 0.94f);
+                    SetAnchors(_body.rectTransform, 0.05f, 0.28f, 0.95f, 0.60f);
+                    SetAnchors(_progressBar, 0.16f, 0.16f, 0.84f, 0.22f);
+                    SetAnchors(_hint.rectTransform, 0.05f, 0.03f, 0.95f, 0.17f);
+                    _title.fontSize = 12;
                     _body.fontSize = 11;
-                    _hint.fontSize = 10;
+                    _hint.fontSize = 9;
                 }
             }
 
@@ -218,12 +225,12 @@ namespace Ferry.XR
             else
             {
                 _menuActive = false;
-                _panel.localPosition = new Vector3(0f, 1.36f, 1.50f);
+                _panel.localPosition = new Vector3(0f, 1.34f, 1.50f);
                 _panel.localRotation = Quaternion.Euler(10f, 0f, 0f);
             }
 
             _bgImage.sprite = _bgSprite;
-            _bgImage.color = large ? Color.white : new Color(1f, 1f, 1f, 0.82f);
+            _bgImage.color = large ? Color.white : new Color(1f, 1f, 1f, 0.55f);
             float progress = !menu.ShowInHeadset
                 ? (voyage.IsIncidentActive ? voyage.IncidentProgress : voyage.DockProgress)
                 : 0f;
