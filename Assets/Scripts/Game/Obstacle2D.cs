@@ -9,6 +9,9 @@ namespace Ferry.Game
         public static readonly List<Obstacle2D> All = new List<Obstacle2D>();
 
         [SerializeField, Min(0.1f)] private float radius = 1.5f;
+        [SerializeField] private bool useBox;
+        [SerializeField] private Vector2 boxCenter;
+        [SerializeField] private Vector2 boxHalfExtents;
 
         private bool _boundsChecked;
         private bool _hasMeshBounds;
@@ -20,8 +23,122 @@ namespace Ferry.Game
 
         public Vector2 Position => new Vector2(transform.position.x, transform.position.z);
 
+        public void ConfigureBox(Vector2 center, Vector2 halfExtents)
+        {
+            useBox = true;
+            boxCenter = center;
+            boxHalfExtents = halfExtents;
+            _boundsChecked = false;
+        }
+
+        public void SetRadius(float r)
+        {
+            radius = Mathf.Max(0.1f, r);
+            _boundsChecked = false;
+        }
+
+        public bool ResolveCirclePush(Vector2 worldCenter, float circleRadius, out Vector2 push)
+        {
+            if (useBox)
+            {
+                return ResolveBoxPush(worldCenter, circleRadius, out push);
+            }
+
+            Vector2 d = worldCenter - Position;
+            float dist = d.magnitude;
+            float min = radius + circleRadius;
+            if (dist < min)
+            {
+                Vector2 n = dist > 0.001f ? d / dist : Vector2.right;
+                push = n * (min - dist);
+                return true;
+            }
+
+            push = Vector2.zero;
+            return false;
+        }
+
+        private bool ResolveBoxPush(Vector2 worldCenter, float circleRadius, out Vector2 push)
+        {
+            Vector3 lossy = transform.lossyScale;
+            float sx = Mathf.Max(0.01f, Mathf.Abs(lossy.x));
+            float sz = Mathf.Max(0.01f, Mathf.Abs(lossy.z));
+            float rx = circleRadius / sx;
+            float rz = circleRadius / sz;
+
+            Vector3 local = transform.InverseTransformPoint(new Vector3(worldCenter.x, 0f, worldCenter.y));
+            float dx = local.x - boxCenter.x;
+            float dz = local.z - boxCenter.y;
+            float hx = boxHalfExtents.x;
+            float hz = boxHalfExtents.y;
+
+            if (Mathf.Abs(dx) > hx || Mathf.Abs(dz) > hz)
+            {
+                float cx = Mathf.Clamp(dx, -hx, hx);
+                float cz = Mathf.Clamp(dz, -hz, hz);
+                float ox = dx - cx;
+                float oz = dz - cz;
+                float nx = ox / rx;
+                float nz = oz / rz;
+                float nSq = nx * nx + nz * nz;
+                if (nSq >= 1f)
+                {
+                    push = Vector2.zero;
+                    return false;
+                }
+
+                float nLen = nSq > 1e-6f ? Mathf.Sqrt(nSq) : 1f;
+                Vector3 localPush = new Vector3((nx / nLen) * rx - ox, 0f, (nz / nLen) * rz - oz);
+                Vector3 worldPush = transform.TransformVector(localPush);
+                push = new Vector2(worldPush.x, worldPush.z);
+                return push.sqrMagnitude > 1e-8f;
+            }
+
+            float penLeft = (hx + dx) * sx;
+            float penRight = (hx - dx) * sx;
+            float penBack = (hz + dz) * sz;
+            float penFront = (hz - dz) * sz;
+            float minPen = Mathf.Min(Mathf.Min(penLeft, penRight), Mathf.Min(penBack, penFront));
+
+            Vector3 escapeLocal;
+            if (Mathf.Approximately(minPen, penLeft))
+                escapeLocal = new Vector3(-hx - rx - dx, 0f, 0f);
+            else if (Mathf.Approximately(minPen, penRight))
+                escapeLocal = new Vector3(hx + rx - dx, 0f, 0f);
+            else if (Mathf.Approximately(minPen, penBack))
+                escapeLocal = new Vector3(0f, 0f, -hz - rz - dz);
+            else
+                escapeLocal = new Vector3(0f, 0f, hz + rz - dz);
+
+            Vector3 wp = transform.TransformVector(escapeLocal);
+            push = new Vector2(wp.x, wp.z);
+            return true;
+        }
+
         public bool IntersectsSegmentXZ(Vector3 worldA, Vector3 worldB, float margin)
         {
+            if (useBox)
+            {
+                Vector3 lossy = transform.lossyScale;
+                float sx = Mathf.Max(0.01f, Mathf.Abs(lossy.x));
+                float sz = Mathf.Max(0.01f, Mathf.Abs(lossy.z));
+                float hx = boxHalfExtents.x + margin / sx;
+                float hz = boxHalfExtents.y + margin / sz;
+                Vector3 la = transform.InverseTransformPoint(worldA);
+                Vector3 lb = transform.InverseTransformPoint(worldB);
+                for (int i = 0; i <= 6; i++)
+                {
+                    float t = i / 6f;
+                    float dx = Mathf.Lerp(la.x, lb.x, t) - boxCenter.x;
+                    float dz = Mathf.Lerp(la.z, lb.z, t) - boxCenter.y;
+                    if (Mathf.Abs(dx) <= hx && Mathf.Abs(dz) <= hz)
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
             EnsureBounds();
             Vector2 a2 = new Vector2(worldA.x, worldA.z);
             Vector2 b2 = new Vector2(worldB.x, worldB.z);
@@ -35,7 +152,7 @@ namespace Ferry.Game
                 return false;
             }
 
-            if (_hasMeshBounds)
+            if (_hasMeshBounds && _localHalfExtents.x <= 18f && _localHalfExtents.z <= 18f)
             {
                 Vector3 lossy = transform.lossyScale;
                 float sx = Mathf.Max(0.01f, Mathf.Abs(lossy.x));
@@ -122,7 +239,16 @@ namespace Ferry.Game
         private void OnDrawGizmosSelected()
         {
             Gizmos.color = Color.red;
-            Gizmos.DrawWireSphere(transform.position, radius);
+            if (useBox)
+            {
+                Gizmos.matrix = transform.localToWorldMatrix;
+                Gizmos.DrawWireCube(new Vector3(boxCenter.x, 0.3f, boxCenter.y), new Vector3(boxHalfExtents.x * 2f, 1.2f, boxHalfExtents.y * 2f));
+                Gizmos.matrix = Matrix4x4.identity;
+            }
+            else
+            {
+                Gizmos.DrawWireSphere(transform.position, radius);
+            }
         }
     }
 }

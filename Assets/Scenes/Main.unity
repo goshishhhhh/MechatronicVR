@@ -141,11 +141,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dfbafe8809e90134c82f93c3c43282b2, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -43.538315
+      value: -48.538315
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dfbafe8809e90134c82f93c3c43282b2, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.1887519
+      value: 0.36046693
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dfbafe8809e90134c82f93c3c43282b2, type: 3}
       propertyPath: m_LocalPosition.z
@@ -193,105 +193,11 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: dfbafe8809e90134c82f93c3c43282b2, type: 3}
   m_PrefabInstance: {fileID: 1085030}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &30684623
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1905499458}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -62
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 96
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.81915206
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0.57357645
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -3933520410645310375, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: dba39fa64d2ecb7448345f8336f9b158, type: 2}
-    - target: {fileID: -101193746042309232, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 1770335244fc3c440b6b62ebc5d28429, type: 2}
-    - target: {fileID: -101193746042309232, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: 'm_Materials.Array.data[1]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 36996c46d78e2a244accf7153dc2c3f9, type: 2}
-    - target: {fileID: 919132149155446097, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_Name
-      value: Island_A
-      objectReference: {fileID: 0}
-    - target: {fileID: 3528161311960751937, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 4715f89e9e19cbe47bed5639c6e2c080, type: 2}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 30684626}
-  m_SourcePrefab: {fileID: 100100000, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
---- !u!4 &30684624 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-  m_PrefabInstance: {fileID: 30684623}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &30684625 stripped
+--- !u!1 &27287559 stripped
 GameObject:
-  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-  m_PrefabInstance: {fileID: 30684623}
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 1899044179}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &30684626
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 30684625}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 7.8
 --- !u!1 &49604966
 GameObject:
   m_ObjectHideFlags: 0
@@ -435,105 +341,6 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
---- !u!1001 &68790357
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1905499458}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -50
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 58
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.9902681
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0.13917312
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -6788334846604821013, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 1770335244fc3c440b6b62ebc5d28429, type: 2}
-    - target: {fileID: -6788334846604821013, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[1]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 36996c46d78e2a244accf7153dc2c3f9, type: 2}
-    - target: {fileID: 919132149155446097, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_Name
-      value: Island_B
-      objectReference: {fileID: 0}
-    - target: {fileID: 1540132689946685439, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: dba39fa64d2ecb7448345f8336f9b158, type: 2}
-    - target: {fileID: 6419660142590852457, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 4715f89e9e19cbe47bed5639c6e2c080, type: 2}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 68790360}
-  m_SourcePrefab: {fileID: 100100000, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
---- !u!4 &68790358 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-  m_PrefabInstance: {fileID: 68790357}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &68790359 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-  m_PrefabInstance: {fileID: 68790357}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &68790360
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 68790359}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 5.8
 --- !u!4 &79872533 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 6182006845779722019, guid: efc6fc8cda98ea74ea5e98aae5b6a6c9, type: 3}
@@ -606,7 +413,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 739563983}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &83573054 stripped
 Transform:
@@ -711,7 +521,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 5.6
+  radius: 6.7
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1 &93223615
 GameObject:
   m_ObjectHideFlags: 0
@@ -928,105 +741,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &107463058
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1905499458}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 48
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 57
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.809017
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0.58778524
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -3933520410645310375, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: dba39fa64d2ecb7448345f8336f9b158, type: 2}
-    - target: {fileID: -101193746042309232, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 1770335244fc3c440b6b62ebc5d28429, type: 2}
-    - target: {fileID: -101193746042309232, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: 'm_Materials.Array.data[1]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 36996c46d78e2a244accf7153dc2c3f9, type: 2}
-    - target: {fileID: 919132149155446097, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_Name
-      value: Island_A
-      objectReference: {fileID: 0}
-    - target: {fileID: 3528161311960751937, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 4715f89e9e19cbe47bed5639c6e2c080, type: 2}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 107463061}
-  m_SourcePrefab: {fileID: 100100000, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
---- !u!4 &107463059 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-  m_PrefabInstance: {fileID: 107463058}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &107463060 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-  m_PrefabInstance: {fileID: 107463058}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &107463061
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 107463060}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 7.8
 --- !u!1001 &108980009
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1094,7 +808,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1539309683}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &108980010 stripped
 Transform:
@@ -1168,7 +885,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1816396256}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &113960934 stripped
 Transform:
@@ -1220,6 +940,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 1.15
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &128197848
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1287,7 +1010,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 270465498}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &128197849 stripped
 Transform:
@@ -1361,7 +1087,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 150398860}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &129681006 stripped
 Transform:
@@ -1442,6 +1171,11 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 77681e162e5984141b297e3f17087bb8, type: 3}
   m_PrefabInstance: {fileID: 132272187}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &139753718 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 1018331889}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &149196608
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1472,7 +1206,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 295
+      value: 308
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1509,13 +1243,37 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1394463063}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &149196609 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
   m_PrefabInstance: {fileID: 149196608}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &150398859 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 129681005}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &150398860
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 150398859}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
 --- !u!1 &150693411 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 4096846770711510055, guid: 8cc2e3504479cfa47965d84fa418a465, type: 3}
@@ -1642,7 +1400,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 29.210526
+      value: 41.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1687,7 +1445,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2048765385}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &187739031 stripped
 Transform:
@@ -1704,7 +1465,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -10.8
+      value: -7.2
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1712,7 +1473,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 8.5
+      value: 11.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1752,7 +1513,10 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1750252930}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 361730843}
   m_SourcePrefab: {fileID: 100100000, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
 --- !u!4 &212355062 stripped
 Transform:
@@ -1793,105 +1557,27 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
---- !u!1001 &311783516
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1905499458}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 57
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 72
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.6087614
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0.7933533
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -6788334846604821013, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 1770335244fc3c440b6b62ebc5d28429, type: 2}
-    - target: {fileID: -6788334846604821013, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[1]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 36996c46d78e2a244accf7153dc2c3f9, type: 2}
-    - target: {fileID: 919132149155446097, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_Name
-      value: Island_B
-      objectReference: {fileID: 0}
-    - target: {fileID: 1540132689946685439, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: dba39fa64d2ecb7448345f8336f9b158, type: 2}
-    - target: {fileID: 6419660142590852457, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 4715f89e9e19cbe47bed5639c6e2c080, type: 2}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 311783519}
-  m_SourcePrefab: {fileID: 100100000, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
---- !u!4 &311783517 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-  m_PrefabInstance: {fileID: 311783516}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &311783518 stripped
+--- !u!1 &270465497 stripped
 GameObject:
-  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-  m_PrefabInstance: {fileID: 311783516}
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 128197848}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &311783519
+--- !u!114 &270465498
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 311783518}
+  m_GameObject: {fileID: 270465497}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 5.8
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
 --- !u!1 &333360660
 GameObject:
   m_ObjectHideFlags: 0
@@ -2018,6 +1704,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 1.15
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
+--- !u!1 &338372391 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
+  m_PrefabInstance: {fileID: 709940985}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &354360636
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2027,16 +1721,28 @@ PrefabInstance:
     m_TransformParent: {fileID: 735314205}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.78
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.78
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.78
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -10.4
+      value: -12.2
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.56
+      value: 0.57
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 1.35
+      value: 2.38
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
       propertyPath: m_LocalRotation.w
@@ -2080,6 +1786,27 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
   m_PrefabInstance: {fileID: 354360636}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &361730842 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
+  m_PrefabInstance: {fileID: 212355061}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &361730843
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 361730842}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 0.45
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &366819187
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2135,7 +1862,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ac6690f7669036e4680896a825253b4e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2052811576}
   m_SourcePrefab: {fileID: 100100000, guid: ac6690f7669036e4680896a825253b4e, type: 3}
 --- !u!4 &366819188 stripped
 Transform:
@@ -2380,7 +2110,10 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1130816840}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1637097613}
   m_SourcePrefab: {fileID: 100100000, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
 --- !u!4 &380445134 stripped
 Transform:
@@ -2503,7 +2236,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 40.789474
+      value: 52.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
       propertyPath: m_LocalPosition.y
@@ -2511,7 +2244,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 138
+      value: 148
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
       propertyPath: m_LocalRotation.w
@@ -2548,7 +2281,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 915409683}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &424104548 stripped
 Transform:
@@ -2600,6 +2336,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 0.53
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &440963245
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2763,7 +2502,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1963927071}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &458104322 stripped
 Transform:
@@ -2837,7 +2579,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1687447961}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &466053515 stripped
 Transform:
@@ -2889,6 +2634,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 0.53
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &501628680
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3136,6 +2884,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 0.5
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!114 &501628688
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3397,6 +3148,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 0.5
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!114 &508258864
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3485,105 +3239,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 77681e162e5984141b297e3f17087bb8, type: 3}
   m_PrefabInstance: {fileID: 520962124}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &540209932
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1905499458}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -52
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 270
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: -0.25881907
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0.9659259
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -3933520410645310375, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: dba39fa64d2ecb7448345f8336f9b158, type: 2}
-    - target: {fileID: -101193746042309232, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 1770335244fc3c440b6b62ebc5d28429, type: 2}
-    - target: {fileID: -101193746042309232, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: 'm_Materials.Array.data[1]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 36996c46d78e2a244accf7153dc2c3f9, type: 2}
-    - target: {fileID: 919132149155446097, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_Name
-      value: Island_A
-      objectReference: {fileID: 0}
-    - target: {fileID: 3528161311960751937, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 4715f89e9e19cbe47bed5639c6e2c080, type: 2}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 540209935}
-  m_SourcePrefab: {fileID: 100100000, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
---- !u!4 &540209933 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-  m_PrefabInstance: {fileID: 540209932}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &540209934 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-  m_PrefabInstance: {fileID: 540209932}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &540209935
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 540209934}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 7.8
 --- !u!1001 &543406622
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3642,7 +3297,10 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1007122297}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1431705449}
   m_SourcePrefab: {fileID: 100100000, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
 --- !u!4 &543406623 stripped
 Transform:
@@ -3659,7 +3317,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: c16637f0384a16b43bfac20a1e5425f9, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -26
+      value: -18.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c16637f0384a16b43bfac20a1e5425f9, type: 3}
       propertyPath: m_LocalPosition.y
@@ -3667,7 +3325,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c16637f0384a16b43bfac20a1e5425f9, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 190
+      value: 192
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c16637f0384a16b43bfac20a1e5425f9, type: 3}
       propertyPath: m_LocalRotation.w
@@ -3735,7 +3393,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 1.9
+  radius: 2.35
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &576671646
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3803,7 +3464,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1596610941}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &576671647 stripped
 Transform:
@@ -3908,7 +3572,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 7.6
+  radius: 9
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &578196724
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3931,7 +3598,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 77681e162e5984141b297e3f17087bb8, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -24.5
+      value: -21.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 77681e162e5984141b297e3f17087bb8, type: 3}
       propertyPath: m_LocalPosition.y
@@ -3939,7 +3606,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 77681e162e5984141b297e3f17087bb8, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 221
+      value: 220.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 77681e162e5984141b297e3f17087bb8, type: 3}
       propertyPath: m_LocalRotation.w
@@ -3982,6 +3649,11 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 77681e162e5984141b297e3f17087bb8, type: 3}
   m_PrefabInstance: {fileID: 578196724}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &583074502 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 1089180308}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &600091669 stripped
 GameObject:
@@ -4178,112 +3850,16 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1932717511}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &624782700 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
   m_PrefabInstance: {fileID: 624782699}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &624807866
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1905499458}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 70
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 40
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.9848078
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0.1736482
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -6788334846604821013, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 1770335244fc3c440b6b62ebc5d28429, type: 2}
-    - target: {fileID: -6788334846604821013, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[1]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 36996c46d78e2a244accf7153dc2c3f9, type: 2}
-    - target: {fileID: 919132149155446097, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_Name
-      value: Island_B
-      objectReference: {fileID: 0}
-    - target: {fileID: 1540132689946685439, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: dba39fa64d2ecb7448345f8336f9b158, type: 2}
-    - target: {fileID: 6419660142590852457, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 4715f89e9e19cbe47bed5639c6e2c080, type: 2}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 624807869}
-  m_SourcePrefab: {fileID: 100100000, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
---- !u!4 &624807867 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-  m_PrefabInstance: {fileID: 624807866}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &624807868 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-  m_PrefabInstance: {fileID: 624807866}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &624807869
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 624807868}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 5.8
 --- !u!1 &640454130
 GameObject:
   m_ObjectHideFlags: 0
@@ -4329,6 +3905,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 1.15
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &662709392
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4576,6 +4155,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 0.5
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!114 &662709400
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4599,16 +4181,28 @@ PrefabInstance:
     m_TransformParent: {fileID: 735314205}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.78
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.78
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.78
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 24.4
+      value: 26.2
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.56
+      value: 0.57
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 109.45
+      value: 109.62
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
       propertyPath: m_LocalRotation.w
@@ -4848,6 +4442,27 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 77681e162e5984141b297e3f17087bb8, type: 3}
   m_PrefabInstance: {fileID: 697072395}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &706600831 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -4921729368075429633, guid: e18e0d1259ff03e4585c0964c718f737, type: 3}
+  m_PrefabInstance: {fileID: 1604534467}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &706600835
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 706600831}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 2.55
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &709940985
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4906,13 +4521,32 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1403053110}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 709940987}
   m_SourcePrefab: {fileID: 100100000, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
 --- !u!4 &709940986 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
   m_PrefabInstance: {fileID: 709940985}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &709940987
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 338372391}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 0.45
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &712543058
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4999,7 +4633,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 1.4
+  radius: 1.25
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!4 &713207810 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1490732197330516267, guid: 270389fec8ec10e45941e16c5ed51f68, type: 3}
@@ -5014,16 +4651,28 @@ PrefabInstance:
     m_TransformParent: {fileID: 735314205}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.78
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.78
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.78
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -22.4
+      value: -24.2
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.56
+      value: 0.57
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 229.45
+      value: 230.38
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 92856e2fee5213e4e9b280eab4771214, type: 3}
       propertyPath: m_LocalRotation.w
@@ -5299,6 +4948,27 @@ Transform:
   - {fileID: 1604534468}
   m_Father: {fileID: 1905499458}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &739563982 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 83573053}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &739563983
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 739563982}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
 --- !u!1001 &746076022
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5357,7 +5027,10 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1247042814}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1760455209}
   m_SourcePrefab: {fileID: 100100000, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
 --- !u!4 &746076023 stripped
 Transform:
@@ -5369,6 +5042,27 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7313539274410162643, guid: 00ded2955d4cdf548808f6081e916d34, type: 3}
   m_PrefabInstance: {fileID: 4971954454759719498}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &751170668 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -3817158367364796332, guid: e18e0d1259ff03e4585c0964c718f737, type: 3}
+  m_PrefabInstance: {fileID: 1604534467}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &751170672
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 751170668}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 2.55
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &760969733
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5737,7 +5431,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 0.9
+  radius: 1.35
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1 &803112989
 GameObject:
   m_ObjectHideFlags: 0
@@ -5783,6 +5480,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 1.15
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &829023357
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5793,7 +5493,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: c16637f0384a16b43bfac20a1e5425f9, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 24
+      value: 17.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c16637f0384a16b43bfac20a1e5425f9, type: 3}
       propertyPath: m_LocalPosition.y
@@ -5869,7 +5569,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 1.9
+  radius: 2.35
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &833355474
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5956,106 +5659,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 1.4
---- !u!1001 &863168488
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1905499458}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 30
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 300
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.7071068
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0.7071068
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -6788334846604821013, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 1770335244fc3c440b6b62ebc5d28429, type: 2}
-    - target: {fileID: -6788334846604821013, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[1]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 36996c46d78e2a244accf7153dc2c3f9, type: 2}
-    - target: {fileID: 919132149155446097, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_Name
-      value: Island_B
-      objectReference: {fileID: 0}
-    - target: {fileID: 1540132689946685439, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: dba39fa64d2ecb7448345f8336f9b158, type: 2}
-    - target: {fileID: 6419660142590852457, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 4715f89e9e19cbe47bed5639c6e2c080, type: 2}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 863168491}
-  m_SourcePrefab: {fileID: 100100000, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
---- !u!4 &863168489 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-  m_PrefabInstance: {fileID: 863168488}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &863168490 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-  m_PrefabInstance: {fileID: 863168488}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &863168491
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 863168490}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 5.8
+  radius: 1.25
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1 &875477795
 GameObject:
   m_ObjectHideFlags: 0
@@ -6520,6 +6127,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 0.5
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!114 &902932906
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6534,6 +6144,27 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.FloatOnWaves
   heightOffset: 0
   tiltGain: 2.2
+--- !u!1 &915409682 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 424104547}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &915409683
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 915409682}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
 --- !u!1001 &921900655
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -6608,6 +6239,11 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 77681e162e5984141b297e3f17087bb8, type: 3}
   m_PrefabInstance: {fileID: 921900655}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &923246892 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 1505536415}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &939265191
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -6675,7 +6311,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1490132648}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &939265192 stripped
 Transform:
@@ -6929,6 +6568,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 0.5
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!114 &944336157
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6988,6 +6630,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 1.15
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
+--- !u!1 &966560001 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
+  m_PrefabInstance: {fileID: 1296951110}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &975779442 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: ac6690f7669036e4680896a825253b4e, type: 3}
+  m_PrefabInstance: {fileID: 989992097}
+  m_PrefabAsset: {fileID: 0}
 --- !u!20 &981501723 stripped
 Camera:
   m_CorrespondingSourceObject: {fileID: 3728015719031721823, guid: 8cc2e3504479cfa47965d84fa418a465, type: 3}
@@ -7048,13 +6703,32 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: ac6690f7669036e4680896a825253b4e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 989992099}
   m_SourcePrefab: {fileID: 100100000, guid: ac6690f7669036e4680896a825253b4e, type: 3}
 --- !u!4 &989992098 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ac6690f7669036e4680896a825253b4e, type: 3}
   m_PrefabInstance: {fileID: 989992097}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &989992099
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 975779442}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 1.65
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1 &1007122296
 GameObject:
   m_ObjectHideFlags: 0
@@ -7265,13 +6939,32 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1018331891}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &1018331890 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
   m_PrefabInstance: {fileID: 1018331889}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1018331891
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 139753718}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
 --- !u!1001 &1024904777
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -7519,6 +7212,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 0.5
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!114 &1024904785
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7677,7 +7373,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 77681e162e5984141b297e3f17087bb8, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 23.5
+      value: 20.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 77681e162e5984141b297e3f17087bb8, type: 3}
       propertyPath: m_LocalPosition.y
@@ -7685,7 +7381,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 77681e162e5984141b297e3f17087bb8, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 79
+      value: 74.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 77681e162e5984141b297e3f17087bb8, type: 3}
       propertyPath: m_LocalRotation.w
@@ -7796,13 +7492,32 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1089180310}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &1089180309 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
   m_PrefabInstance: {fileID: 1089180308}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1089180310
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 583074502}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
 --- !u!1001 &1089680356
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -7889,7 +7604,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 1.4
+  radius: 1.25
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &1094358688
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -8070,106 +7788,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 0.9
---- !u!1001 &1119060340
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1905499458}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -70
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -20
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.9396927
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0.34202015
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -6788334846604821013, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 1770335244fc3c440b6b62ebc5d28429, type: 2}
-    - target: {fileID: -6788334846604821013, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[1]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 36996c46d78e2a244accf7153dc2c3f9, type: 2}
-    - target: {fileID: 919132149155446097, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_Name
-      value: Island_B
-      objectReference: {fileID: 0}
-    - target: {fileID: 1540132689946685439, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: dba39fa64d2ecb7448345f8336f9b158, type: 2}
-    - target: {fileID: 6419660142590852457, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 4715f89e9e19cbe47bed5639c6e2c080, type: 2}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1119060343}
-  m_SourcePrefab: {fileID: 100100000, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
---- !u!4 &1119060341 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-  m_PrefabInstance: {fileID: 1119060340}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &1119060342 stripped
+  radius: 1.35
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
+--- !u!1 &1109663388 stripped
 GameObject:
-  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-  m_PrefabInstance: {fileID: 1119060340}
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 1922233382}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1119060343
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1119060342}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 5.8
 --- !u!1 &1130816839
 GameObject:
   m_ObjectHideFlags: 0
@@ -8560,6 +8187,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 0.5
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!114 &1159430002
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8910,6 +8540,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 1.15
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!4 &1237232284 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1932491803594302458, guid: 8cc2e3504479cfa47965d84fa418a465, type: 3}
@@ -9162,6 +8795,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 0.5
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!114 &1247006449
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9382,7 +9018,10 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1354293948}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2107247872}
   m_SourcePrefab: {fileID: 100100000, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
 --- !u!4 &1283647282 stripped
 Transform:
@@ -9636,6 +9275,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 0.5
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!114 &1287451050
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9650,6 +9292,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.FloatOnWaves
   heightOffset: 0
   tiltGain: 2.2
+--- !u!1 &1288032232 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 2043832572}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &1295173150 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2875529768744063139, guid: cb7e1864ebd30714e8589bdd3247f2d2, type: 3}
@@ -9713,13 +9360,32 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1423735467}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1296951112}
   m_SourcePrefab: {fileID: 100100000, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
 --- !u!4 &1296951111 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
   m_PrefabInstance: {fileID: 1296951110}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1296951112
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 966560001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 0.45
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &1309277400
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -9742,7 +9408,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -23.210526
+      value: -34.2
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
       propertyPath: m_LocalPosition.y
@@ -9787,7 +9453,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1640717067}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &1309277401 stripped
 Transform:
@@ -10041,6 +9710,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 0.5
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!114 &1326104813
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10100,6 +9772,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 0.53
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1 &1354293947
 GameObject:
   m_ObjectHideFlags: 0
@@ -10288,6 +9963,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 1.15
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &1361121803
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -10362,6 +10040,27 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 77681e162e5984141b297e3f17087bb8, type: 3}
   m_PrefabInstance: {fileID: 1361121803}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1394463062 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 149196608}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1394463063
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1394463062}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
 --- !u!1 &1403053109
 GameObject:
   m_ObjectHideFlags: 0
@@ -10591,7 +10290,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 1.9
+  radius: 2.35
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1 &1419343951
 GameObject:
   m_ObjectHideFlags: 0
@@ -10989,6 +10691,32 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!1 &1429007202 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 1440680364}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1431705448 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
+  m_PrefabInstance: {fileID: 543406622}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1431705449
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1431705448}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 0.45
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &1440680364
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -11056,13 +10784,32 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1440680366}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &1440680365 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
   m_PrefabInstance: {fileID: 1440680364}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1440680366
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1429007202}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
 --- !u!1 &1445500560
 GameObject:
   m_ObjectHideFlags: 0
@@ -11168,11 +10915,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dfbafe8809e90134c82f93c3c43282b2, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -28.537392
+      value: -35.53739
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dfbafe8809e90134c82f93c3c43282b2, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.6559453
+      value: 0.3273163
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dfbafe8809e90134c82f93c3c43282b2, type: 3}
       propertyPath: m_LocalPosition.z
@@ -11220,6 +10967,27 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: dfbafe8809e90134c82f93c3c43282b2, type: 3}
   m_PrefabInstance: {fileID: 1468457876}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1490132647 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 939265191}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1490132648
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1490132647}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
 --- !u!1001 &1505536415
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -11287,13 +11055,32 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1505536417}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &1505536416 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
   m_PrefabInstance: {fileID: 1505536415}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1505536417
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 923246892}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
 --- !u!1 &1509432385
 GameObject:
   m_ObjectHideFlags: 0
@@ -11343,6 +11130,27 @@ MonoBehaviour:
   motion: {fileID: 178799340}
   balance: {fileID: 178799345}
   director: {fileID: 875477796}
+--- !u!1 &1539309682 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 108980009}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1539309683
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1539309682}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
 --- !u!1001 &1551702130
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -11365,7 +11173,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 77681e162e5984141b297e3f17087bb8, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -13.5
+      value: -10.2
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 77681e162e5984141b297e3f17087bb8, type: 3}
       propertyPath: m_LocalPosition.y
@@ -11373,7 +11181,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 77681e162e5984141b297e3f17087bb8, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 4
+      value: 5.8
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 77681e162e5984141b297e3f17087bb8, type: 3}
       propertyPath: m_LocalRotation.w
@@ -11503,7 +11311,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 0.9
+  radius: 1.35
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1 &1590398747
 GameObject:
   m_ObjectHideFlags: 0
@@ -11549,6 +11360,30 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 1.15
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
+--- !u!1 &1596610940 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 576671646}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1596610941
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1596610940}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
 --- !u!1001 &1599787500
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -11635,7 +11470,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 1.4
+  radius: 1.25
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &1603775325
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -11768,7 +11606,13 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: e18e0d1259ff03e4585c0964c718f737, type: 3}
       insertIndex: -1
       addedObject: {fileID: 49604967}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: -4921729368075429633, guid: e18e0d1259ff03e4585c0964c718f737, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 706600835}
+    - targetCorrespondingSourceObject: {fileID: -3817158367364796332, guid: e18e0d1259ff03e4585c0964c718f737, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 751170672}
   m_SourcePrefab: {fileID: 100100000, guid: e18e0d1259ff03e4585c0964c718f737, type: 3}
 --- !u!4 &1604534468 stripped
 Transform:
@@ -11874,6 +11718,48 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 11f59d10a0a0c78459e64d42deac472a, type: 3}
   m_PrefabInstance: {fileID: 1608479986}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1637097612 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
+  m_PrefabInstance: {fileID: 380445133}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1637097613
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1637097612}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 0.45
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
+--- !u!1 &1640717066 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 1309277400}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1640717067
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1640717066}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
 --- !u!1001 &1654377309
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -11884,11 +11770,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: dfbafe8809e90134c82f93c3c43282b2, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -25.044395
+      value: -34.044395
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dfbafe8809e90134c82f93c3c43282b2, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.2274349
+      value: 0.4033276
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dfbafe8809e90134c82f93c3c43282b2, type: 3}
       propertyPath: m_LocalPosition.z
@@ -11981,6 +11867,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 1.15
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &1662602905
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -12055,6 +11944,27 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 77681e162e5984141b297e3f17087bb8, type: 3}
   m_PrefabInstance: {fileID: 1662602905}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1687447960 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 466053514}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1687447961
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1687447960}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
 --- !u!1 &1690527567
 GameObject:
   m_ObjectHideFlags: 0
@@ -12243,6 +12153,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 1.15
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!114 &1700450184 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2383250413488734571, guid: 34319b8e1ae83e9458358a85737689bf, type: 3}
@@ -12501,6 +12414,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 0.5
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!114 &1717679836
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12537,11 +12453,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dfbafe8809e90134c82f93c3c43282b2, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 34.53739
+      value: 52.53739
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dfbafe8809e90134c82f93c3c43282b2, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.5922029
+      value: 0.42942098
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dfbafe8809e90134c82f93c3c43282b2, type: 3}
       propertyPath: m_LocalPosition.z
@@ -12732,6 +12648,27 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!1 &1760455208 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
+  m_PrefabInstance: {fileID: 746076022}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1760455209
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1760455208}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 0.45
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1 &1798429597
 GameObject:
   m_ObjectHideFlags: 0
@@ -12924,6 +12861,27 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1816396255 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 113960933}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1816396256
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1816396255}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
 --- !u!1001 &1823465851
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -13167,7 +13125,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dfbafe8809e90134c82f93c3c43282b2, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.0185184
+      value: 1.6685201
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dfbafe8809e90134c82f93c3c43282b2, type: 3}
       propertyPath: m_LocalPosition.z
@@ -15978,13 +15936,32 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1899044181}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &1899044180 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
   m_PrefabInstance: {fileID: 1899044179}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1899044181
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 27287559}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
 --- !u!1 &1905499457
 GameObject:
   m_ObjectHideFlags: 0
@@ -16045,17 +16022,6 @@ Transform:
   - {fileID: 713207810}
   - {fileID: 186166593}
   - {fileID: 79872533}
-  - {fileID: 624807867}
-  - {fileID: 30684624}
-  - {fileID: 2127851104}
-  - {fileID: 540209933}
-  - {fileID: 863168489}
-  - {fileID: 2061542370}
-  - {fileID: 1119060341}
-  - {fileID: 2073893324}
-  - {fileID: 68790358}
-  - {fileID: 107463059}
-  - {fileID: 311783517}
   - {fileID: 1952386594}
   - {fileID: 735314205}
   m_Father: {fileID: 0}
@@ -16082,7 +16048,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -34.789474
+      value: -43.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
       propertyPath: m_LocalPosition.y
@@ -16127,13 +16093,53 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1922233384}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &1922233383 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
   m_PrefabInstance: {fileID: 1922233382}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1922233384
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1109663388}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
+--- !u!1 &1932717510 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 624782699}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1932717511
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1932717510}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
 --- !u!1001 &1934486220
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -16144,7 +16150,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: c16637f0384a16b43bfac20a1e5425f9, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -6
+      value: -11.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c16637f0384a16b43bfac20a1e5425f9, type: 3}
       propertyPath: m_LocalPosition.y
@@ -16152,7 +16158,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c16637f0384a16b43bfac20a1e5425f9, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 90
+      value: 96.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c16637f0384a16b43bfac20a1e5425f9, type: 3}
       propertyPath: m_LocalRotation.w
@@ -16220,7 +16226,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 1.9
+  radius: 2.35
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &1945147521
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -16468,6 +16477,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 0.5
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!114 &1945147529
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16635,6 +16647,27 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 77681e162e5984141b297e3f17087bb8, type: 3}
   m_PrefabInstance: {fileID: 1957924818}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1963927070 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 458104321}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1963927071
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1963927070}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
 --- !u!1001 &1971508771
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -17057,6 +17090,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
   radius: 0.5
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!114 &2023712101
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17138,211 +17174,74 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2043832574}
   m_SourcePrefab: {fileID: 100100000, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
 --- !u!4 &2043832573 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
   m_PrefabInstance: {fileID: 2043832572}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &2061542369
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1905499458}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 80
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -45
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: -0.8660254
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0.50000006
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -3933520410645310375, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: dba39fa64d2ecb7448345f8336f9b158, type: 2}
-    - target: {fileID: -101193746042309232, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 1770335244fc3c440b6b62ebc5d28429, type: 2}
-    - target: {fileID: -101193746042309232, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: 'm_Materials.Array.data[1]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 36996c46d78e2a244accf7153dc2c3f9, type: 2}
-    - target: {fileID: 919132149155446097, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_Name
-      value: Island_A
-      objectReference: {fileID: 0}
-    - target: {fileID: 3528161311960751937, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 4715f89e9e19cbe47bed5639c6e2c080, type: 2}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 2061542372}
-  m_SourcePrefab: {fileID: 100100000, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
---- !u!4 &2061542370 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-  m_PrefabInstance: {fileID: 2061542369}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &2061542371 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-  m_PrefabInstance: {fileID: 2061542369}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &2061542372
+--- !u!114 &2043832574
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2061542371}
+  m_GameObject: {fileID: 1288032232}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 7.8
---- !u!1001 &2073893323
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1905499458}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -41
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 40
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.94832367
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0.31730464
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -3933520410645310375, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: dba39fa64d2ecb7448345f8336f9b158, type: 2}
-    - target: {fileID: -101193746042309232, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 1770335244fc3c440b6b62ebc5d28429, type: 2}
-    - target: {fileID: -101193746042309232, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: 'm_Materials.Array.data[1]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 36996c46d78e2a244accf7153dc2c3f9, type: 2}
-    - target: {fileID: 919132149155446097, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: m_Name
-      value: Island_A
-      objectReference: {fileID: 0}
-    - target: {fileID: 3528161311960751937, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 4715f89e9e19cbe47bed5639c6e2c080, type: 2}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 2073893326}
-  m_SourcePrefab: {fileID: 100100000, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
---- !u!4 &2073893324 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-  m_PrefabInstance: {fileID: 2073893323}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &2073893325 stripped
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
+--- !u!1 &2048765384 stripped
 GameObject:
-  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 4c947db780f310c46952170ba9a5ab21, type: 3}
-  m_PrefabInstance: {fileID: 2073893323}
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2bc42c557dc1f18418c15623a2a44842, type: 3}
+  m_PrefabInstance: {fileID: 187739030}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &2073893326
+--- !u!114 &2048765385
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2073893325}
+  m_GameObject: {fileID: 2048765384}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 7.8
+  radius: 1.5
+  useBox: 1
+  boxCenter: {x: -9.3, y: 0}
+  boxHalfExtents: {x: 14, y: 26.8}
+--- !u!1 &2052811575 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: ac6690f7669036e4680896a825253b4e, type: 3}
+  m_PrefabInstance: {fileID: 366819187}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2052811576
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2052811575}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
+  radius: 1.65
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &2089437112
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -17353,11 +17252,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: dfbafe8809e90134c82f93c3c43282b2, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 22.958445
+      value: 30.958445
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dfbafe8809e90134c82f93c3c43282b2, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.5922029
+      value: 0.2739654
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: dfbafe8809e90134c82f93c3c43282b2, type: 3}
       propertyPath: m_LocalPosition.z
@@ -17453,105 +17352,27 @@ MonoBehaviour:
   radius: 7.5
   height: 2.6
   count: 18
---- !u!1001 &2127851103
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1905499458}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 68
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 175
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.25881907
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0.9659258
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -6788334846604821013, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 1770335244fc3c440b6b62ebc5d28429, type: 2}
-    - target: {fileID: -6788334846604821013, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[1]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 36996c46d78e2a244accf7153dc2c3f9, type: 2}
-    - target: {fileID: 919132149155446097, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: m_Name
-      value: Island_B
-      objectReference: {fileID: 0}
-    - target: {fileID: 1540132689946685439, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: dba39fa64d2ecb7448345f8336f9b158, type: 2}
-    - target: {fileID: 6419660142590852457, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 4715f89e9e19cbe47bed5639c6e2c080, type: 2}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 2127851106}
-  m_SourcePrefab: {fileID: 100100000, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
---- !u!4 &2127851104 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-  m_PrefabInstance: {fileID: 2127851103}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &2127851105 stripped
+--- !u!1 &2107247871 stripped
 GameObject:
-  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 32c945bdc9fd584408e54065e1a6b2c1, type: 3}
-  m_PrefabInstance: {fileID: 2127851103}
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: f0437323ad0c3de438db5f23f5422b5b, type: 3}
+  m_PrefabInstance: {fileID: 1283647281}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &2127851106
+--- !u!114 &2107247872
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2127851105}
+  m_GameObject: {fileID: 2107247871}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e23dce34eadffda448bab150d420b1bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Game.Obstacle2D
-  radius: 5.8
+  radius: 0.45
+  useBox: 0
+  boxCenter: {x: 0, y: 0}
+  boxHalfExtents: {x: 0, y: 0}
 --- !u!1001 &204070918541148424
 PrefabInstance:
   m_ObjectHideFlags: 0

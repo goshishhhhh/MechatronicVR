@@ -9,7 +9,7 @@ namespace Ferry.Boat
     public class BoatCollision : MonoBehaviour
     {
         [SerializeField] private float halfLength = 1.5f;
-        [SerializeField] private float circleRadius = 0.7f;
+        [SerializeField] private float circleRadius = 0.75f;
         [SerializeField, Range(0f, 1f)] private float speedKept = 0.25f;
         [SerializeField] private float kickDegrees = 5f;
         [SerializeField, Min(0.1f)] private float cooldown = 1.0f;
@@ -33,26 +33,32 @@ namespace Ferry.Boat
         {
             if (GameMenu.IsBlocking || !_controller.enabled) return;
             Vector3 forward = _motion.Heading * Vector3.forward;
-            Vector3 center = transform.position;
-            var push = Vector3.zero;
+            Vector3 totalPush = Vector3.zero;
             bool hit = false;
 
-            for (int k = -1; k <= 1; k++)
+            for (int pass = 0; pass < 2; pass++)
             {
-                Vector3 c = center + forward * (k * halfLength);
-                var c2 = new Vector2(c.x, c.z);
-                foreach (var obstacle in Obstacle2D.All)
+                Vector3 passPush = Vector3.zero;
+                Vector3 center = transform.position;
+                for (int k = -1; k <= 1; k++)
                 {
-                    Vector2 d = c2 - obstacle.Position;
-                    float dist = d.magnitude;
-                    float min = obstacle.Radius + circleRadius;
-                    if (dist < min)
+                    Vector3 c = center + forward * (k * halfLength);
+                    var c2 = new Vector2(c.x, c.z);
+                    var obstacles = Obstacle2D.All;
+                    for (int i = 0; i < obstacles.Count; i++)
                     {
-                        Vector2 n = dist > 0.001f ? d / dist : new Vector2(forward.x, forward.z);
-                        push += new Vector3(n.x, 0f, n.y) * (min - dist);
-                        hit = true;
+                        Obstacle2D obstacle = obstacles[i];
+                        if (obstacle != null && obstacle.ResolveCirclePush(c2, circleRadius, out Vector2 obsPush))
+                        {
+                            passPush += new Vector3(obsPush.x, 0f, obsPush.y);
+                            hit = true;
+                        }
                     }
                 }
+
+                if (passPush.sqrMagnitude < 1e-6f) break;
+                transform.position += passPush;
+                totalPush += passPush;
             }
 
             if (!hit)
@@ -60,7 +66,7 @@ namespace Ferry.Boat
                 return;
             }
 
-            transform.position += push;
+            Vector3 push = totalPush;
 
             if (Time.time - _lastHit > cooldown)
             {

@@ -36,8 +36,6 @@ namespace Ferry.Boat
         private BoneOffset _headOffset;
         private ParticleSystem _splashLeft;
         private ParticleSystem _splashRight;
-        private Renderer[] _leftRenderers;
-        private Renderer[] _rightRenderers;
         private bool _inWaterLeft;
         private bool _inWaterRight;
         private float _featherLeft;
@@ -57,9 +55,6 @@ namespace Ferry.Boat
                 _splashLeft = CreateSplash("SplashLeft");
                 _splashRight = CreateSplash("SplashRight");
             }
-
-            if (leftPivot != null) _leftRenderers = leftPivot.GetComponentsInChildren<Renderer>(true);
-            if (rightPivot != null) _rightRenderers = rightPivot.GetComponentsInChildren<Renderer>(true);
 
             _vrHands = GetComponentInChildren<Ferry.XR.VRHandRig>() ?? FindAnyObjectByType<Ferry.XR.VRHandRig>();
 
@@ -116,27 +111,47 @@ namespace Ferry.Boat
             if (dt > 0f) ApplyUpperBodyMotion(dt);
 
             bool useVr = !Ferry.XR.DesktopLook.Active && _vrHands != null;
-            RightOarBlocked = CheckOarBlocked(rightPivot, +1f, RightOarBlocked, useVr ? _vrHands.RightHandTransform : _handRight, useVr, _rightRenderers);
-            LeftOarBlocked = CheckOarBlocked(leftPivot, -1f, LeftOarBlocked, useVr ? _vrHands.LeftHandTransform : _handLeft, useVr, _leftRenderers);
+            RightOarBlocked = CheckOarBlocked(rightPivot, +1f, RightOarBlocked, useVr ? _vrHands.RightHandTransform : _handRight, useVr);
+            LeftOarBlocked = CheckOarBlocked(leftPivot, -1f, LeftOarBlocked, useVr ? _vrHands.LeftHandTransform : _handLeft, useVr);
 
             if (useVr)
             {
-                RightOarHeld = !RightOarBlocked && UpdateVrOar(rightPivot, _vrHands.RightHandTransform, _vrHands.RightTracked, _vrHands.RightGrabbed, +1f, RightOarHeld, _inWaterRight, ref _featherRight, dt);
-                LeftOarHeld = !LeftOarBlocked && UpdateVrOar(leftPivot, _vrHands.LeftHandTransform, _vrHands.LeftTracked, _vrHands.LeftGrabbed, -1f, LeftOarHeld, _inWaterLeft, ref _featherLeft, dt);
+                if (RightOarBlocked)
+                {
+                    RightOarHeld = false;
+                    TuckOar(rightPivot, +1f, ref _featherRight, dt);
+                }
+                else
+                {
+                    RightOarHeld = UpdateVrOar(rightPivot, _vrHands.RightHandTransform, _vrHands.RightTracked, _vrHands.RightGrabbed, +1f, RightOarHeld, _inWaterRight, ref _featherRight, dt);
+                }
+
+                if (LeftOarBlocked)
+                {
+                    LeftOarHeld = false;
+                    TuckOar(leftPivot, -1f, ref _featherLeft, dt);
+                }
+                else
+                {
+                    LeftOarHeld = UpdateVrOar(leftPivot, _vrHands.LeftHandTransform, _vrHands.LeftTracked, _vrHands.LeftGrabbed, -1f, LeftOarHeld, _inWaterLeft, ref _featherLeft, dt);
+                }
             }
             else
             {
                 RightOarHeld = false;
                 LeftOarHeld = false;
-                if (!RightOarBlocked) Follow(rightPivot, _handRight, +1f, false, _inWaterRight, ref _featherRight, dt);
-                if (!LeftOarBlocked) Follow(leftPivot, _handLeft, -1f, false, _inWaterLeft, ref _featherLeft, dt);
+                if (RightOarBlocked) TuckOar(rightPivot, +1f, ref _featherRight, dt);
+                else Follow(rightPivot, _handRight, +1f, false, _inWaterRight, ref _featherRight, dt);
+
+                if (LeftOarBlocked) TuckOar(leftPivot, -1f, ref _featherLeft, dt);
+                else Follow(leftPivot, _handLeft, -1f, false, _inWaterLeft, ref _featherLeft, dt);
             }
 
             Splash(rightPivot, _splashRight, +1f, RightOarBlocked, ref _inWaterRight);
             Splash(leftPivot, _splashLeft, -1f, LeftOarBlocked, ref _inWaterLeft);
         }
 
-        private bool CheckOarBlocked(Transform pivot, float side, bool wasBlocked, Transform hand, bool isVrHand, Renderer[] renderers)
+        private bool CheckOarBlocked(Transform pivot, float side, bool wasBlocked, Transform hand, bool isVrHand)
         {
             if (pivot == null || pivot.parent == null) return false;
             Vector3 nominal = new Vector3(side * 0.92f, -0.10f, -0.38f).normalized;
@@ -150,20 +165,14 @@ namespace Ferry.Boat
                 Ferry.Audio.BoatAudio.Instance?.PlayHit(0.22f);
                 _vrHands?.SendHaptic(side > 0f, 0.32f, 0.08f);
             }
-            SetOarVisible(renderers, !blocked);
             return blocked;
         }
 
-        private static void SetOarVisible(Renderer[] renderers, bool visible)
+        private static void TuckOar(Transform pivot, float side, ref float feather, float dt)
         {
-            if (renderers == null) return;
-            for (int i = 0; i < renderers.Length; i++)
-            {
-                if (renderers[i] != null && renderers[i].enabled != visible)
-                {
-                    renderers[i].enabled = visible;
-                }
-            }
+            if (pivot == null) return;
+            Vector3 tucked = new Vector3(side * 0.16f, 0.22f, -0.96f).normalized;
+            ApplyOarPose(pivot, tucked, side, false, ref feather, dt, 14f);
         }
 
         private bool UpdateVrOar(
