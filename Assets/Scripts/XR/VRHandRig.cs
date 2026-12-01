@@ -10,6 +10,7 @@ namespace Ferry.XR
     public sealed class VRHandRig : MonoBehaviour
     {
         [SerializeField] private Transform cameraOffset;
+        [SerializeField] private GameObject handModelPrefab;
         [SerializeField] private Material skinMaterial;
         [SerializeField] private Material sleeveMaterial;
 
@@ -56,8 +57,8 @@ namespace Ferry.XR
             {
                 cameraOffset = transform.Find("Camera Offset") ?? transform;
             }
-            _left.Init(cameraOffset, XRNode.LeftHand, false, skinMaterial, sleeveMaterial);
-            _right.Init(cameraOffset, XRNode.RightHand, true, skinMaterial, sleeveMaterial);
+            _left.Init(cameraOffset, XRNode.LeftHand, false, skinMaterial, sleeveMaterial, handModelPrefab);
+            _right.Init(cameraOffset, XRNode.RightHand, true, skinMaterial, sleeveMaterial, handModelPrefab);
         }
 
         private void OnEnable()
@@ -126,6 +127,7 @@ namespace Ferry.XR
             private bool _isRight;
             private Vector3 _restingPos;
             private Transform _fingersPivot;
+            private Quaternion _fingersBaseRot = Quaternion.identity;
             private TrackedPoseDriver _driver;
             private InputAction _posAction;
             private InputAction _rotAction;
@@ -139,11 +141,12 @@ namespace Ferry.XR
             public float GrabValue { get; private set; }
             public Vector3 LocalPos { get; private set; }
 
-            public void Init(Transform parent, XRNode node, bool isRight, Material skinMat, Material sleeveMat)
+            public void Init(Transform parent, XRNode node, bool isRight, Material skinMat, Material sleeveMat, GameObject modelPrefab)
             {
                 _node = node;
                 _isRight = isRight;
                 string tag = isRight ? "RightHand" : "LeftHand";
+                string modelName = isRight ? "Hand_R" : "Hand_L";
                 _restingPos = new Vector3(isRight ? 0.28f : -0.28f, -0.35f, 0.35f);
 
                 var rootGo = new GameObject(tag);
@@ -153,17 +156,49 @@ namespace Ferry.XR
                 Root.localPosition = _restingPos;
                 Root.localRotation = Quaternion.identity;
 
-                CreatePart("Sleeve", Root, new Vector3(0f, -0.01f, -0.09f), new Vector3(0.075f, 0.060f, 0.10f), sleeveMat);
-                CreatePart("Palm", Root, new Vector3(0f, 0f, -0.01f), new Vector3(0.085f, 0.036f, 0.095f), skinMat);
-                float thumbSign = isRight ? -1f : 1f;
-                var thumb = CreatePart("Thumb", Root, new Vector3(thumbSign * 0.050f, 0.005f, 0.012f), new Vector3(0.025f, 0.025f, 0.056f), skinMat);
-                thumb.localRotation = Quaternion.Euler(0f, thumbSign * 26f, 0f);
+                bool builtFromPrefab = false;
+                if (modelPrefab != null)
+                {
+                    Transform src = modelPrefab.transform.Find(modelName) ?? modelPrefab.transform.Find(tag);
+                    if (src != null)
+                    {
+                        GameObject meshCopy = Object.Instantiate(src.gameObject, Root, false);
+                        meshCopy.name = modelName;
+                        meshCopy.transform.localPosition = Vector3.zero;
+                        meshCopy.transform.localRotation = Quaternion.identity;
+                        meshCopy.transform.localScale = Vector3.one;
+                        foreach (Collider col in meshCopy.GetComponentsInChildren<Collider>(true))
+                        {
+                            Object.Destroy(col);
+                        }
+                        foreach (Transform t in meshCopy.GetComponentsInChildren<Transform>(true))
+                        {
+                            if (t.name.StartsWith("FingersPivot"))
+                            {
+                                _fingersPivot = t;
+                                _fingersBaseRot = t.localRotation;
+                                break;
+                            }
+                        }
+                        builtFromPrefab = true;
+                    }
+                }
 
-                var pivotGo = new GameObject("FingersPivot");
-                _fingersPivot = pivotGo.transform;
-                _fingersPivot.SetParent(Root, false);
-                _fingersPivot.localPosition = new Vector3(0f, 0.002f, 0.036f);
-                CreatePart("Fingers", _fingersPivot, new Vector3(0f, 0f, 0.036f), new Vector3(0.080f, 0.028f, 0.075f), skinMat);
+                if (!builtFromPrefab)
+                {
+                    CreatePart("Sleeve", Root, new Vector3(0f, -0.01f, -0.09f), new Vector3(0.075f, 0.060f, 0.10f), sleeveMat);
+                    CreatePart("Palm", Root, new Vector3(0f, 0f, -0.01f), new Vector3(0.085f, 0.036f, 0.095f), skinMat);
+                    float thumbSign = isRight ? -1f : 1f;
+                    var thumb = CreatePart("Thumb", Root, new Vector3(thumbSign * 0.050f, 0.005f, 0.012f), new Vector3(0.025f, 0.025f, 0.056f), skinMat);
+                    thumb.localRotation = Quaternion.Euler(0f, thumbSign * 26f, 0f);
+
+                    var pivotGo = new GameObject("FingersPivot");
+                    _fingersPivot = pivotGo.transform;
+                    _fingersPivot.SetParent(Root, false);
+                    _fingersPivot.localPosition = new Vector3(0f, 0.002f, 0.036f);
+                    _fingersBaseRot = Quaternion.identity;
+                    CreatePart("Fingers", _fingersPivot, new Vector3(0f, 0f, 0.036f), new Vector3(0.080f, 0.028f, 0.075f), skinMat);
+                }
 
                 _posAction = new InputAction(tag + "Pos", InputActionType.PassThrough, expectedControlType: "Vector3");
                 _posAction.AddBinding($"<XRController>{{{tag}}}/devicePosition");
@@ -289,7 +324,7 @@ namespace Ferry.XR
 
                 if (_fingersPivot != null)
                 {
-                    _fingersPivot.localRotation = Quaternion.Euler(GrabValue * 58f, 0f, 0f);
+                    _fingersPivot.localRotation = _fingersBaseRot * Quaternion.Euler(GrabValue * 58f, 0f, 0f);
                 }
             }
 

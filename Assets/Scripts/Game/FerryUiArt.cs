@@ -6,25 +6,52 @@ namespace Ferry.Game
     // виньетка фона, декоративные разделители и циферблат компаса.
     public static class FerryUiArt
     {
-        public static readonly Color CardTop = new Color(0.055f, 0.105f, 0.155f, 0.92f);
-        public static readonly Color CardBottom = new Color(0.025f, 0.055f, 0.092f, 0.95f);
-        public static readonly Color ButtonNormalTop = new Color(0.095f, 0.17f, 0.24f, 0.95f);
-        public static readonly Color ButtonNormalBottom = new Color(0.055f, 0.105f, 0.155f, 0.97f);
-        public static readonly Color ButtonHoverTop = new Color(0.16f, 0.27f, 0.36f, 0.98f);
-        public static readonly Color ButtonHoverBottom = new Color(0.10f, 0.18f, 0.25f, 0.98f);
-        public static readonly Color ButtonActiveTop = new Color(0.98f, 0.78f, 0.42f, 1f);
-        public static readonly Color ButtonActiveBottom = new Color(0.84f, 0.58f, 0.24f, 1f);
+        public static readonly Color CardTop = new Color(0.038f, 0.068f, 0.098f, 0.90f);
+        public static readonly Color CardBottom = new Color(0.018f, 0.035f, 0.056f, 0.94f);
+        public static readonly Color ButtonNormalTop = new Color(0.070f, 0.118f, 0.165f, 0.92f);
+        public static readonly Color ButtonNormalBottom = new Color(0.042f, 0.075f, 0.110f, 0.95f);
+        public static readonly Color ButtonHoverTop = new Color(0.125f, 0.195f, 0.255f, 0.96f);
+        public static readonly Color ButtonHoverBottom = new Color(0.080f, 0.132f, 0.180f, 0.96f);
+        public static readonly Color ButtonActiveTop = new Color(0.84f, 0.68f, 0.40f, 1f);
+        public static readonly Color ButtonActiveBottom = new Color(0.68f, 0.50f, 0.26f, 1f);
 
-        public static readonly Color Brass = new Color(0.95f, 0.72f, 0.36f, 0.92f);
-        public static readonly Color BrassSoft = new Color(0.75f, 0.58f, 0.32f, 0.52f);
-        public static readonly Color GoldTitle = new Color(1f, 0.86f, 0.56f, 1f);
-        public static readonly Color CreamText = new Color(0.95f, 0.92f, 0.85f, 1f);
-        public static readonly Color MutedText = new Color(0.74f, 0.81f, 0.88f, 0.92f);
-        public static readonly Color TrackDark = new Color(0.07f, 0.13f, 0.19f, 0.92f);
+        public static readonly Color Brass = new Color(0.80f, 0.65f, 0.40f, 0.85f);
+        public static readonly Color BrassSoft = new Color(0.62f, 0.51f, 0.34f, 0.42f);
+        public static readonly Color GoldTitle = new Color(0.93f, 0.83f, 0.62f, 1f);
+        public static readonly Color CreamText = new Color(0.91f, 0.89f, 0.84f, 1f);
+        public static readonly Color MutedText = new Color(0.66f, 0.74f, 0.80f, 0.90f);
+        public static readonly Color TrackDark = new Color(0.05f, 0.09f, 0.13f, 0.90f);
 
-        public static readonly Color SafeGreen = new Color(0.32f, 0.84f, 0.52f, 0.96f);
-        public static readonly Color WarnAmber = new Color(0.97f, 0.71f, 0.27f, 0.96f);
-        public static readonly Color DangerRed = new Color(0.90f, 0.30f, 0.24f, 0.96f);
+        public static readonly Color SafeGreen = new Color(0.32f, 0.76f, 0.52f, 0.95f);
+        public static readonly Color WarnAmber = new Color(0.88f, 0.65f, 0.30f, 0.95f);
+        public static readonly Color DangerRed = new Color(0.84f, 0.30f, 0.25f, 0.95f);
+
+        private static Font _cachedUiFont;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetFonts() => _cachedUiFont = null;
+
+        public static Font CreateSerifFont(int size)
+        {
+            Font font = Font.CreateDynamicFontFromOSFont(
+                new[] { "Palatino Linotype", "Georgia", "Cambria", "Times New Roman" },
+                size);
+            if (font != null)
+            {
+                font.hideFlags = HideFlags.DontSave;
+                return font;
+            }
+            return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        }
+
+        public static Font GetUiFont()
+        {
+            if (_cachedUiFont == null)
+            {
+                _cachedUiFont = CreateSerifFont(20);
+            }
+            return _cachedUiFont;
+        }
 
         public static Texture2D MakeSolid(Color color)
         {

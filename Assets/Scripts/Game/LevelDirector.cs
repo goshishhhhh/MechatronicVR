@@ -133,21 +133,21 @@ namespace Ferry.Game
                 Vector3 offset = Target.BerthPosition - boat.transform.position;
                 offset.y = 0f;
                 float angle = Vector3.SignedAngle(_motion.Heading * Vector3.forward, offset, Vector3.up);
-                string direction = Mathf.Abs(angle) < 12f ? "↑ прямо" : angle < 0f ? "← левее" : "→ правее";
+                string direction = Mathf.Abs(angle) < 12f ? "прямо" : angle < 0f ? "левее" : "правее";
                 int motorPct = boat != null ? Mathf.RoundToInt(boat.MotorBattery * 100f) : 100;
-                string route = $"{Mathf.RoundToInt(offset.magnitude)} м · {direction} · Мотор {motorPct}%";
+                string route = $"{Mathf.RoundToInt(offset.magnitude)} м · {direction} · {RiverReach.Name(boat.transform.position.z)} · Мотор {motorPct}%";
                 if (ShowIncident) return IncidentText + "\n" + route;
                 if (HasRemark) return _remarkText + "\n" + route;
                 return route;
             }
         }
-        public string HeadsetHint => IsFinished ? "A — обратный рейс · Триггер — заново · Y — пауза"
+        public string HeadsetHint => IsFinished ? "A: обратный рейс · Триггер: заново"
             : ShowIncident && _incidentActive ? BalanceHint
-            : _dockProgress > 0f ? $"Швартовка · {_dockProgress:P0}"
-            : boat != null && boat.MotorActive ? $"Электромотор работает · {Mathf.RoundToInt(boat.MotorBattery * 100f)}%"
-            : boat != null && boat.MotorBattery <= 0.005f ? "Электромотор разряжен — гребите вёслами!"
-            : Approaching ? "Поворот: одно весло или стик · B — посадка · Y — пауза"
-            : "Grip/триггер — взять весло · 1 весло — поворот";
+            : _dockProgress > 0f ? $"Швартовка: {_dockProgress:P0}"
+            : boat != null && boat.MotorActive ? $"Электромотор: {Mathf.RoundToInt(boat.MotorBattery * 100f)}%"
+            : boat != null && boat.MotorBattery <= 0.005f ? "Мотор разряжен — гребите вёслами"
+            : Approaching ? "B: быстрая посадка · Y: пауза"
+            : "Grip или триггер: взять весло";
         private string BalanceHint => "Сбавьте ход, пока зажигается фонарь";
 
         private void Start()
@@ -633,12 +633,13 @@ namespace Ferry.Game
             if (_title != null && _cardTex != null && _pixel != null) return;
             if (_pixel == null) BuildTextures();
 
-            _title = new GUIStyle(GUI.skin.label) { fontSize = 56, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            _subtitle = new GUIStyle(GUI.skin.label) { fontSize = 24, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            _body = new GUIStyle(GUI.skin.label) { fontSize = 28, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = true };
-            _small = new GUIStyle(GUI.skin.label) { fontSize = 20, alignment = TextAnchor.MiddleCenter, wordWrap = true };
-            _caption = new GUIStyle(GUI.skin.label) { fontSize = 17, alignment = TextAnchor.MiddleCenter, wordWrap = true };
-            _statValue = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            Font uiFont = FerryUiArt.GetUiFont();
+            _title = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 56, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            _subtitle = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 24, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            _body = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 28, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            _small = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 20, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            _caption = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 17, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            _statValue = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
 
             _title.normal.textColor = FerryUiArt.GoldTitle;
             _subtitle.normal.textColor = FerryUiArt.MutedText;
@@ -658,6 +659,7 @@ namespace Ferry.Game
 
             _btnStyle = new GUIStyle(GUI.skin.button)
             {
+                font = uiFont,
                 fontSize = 22,
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter,
@@ -819,68 +821,6 @@ namespace Ferry.Game
             }
         }
 
-        // Шкала баланса внизу экрана: зелёная зона - ровно, жёлтая - опасно, красная - зачерпнёте воду.
-        private void DrawBalance(float w)
-        {
-            const float scale = 260f / 16f; // пикселей на градус
-            const float barW = 520f;
-            const float barH = 18f;
-            float cx = w * 0.5f;
-            float y = 1080f - 122f;
-
-            bool danger = balance.Warning || balance.SpillToast;
-            DrawCard(new Rect(cx - barW * 0.5f - 54f, y - 64f, barW + 108f, 142f), danger);
-
-            DrawProgressBar(new Rect(cx - barW * 0.5f - 2f, y - 2f, barW + 4f, barH + 4f), 0f, Color.clear);
-
-            float warn = balance.WarnDegrees * scale;
-            float spill = balance.SpillDegrees * scale;
-            GUI.color = FerryUiArt.DangerRed;
-            GUI.DrawTexture(new Rect(cx - barW * 0.5f, y + 2f, barW, barH - 4f), _pixel);
-            GUI.color = FerryUiArt.WarnAmber;
-            GUI.DrawTexture(new Rect(cx - spill, y + 2f, spill * 2f, barH - 4f), _pixel);
-            GUI.color = FerryUiArt.SafeGreen;
-            GUI.DrawTexture(new Rect(cx - warn, y + 2f, warn * 2f, barH - 4f), _pixel);
-
-            // Центр и текущий крен
-            GUI.color = new Color(1f, 1f, 1f, 0.78f);
-            GUI.DrawTexture(new Rect(cx - 1f, y - 4f, 2f, barH + 8f), _pixel);
-            float marker = Mathf.Clamp(balance.RollBias, -16f, 16f) * scale;
-            GUI.color = Color.white;
-            if (_pipTex != null) GUI.DrawTexture(new Rect(cx + marker - 11f, y - 3f, 22f, 22f), _pipTex);
-
-            // Куда ваш наклон и куда сместились пассажиры
-            float lean = BoatBalance.Lean * 120f;
-            float shift = -balance.Shift * 120f;
-            if (_pipTex != null)
-            {
-                GUI.color = new Color(0.55f, 0.84f, 1f, 0.96f);
-                GUI.DrawTexture(new Rect(cx + lean - 5f, y + barH + 7f, 10f, 10f), _pipTex);
-                GUI.color = new Color(1f, 0.74f, 0.38f, 0.96f);
-                GUI.DrawTexture(new Rect(cx + shift - 5f, y + barH + 7f, 10f, 10f), _pipTex);
-            }
-
-            GUI.color = Color.white;
-            GUI.Label(new Rect(cx - 420f, y - 48f, 840f, 34f),
-                "Держите лодку ровно: наклон корпуса Q / E (в шлеме — смещением головы)", _caption);
-
-            float comfort01 = Mathf.Clamp01(balance.ComfortPercent / 100f);
-            Color comfortCol = comfort01 >= 0.7f ? FerryUiArt.SafeGreen : comfort01 >= 0.4f ? FerryUiArt.WarnAmber : FerryUiArt.DangerRed;
-            DrawProgressBar(new Rect(cx - 130f, y + barH + 28f, 170f, 10f), comfort01, comfortCol);
-            GUI.Label(new Rect(cx + 50f, y + barH + 18f, 220f, 30f),
-                $"Комфорт {Mathf.RoundToInt(balance.ComfortPercent)}%", _caption);
-
-            if (balance.SpillToast)
-            {
-                float pulse = 0.82f + 0.18f * Mathf.Sin(Time.unscaledTime * 10f);
-                GUI.color = new Color(1f, 1f, 1f, pulse);
-                var toast = new Rect(cx - 320f, 540f, 640f, 76f);
-                DrawCard(toast, true);
-                FerryUiArt.DrawShadowedLabel(toast, "Зачерпнули воду! Выровняйте лодку", _body, new Color(1f, 0.65f, 0.55f));
-                GUI.color = Color.white;
-            }
-        }
-
         private void DrawFinish(float w, float h)
         {
             if (_vignetteTex != null) GUI.DrawTexture(new Rect(0, 0, w, h), _vignetteTex);
@@ -893,10 +833,10 @@ namespace Ferry.Game
             if (_dividerTex != null) GUI.DrawTexture(new Rect(w * 0.5f - 260f, card.y + 114f, 520f, 8f), _dividerTex);
 
             string grade = collision.Hits <= 1
-                ? "★★★  Безупречная переправа"
+                ? "Безупречная переправа"
                 : collision.Hits <= 3
-                ? "★★☆  Уверенный рейс"
-                : "★☆☆  Непростая переправа";
+                ? "Уверенный рейс"
+                : "Непростая переправа";
             GUI.Label(new Rect(card.x + 40f, card.y + 134f, card.width - 80f, 40f), grade, _subtitle);
 
             float tileW = 260f;
@@ -915,7 +855,7 @@ namespace Ferry.Game
             if (_isNewRecord)
             {
                 FerryUiArt.DrawShadowedLabel(new Rect(card.x + 40f, card.y + 416f, card.width - 80f, 34f),
-                    "★  Новый рекорд переправы!", _small, FerryUiArt.GoldTitle);
+                    "Новый рекорд переправы", _small, FerryUiArt.GoldTitle);
             }
             else if (GameSettings.BestTime > 0f)
             {
@@ -924,9 +864,9 @@ namespace Ferry.Game
                     _caption);
             }
 
-            if (GUI.Button(new Rect(w * 0.5f - 426f, card.y + 468f, 272f, 64f), "Обратный рейс [Space]", _btnStyle))
+            if (GUI.Button(new Rect(w * 0.5f - 426f, card.y + 468f, 272f, 64f), "Обратный рейс", _btnStyle))
                 StartReturnVoyage();
-            if (GUI.Button(new Rect(w * 0.5f - 136f, card.y + 468f, 272f, 64f), "Сначала [Enter]", _btnStyle))
+            if (GUI.Button(new Rect(w * 0.5f - 136f, card.y + 468f, 272f, 64f), "Заново", _btnStyle))
                 GameMenu.Reload(true);
             if (GUI.Button(new Rect(w * 0.5f + 154f, card.y + 468f, 272f, 64f), "Главное меню", _btnStyle))
                 GameMenu.Reload(false);

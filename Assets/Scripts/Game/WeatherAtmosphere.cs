@@ -7,12 +7,12 @@ namespace Ferry.Game
     {
         [SerializeField] private Transform target;
         [SerializeField] private Material rainMaterial;
-        [SerializeField] private float calmFog = 0.0165f;
-        [SerializeField] private float windyFog = 0.0225f;
+        [SerializeField] private float calmFog = 0.0115f;
+        [SerializeField] private float windyFog = 0.0165f;
 
         private static readonly int WindFactorId = Shader.PropertyToID("_FerryWindFactor");
-        private static readonly Color CalmFogColor = new Color(0.115f, 0.18f, 0.22f);
-        private static readonly Color WindyFogColor = new Color(0.095f, 0.155f, 0.205f);
+        private static readonly Color CalmFogColor = new Color(0.105f, 0.165f, 0.220f);
+        private static readonly Color WindyFogColor = new Color(0.088f, 0.140f, 0.190f);
 
         private ParticleSystem _drizzle;
         private ParticleSystem.EmissionModule _emission;

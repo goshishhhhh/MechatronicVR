@@ -25,6 +25,7 @@ namespace Ferry.XR
 
         private Texture2D _bgTex, _dividerTex, _trackTex, _fillTex;
         private Sprite _bgSprite, _dividerSprite, _trackSprite, _fillSprite;
+        private Font _uiFont;
 
         private void Awake()
         {
@@ -43,6 +44,10 @@ namespace Ferry.XR
             FerryUiArt.DestroySafely(_dividerTex);
             FerryUiArt.DestroySafely(_trackTex);
             FerryUiArt.DestroySafely(_fillTex);
+            if (_uiFont != null && _uiFont.hideFlags == HideFlags.DontSave)
+            {
+                Destroy(_uiFont);
+            }
         }
 
         private void MakePanel()
@@ -62,20 +67,20 @@ namespace Ferry.XR
             _bgImage.color = Color.white;
             _bgImage.raycastTarget = false;
 
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            _title = Label("Title", font, 34, FerryUiArt.GoldTitle, .80f, .96f, FontStyle.Bold);
+            _uiFont = FerryUiArt.CreateSerifFont(32);
+            _title = Label("Title", _uiFont, 34, FerryUiArt.GoldTitle, .80f, .96f, FontStyle.Bold);
             MakeDivider();
-            _body = Label("Content", font, 26, FerryUiArt.CreamText, .26f, .76f, FontStyle.Normal);
+            _body = Label("Content", _uiFont, 26, FerryUiArt.CreamText, .26f, .76f, FontStyle.Normal);
             MakeProgressBar();
-            _hint = Label("Controls", font, 19, FerryUiArt.MutedText, .03f, .16f, FontStyle.Normal);
+            _hint = Label("Controls", _uiFont, 19, FerryUiArt.MutedText, .03f, .16f, FontStyle.Normal);
         }
 
         private void BuildSprites()
         {
             _bgTex = FerryUiArt.MakeRoundedRect(64, 16,
-                new Color(0.055f, 0.105f, 0.155f, 0.96f),
-                new Color(0.022f, 0.048f, 0.082f, 0.98f),
-                FerryUiArt.Brass, 2, new Color(1f, 0.92f, 0.72f, 0.16f));
+                new Color(0.035f, 0.064f, 0.092f, 0.82f),
+                new Color(0.016f, 0.032f, 0.052f, 0.88f),
+                FerryUiArt.BrassSoft, 2, new Color(0.95f, 0.88f, 0.72f, 0.10f));
             _dividerTex = FerryUiArt.MakeDivider(256, 8, FerryUiArt.BrassSoft, FerryUiArt.GoldTitle);
             _trackTex = FerryUiArt.MakeRoundedRect(32, 8, FerryUiArt.TrackDark, FerryUiArt.TrackDark, FerryUiArt.BrassSoft, 1, Color.clear);
             _fillTex = FerryUiArt.MakeRoundedRect(32, 8, FerryUiArt.ButtonActiveTop, FerryUiArt.ButtonActiveBottom, Color.clear, 0, Color.clear);
@@ -195,16 +200,16 @@ namespace Ferry.XR
                 }
                 else
                 {
-                    _panel.sizeDelta = new Vector2(760f, 220f);
-                    _panel.localScale = Vector3.one * 0.00095f;
-                    SetAnchors(_title.rectTransform, 0.04f, 0.77f, 0.96f, 0.95f);
-                    SetAnchors(_dividerRect, 0.08f, 0.73f, 0.92f, 0.75f);
-                    SetAnchors(_body.rectTransform, 0.05f, 0.34f, 0.95f, 0.71f);
-                    SetAnchors(_progressBar, 0.10f, 0.22f, 0.90f, 0.29f);
-                    SetAnchors(_hint.rectTransform, 0.05f, 0.04f, 0.95f, 0.19f);
-                    _title.resizeTextMinSize = 18; _title.resizeTextMaxSize = 26;
-                    _body.resizeTextMinSize = 15; _body.resizeTextMaxSize = 22;
-                    _hint.resizeTextMinSize = 13; _hint.resizeTextMaxSize = 18;
+                    _panel.sizeDelta = new Vector2(680f, 185f);
+                    _panel.localScale = Vector3.one * 0.00088f;
+                    SetAnchors(_title.rectTransform, 0.05f, 0.74f, 0.95f, 0.94f);
+                    SetAnchors(_dividerRect, 0.10f, 0.70f, 0.90f, 0.72f);
+                    SetAnchors(_body.rectTransform, 0.05f, 0.34f, 0.95f, 0.68f);
+                    SetAnchors(_progressBar, 0.12f, 0.22f, 0.88f, 0.28f);
+                    SetAnchors(_hint.rectTransform, 0.05f, 0.05f, 0.95f, 0.19f);
+                    _title.resizeTextMinSize = 16; _title.resizeTextMaxSize = 24;
+                    _body.resizeTextMinSize = 14; _body.resizeTextMaxSize = 21;
+                    _hint.resizeTextMinSize = 12; _hint.resizeTextMaxSize = 17;
                 }
             }
 
@@ -215,11 +220,12 @@ namespace Ferry.XR
             else
             {
                 _menuActive = false;
-                _panel.localPosition = new Vector3(0f, 1.38f, 1.50f);
+                _panel.localPosition = new Vector3(0f, 1.36f, 1.50f);
                 _panel.localRotation = Quaternion.Euler(10f, 0f, 0f);
             }
 
             _bgImage.sprite = _bgSprite;
+            _bgImage.color = large ? Color.white : new Color(1f, 1f, 1f, 0.82f);
             float progress = !menu.ShowInHeadset
                 ? (voyage.IsIncidentActive ? voyage.IncidentProgress : voyage.DockProgress)
                 : 0f;
