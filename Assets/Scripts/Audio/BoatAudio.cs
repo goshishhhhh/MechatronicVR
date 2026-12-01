@@ -38,10 +38,13 @@ namespace Ferry.Audio
         private AudioSource _water;
         private AudioSource _wind;
         private AudioSource _music;
+        private AudioSource _motor;
+        private AudioClip _motorClip;
         private AudioSource[] _pool;
         private int _poolIndex;
         private float _nextCreak;
         private float _windSeed;
+        private float _motorSmooth;
 
         private void Awake()
         {
@@ -51,6 +54,8 @@ namespace Ferry.Audio
             _water = CreateLoop("WaterAmbience", waterAmbience, 0.5f);
             _wind = CreateLoop("WindAmbience", windAmbience, 0.3f);
             _music = CreateLoop("Music", music, musicVolume);
+            _motorClip = CreateMotorClip();
+            _motor = CreateLoop("MotorAmbience", _motorClip, 0f);
 
             _pool = new AudioSource[PoolSize];
             for (int i = 0; i < PoolSize; i++)
@@ -65,11 +70,34 @@ namespace Ferry.Audio
 
         private void OnDestroy()
         {
+            if (_motorClip != null)
+            {
+                Destroy(_motorClip);
+                _motorClip = null;
+            }
             if (Instance == this)
             {
                 Instance = null;
             }
 
+        }
+
+        private static AudioClip CreateMotorClip()
+        {
+            const int sampleRate = 22050;
+            const int samples = sampleRate;
+            var data = new float[samples];
+            for (int i = 0; i < samples; i++)
+            {
+                float t = i / (float)sampleRate;
+                float s1 = Mathf.Sin(2f * Mathf.PI * 82f * t);
+                float s2 = Mathf.Sin(2f * Mathf.PI * 164f * t) * 0.45f;
+                float s3 = Mathf.Sin(2f * Mathf.PI * 246f * t) * 0.2f;
+                data[i] = (s1 + s2 + s3) * 0.25f;
+            }
+            var clip = AudioClip.Create("ElectricMotorLoop", samples, 1, sampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
         }
 
         private AudioSource CreateSource(string name, float spatial, float maxDistance)
@@ -111,6 +139,14 @@ namespace Ferry.Audio
             AudioLevel.SetVolume(_wind, 0.18f + gust * 0.35f + speed01 * 0.3f + (windy ? 0.24f : 0f));
             _wind.pitch = windy ? 1.12f : 1f;
             AudioLevel.SetVolume(_music, musicVolume);
+
+            if (_motor != null)
+            {
+                float targetMotor = boat != null && boat.MotorActive && !GameMenu.IsBlocking ? boat.MotorThrottle : 0f;
+                _motorSmooth = Mathf.Lerp(_motorSmooth, targetMotor, 1f - Mathf.Exp(-8f * Time.deltaTime));
+                AudioLevel.SetVolume(_motor, _motorSmooth * 0.24f);
+                _motor.pitch = Mathf.Lerp(0.82f, 1.24f, _motorSmooth);
+            }
 
             if (!GameMenu.IsBlocking) UpdateHullCreak(speed01);
         }

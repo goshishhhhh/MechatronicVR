@@ -34,11 +34,12 @@ namespace Ferry.XR
             float left = _left.Read(handRig, oarRowing, XRNode.LeftHand, cal, dt);
             float right = _right.Read(handRig, oarRowing, XRNode.RightHand, cal, dt);
 
-            float oarForward = Mathf.Clamp((left + right) * 0.65f, -1f, 1f);
-            float oarTurn = Mathf.Clamp((left - right) * 1.15f, -1f, 1f);
+            float balance = Mathf.Clamp01(Mathf.Min(Mathf.Abs(left), Mathf.Abs(right)) * 2f);
+            float oarForward = Mathf.Clamp((left + right) * Mathf.Lerp(0.34f, 0.56f, balance), -1f, 1f);
+            float oarTurn = Mathf.Clamp((left - right) * 1.65f, -1f, 1f);
             float forward = Mathf.Clamp(oarForward + stick.y, -1f, 1f);
             float turn = Mathf.Clamp(oarTurn + stick.x, -1f, 1f);
-            return Vector2.ClampMagnitude(new Vector2(turn, forward), 1f);
+            return new Vector2(turn, forward);
         }
 
         public void ResetStroke()
@@ -53,12 +54,14 @@ namespace Ferry.XR
             private bool _hasPrev;
             private float _drive;
             private float _hapticCooldown;
+            private float _recoveryBlock;
 
             public void Reset()
             {
                 _hasPrev = false;
                 _drive = 0f;
                 _hapticCooldown = 0f;
+                _recoveryBlock = 0f;
             }
 
             public float Read(VRHandRig rig, Ferry.Boat.OarRowing oars, XRNode hand, Quaternion calibration, float dt)
@@ -94,6 +97,7 @@ namespace Ferry.XR
                 bool activeGrip = oars != null ? (isRight ? oars.RightOarHeld : oars.LeftOarHeld) : grabbed;
 
                 _hapticCooldown = Mathf.Max(0f, _hapticCooldown - dt);
+                _recoveryBlock = Mathf.Max(0f, _recoveryBlock - dt);
                 _drive = Mathf.MoveTowards(_drive, 0f, dt * (activeGrip ? 0.45f : 1.8f));
 
                 if (!tracked || !activeGrip)
@@ -119,13 +123,14 @@ namespace Ferry.XR
                 }
 
                 float pullSpeed = -delta.z / Mathf.Max(dt, 0.005f);
-                if (pullSpeed > 0.06f)
+                if (pullSpeed > 0.045f)
                 {
-                    float target = Mathf.Clamp(pullSpeed * 1.35f, 0.30f, 1.25f);
-                    _drive = Mathf.MoveTowards(_drive, target, dt * 5.0f);
+                    float target = Mathf.Clamp(pullSpeed * 1.45f, 0.32f, 1.25f);
+                    _drive = Mathf.MoveTowards(_drive, target, dt * 5.5f);
+                    _recoveryBlock = 0.45f;
                     TriggerFeedback(rig, isRight, 0.25f, 0.85f);
                 }
-                else if (pullSpeed < -0.08f)
+                else if (pullSpeed < -0.16f && _drive <= 0.10f && _recoveryBlock <= 0f)
                 {
                     float target = -Mathf.Clamp(-pullSpeed * 0.95f, 0.22f, 0.95f);
                     _drive = Mathf.MoveTowards(_drive, target, dt * 4.5f);

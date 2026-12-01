@@ -21,9 +21,13 @@ namespace Ferry.Boat
         [SerializeField, Min(0.1f)] private float drag = 0.75f;
 
         [Header("Поворот")]
-        [SerializeField, Min(1f)] private float maxTurnRate = 48f;
+        [SerializeField, Min(1f)] private float maxTurnRate = 56f;
         [Tooltip("Минимальная доля поворота на нулевой скорости, чтобы можно было развернуться на месте.")]
-        [SerializeField, Range(0f, 1f)] private float turnAtStandstill = 0.78f;
+        [SerializeField, Range(0f, 1f)] private float turnAtStandstill = 0.85f;
+
+        [Header("Электромотор")]
+        [SerializeField, Min(5f)] private float motorDurationSeconds = 32f;
+        [SerializeField, Range(0.2f, 1f)] private float motorPowerScale = 0.85f;
 
         private InputAction _move;
         private float _speed;
@@ -34,6 +38,18 @@ namespace Ferry.Boat
         // Поворот руля, -1..1 (положительный - вправо).
         public float TurnInput { get; private set; }
 
+        // Остаток заряда электромотора (0..1), включается при движении стиком.
+        public float MotorBattery { get; private set; } = 1f;
+        public bool MotorActive { get; private set; }
+        public float MotorThrottle { get; private set; }
+
+        public void RefillMotor()
+        {
+            MotorBattery = 1f;
+            MotorActive = false;
+            MotorThrottle = 0f;
+        }
+
         // Удар: оставить долю скорости (0 - остановиться, 1 - ничего не потерять).
         public void Bump(float speedKept) => _speed *= Mathf.Clamp01(speedKept);
 
@@ -42,10 +58,13 @@ namespace Ferry.Boat
         {
             _speed = 0f;
             TurnInput = 0f;
+            MotorActive = false;
+            MotorThrottle = 0f;
         }
 
         private void Awake()
         {
+            MotorBattery = 1f;
             if (boat == null)
             {
                 boat = GetComponent<BoatMotion>();
@@ -81,6 +100,8 @@ namespace Ferry.Boat
         {
             if (Ferry.Game.GameMenu.IsBlocking)
             {
+                MotorActive = false;
+                MotorThrottle = 0f;
                 motionRowing?.ResetStroke();
                 return;
             }
@@ -95,9 +116,34 @@ namespace Ferry.Boat
             {
                 input = ReadXrThumbsticks();
             }
+
+            bool gamepadUsed = Gamepad.current != null && Gamepad.current.leftStick.ReadValue().sqrMagnitude > 0.01f;
+            bool electricInput = !DesktopLook.Active || gamepadUsed;
+            if (electricInput && input.sqrMagnitude > 0.02f)
+            {
+                if (MotorBattery > 0f)
+                {
+                    MotorActive = true;
+                    MotorThrottle = Mathf.Clamp01(input.magnitude);
+                    MotorBattery = Mathf.MoveTowards(MotorBattery, 0f, MotorThrottle * dt / motorDurationSeconds);
+                    input = new Vector2(input.x, input.y * motorPowerScale);
+                }
+                else
+                {
+                    MotorActive = false;
+                    MotorThrottle = 0f;
+                    input = Vector2.zero;
+                }
+            }
+            else
+            {
+                MotorActive = false;
+                MotorThrottle = 0f;
+            }
+
             if (motionRowing != null)
                 input = motionRowing.Read(input, dt);
-            TurnInput = input.x;
+            TurnInput = Mathf.Clamp(input.x, -1f, 1f);
 
             float targetSpeed = input.y >= 0f ? input.y * maxForwardSpeed : input.y * maxReverseSpeed;
             float rate = Mathf.Abs(targetSpeed) > Mathf.Abs(_speed) ? acceleration : drag;

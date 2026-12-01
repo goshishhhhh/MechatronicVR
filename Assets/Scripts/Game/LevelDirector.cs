@@ -134,7 +134,8 @@ namespace Ferry.Game
                 offset.y = 0f;
                 float angle = Vector3.SignedAngle(_motion.Heading * Vector3.forward, offset, Vector3.up);
                 string direction = Mathf.Abs(angle) < 12f ? "↑ прямо" : angle < 0f ? "← левее" : "→ правее";
-                string route = $"{Mathf.RoundToInt(offset.magnitude)} м · {direction} · {RiverReach.Name(boat.transform.position.z)}";
+                int motorPct = boat != null ? Mathf.RoundToInt(boat.MotorBattery * 100f) : 100;
+                string route = $"{Mathf.RoundToInt(offset.magnitude)} м · {direction} · Мотор {motorPct}%";
                 if (ShowIncident) return IncidentText + "\n" + route;
                 if (HasRemark) return _remarkText + "\n" + route;
                 return route;
@@ -143,8 +144,10 @@ namespace Ferry.Game
         public string HeadsetHint => IsFinished ? "A — обратный рейс · Триггер — заново · Y — пауза"
             : ShowIncident && _incidentActive ? BalanceHint
             : _dockProgress > 0f ? $"Швартовка · {_dockProgress:P0}"
+            : boat != null && boat.MotorActive ? $"Электромотор работает · {Mathf.RoundToInt(boat.MotorBattery * 100f)}%"
+            : boat != null && boat.MotorBattery <= 0.005f ? "Электромотор разряжен — гребите вёслами!"
             : Approaching ? "Поворот: одно весло или стик · B — посадка · Y — пауза"
-            : "Grip/триггер — взять весло · 1 весло или стик — поворот";
+            : "Grip/триггер — взять весло · 1 весло — поворот";
         private string BalanceHint => "Сбавьте ход, пока зажигается фонарь";
 
         private void Start()
@@ -292,6 +295,7 @@ namespace Ferry.Game
             {
                 case State.ToPickup:
                     boat.enabled = true;
+                    boat.RefillMotor();
                     _running = true;
                     collision.ResetHits();
                     pickupDock.SetTargeted(true);
@@ -366,6 +370,7 @@ namespace Ferry.Game
             _remarkUntil = 0f;
             collision.ResetHits();
             balance.ResetBalance();
+            boat?.RefillMotor();
             BeginState(State.Boarding);
         }
 
@@ -754,9 +759,13 @@ namespace Ferry.Game
 
             Vector3 d = Target.BerthPosition - boat.transform.position;
             d.y = 0f;
+            int motorPct = boat != null ? Mathf.RoundToInt(boat.MotorBattery * 100f) : 100;
+            string motorInfo = boat != null && (boat.MotorActive || boat.MotorBattery < 0.995f)
+                ? $"  ·  мотор {motorPct}%"
+                : string.Empty;
             string sub = transferring
                 ? "Лодка ошвартована у причала"
-                : $"{RiverReach.Name(boat.transform.position.z)}  ·  {Mathf.RoundToInt(d.magnitude)} м  ·  {FormatTime(_elapsed)}  ·  ударов: {collision.Hits}";
+                : $"{RiverReach.Name(boat.transform.position.z)}  ·  {Mathf.RoundToInt(d.magnitude)} м  ·  {FormatTime(_elapsed)}  ·  ударов: {collision.Hits}{motorInfo}";
             GUI.Label(new Rect(textX, 72f, textW, 32f), sub, _small);
 
             if (_dockProgress > 0.01f && !transferring)
