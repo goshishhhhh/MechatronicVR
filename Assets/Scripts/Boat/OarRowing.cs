@@ -363,26 +363,19 @@ namespace Ferry.Boat
 
         private static bool IsOarBlocked(Transform pivot, Vector3 nominalOutboardWorld, bool wasBlocked)
         {
-            Vector2 dir2 = new Vector2(nominalOutboardWorld.x, nominalOutboardWorld.z);
-            float dirLen = dir2.magnitude;
-            if (dirLen < 0.001f) return false;
+            Vector3 flat = new Vector3(nominalOutboardWorld.x, 0f, nominalOutboardWorld.z);
+            if (flat.sqrMagnitude < 0.0001f) return false;
+            Vector3 dir = flat.normalized;
 
-            Vector2 u = dir2 / dirLen;
-            Vector2 a = new Vector2(pivot.position.x, pivot.position.z);
-            float segLen = 1.95f * dirLen;
-            float threshold = wasBlocked ? 0.28f : 0.14f;
+            Vector3 worldA = pivot.position + dir * 0.35f;
+            Vector3 worldB = pivot.position + dir * 1.66f;
+            float margin = wasBlocked ? 0.06f : 0.0f;
 
             var obstacles = Obstacle2D.All;
             for (int i = 0; i < obstacles.Count; i++)
             {
                 Obstacle2D obs = obstacles[i];
-                if (obs == null) continue;
-                Vector2 center = obs.Position;
-                Vector2 toObs = center - a;
-                float proj = Mathf.Clamp(Vector2.Dot(toObs, u), 0f, segLen);
-                Vector2 closest = a + u * proj;
-                float clearance = Vector2.Distance(center, closest) - obs.Radius;
-                if (clearance < threshold)
+                if (obs != null && obs.IntersectsSegmentXZ(worldA, worldB, margin))
                 {
                     return true;
                 }

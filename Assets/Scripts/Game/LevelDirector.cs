@@ -75,7 +75,7 @@ namespace Ferry.Game
         private static readonly int WalkingId = Animator.StringToHash("Walking");
         private static readonly int SeatedId = Animator.StringToHash("Seated");
 
-        private GUIStyle _title, _subtitle, _body, _small, _caption;
+        private GUIStyle _title, _subtitle, _body, _small, _caption, _hudLine;
         private GUIStyle _trackStyle, _fillStyle, _btnStyle;
         private bool _stylesReady;
         private Texture2D _pixel, _vignetteTex, _dividerTex, _trackTex, _fillTex;
@@ -629,12 +629,14 @@ namespace Ferry.Game
             _title = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 26, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             _subtitle = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 12, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             _body = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 13, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            _hudLine = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 13, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, wordWrap = false, clipping = TextClipping.Overflow };
             _small = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 11, alignment = TextAnchor.MiddleCenter, wordWrap = true };
             _caption = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 9, alignment = TextAnchor.MiddleCenter, wordWrap = true };
 
             _title.normal.textColor = Color.white;
             _subtitle.normal.textColor = Color.white;
             _body.normal.textColor = Color.white;
+            _hudLine.normal.textColor = Color.white;
             _small.normal.textColor = Color.white;
             _caption.normal.textColor = Color.white;
 
@@ -729,8 +731,10 @@ namespace Ferry.Game
                 string motorInfo = boat != null && (boat.MotorActive || boat.MotorBattery < 0.995f)
                     ? $"  ·  мотор {motorPct}%"
                     : string.Empty;
-                string line = $"{Target.StopName}  ·  {Mathf.RoundToInt(d.magnitude)} м{motorInfo}";
-                float textW = Mathf.Min(360f, _body.CalcSize(new GUIContent(line)).x + 6f);
+                string line = $"{Target.StopName} · {Mathf.RoundToInt(d.magnitude)} м{motorInfo}";
+                Vector2 sz = _hudLine.CalcSize(new GUIContent(line));
+                float textW = Mathf.Ceil(sz.x) + 4f;
+                float textH = Mathf.Max(26f, Mathf.Ceil(sz.y) + 4f);
                 const float dialSize = 24f;
                 const float gap = 8f;
                 float startX = w * 0.5f - (dialSize + gap + textW) * 0.5f;
@@ -744,7 +748,7 @@ namespace Ferry.Game
                 if (_arrowTex != null) GUI.DrawTexture(new Rect(center.x - 9f, center.y - 9f, 18f, 18f), _arrowTex);
                 GUI.matrix = saved;
 
-                FerryUiArt.DrawShadowedLabel(new Rect(startX + dialSize + gap, 11f, textW, 22f), line, _body, FerryUiArt.GoldTitle);
+                FerryUiArt.DrawShadowedLabel(new Rect(startX + dialSize + gap, 22f - textH * 0.5f, textW, textH), line, _hudLine, FerryUiArt.GoldTitle);
 
                 if (_dockProgress > 0.01f)
                 {
