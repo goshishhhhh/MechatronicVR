@@ -1741,8 +1741,8 @@ MonoBehaviour:
   maxReverseSpeed: 1.4
   acceleration: 1.35
   drag: 0.75
-  maxTurnRate: 38
-  turnAtStandstill: 0.3
+  maxTurnRate: 48
+  turnAtStandstill: 0.78
 --- !u!114 &184185107332379908
 MonoBehaviour:
   m_ObjectHideFlags: 0

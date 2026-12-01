@@ -34,9 +34,10 @@ namespace Ferry.XR
             float left = _left.Read(handRig, oarRowing, XRNode.LeftHand, cal, dt);
             float right = _right.Read(handRig, oarRowing, XRNode.RightHand, cal, dt);
 
-            if (stick.sqrMagnitude > 0.04f) return stick;
-            float forward = Mathf.Clamp((left + right) * 0.65f, -1f, 1f);
-            float turn = Mathf.Clamp((left - right) * 0.90f, -1f, 1f);
+            float oarForward = Mathf.Clamp((left + right) * 0.65f, -1f, 1f);
+            float oarTurn = Mathf.Clamp((left - right) * 1.15f, -1f, 1f);
+            float forward = Mathf.Clamp(oarForward + stick.y, -1f, 1f);
+            float turn = Mathf.Clamp(oarTurn + stick.x, -1f, 1f);
             return Vector2.ClampMagnitude(new Vector2(turn, forward), 1f);
         }
 

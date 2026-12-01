@@ -143,8 +143,8 @@ namespace Ferry.Game
         public string HeadsetHint => IsFinished ? "A — обратный рейс · Триггер — заново · Y — пауза"
             : ShowIncident && _incidentActive ? BalanceHint
             : _dockProgress > 0f ? $"Швартовка · {_dockProgress:P0}"
-            : Approaching ? "Сбавьте ход перед кольцом · B — посадка · Y — пауза"
-            : "Grip или триггер + тяните руки к себе — гребля";
+            : Approaching ? "Поворот: одно весло или стик · B — посадка · Y — пауза"
+            : "Grip/триггер — взять весло · 1 весло или стик — поворот";
         private string BalanceHint => "Сбавьте ход, пока зажигается фонарь";
 
         private void Start()

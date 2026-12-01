@@ -2,6 +2,7 @@ using Ferry.Water;
 using Ferry.XR;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.XR;
 
 namespace Ferry.Boat
 {
@@ -20,9 +21,9 @@ namespace Ferry.Boat
         [SerializeField, Min(0.1f)] private float drag = 0.75f;
 
         [Header("Поворот")]
-        [SerializeField, Min(1f)] private float maxTurnRate = 38f;
+        [SerializeField, Min(1f)] private float maxTurnRate = 48f;
         [Tooltip("Минимальная доля поворота на нулевой скорости, чтобы можно было развернуться на месте.")]
-        [SerializeField, Range(0f, 1f)] private float turnAtStandstill = 0.3f;
+        [SerializeField, Range(0f, 1f)] private float turnAtStandstill = 0.78f;
 
         private InputAction _move;
         private float _speed;
@@ -50,7 +51,7 @@ namespace Ferry.Boat
                 boat = GetComponent<BoatMotion>();
             }
 
-            _move = new InputAction("Move", InputActionType.Value);
+            _move = new InputAction("Move", InputActionType.Value, expectedControlType: "Vector2");
             _move.AddCompositeBinding("2DVector")
                 .With("Up", "<Keyboard>/w")
                 .With("Down", "<Keyboard>/s")
@@ -90,6 +91,10 @@ namespace Ferry.Boat
 
             float dt = Time.deltaTime;
             Vector2 input = Vector2.ClampMagnitude(_move.ReadValue<Vector2>(), 1f);
+            if (!DesktopLook.Active && input.sqrMagnitude < 0.01f)
+            {
+                input = ReadXrThumbsticks();
+            }
             if (motionRowing != null)
                 input = motionRowing.Read(input, dt);
             TurnInput = input.x;
@@ -105,6 +110,22 @@ namespace Ferry.Boat
 
             Vector3 forward = boat.Heading * Vector3.forward;
             transform.position += (forward * _speed + RiverReach.Flow(transform.position)) * dt;
+        }
+
+        private static Vector2 ReadXrThumbsticks()
+        {
+            Vector2 best = Vector2.zero;
+            var left = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
+            if (left.isValid && left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primary2DAxis, out Vector2 l))
+            {
+                best = l;
+            }
+            var right = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+            if (right.isValid && right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primary2DAxis, out Vector2 r) && r.sqrMagnitude > best.sqrMagnitude)
+            {
+                best = r;
+            }
+            return Vector2.ClampMagnitude(best, 1f);
         }
     }
 }

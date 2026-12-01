@@ -15,17 +15,26 @@ namespace Ferry.Boat
         private void Awake()
         {
             var body = new List<Renderer>();
-            foreach (var r in GetComponentsInChildren<Renderer>(true))
+            Transform ferrymanRoot = transform.Find("FerrymanSeat/Ferryman");
+            if (ferrymanRoot == null && headRenderers != null && headRenderers.Length > 0 && headRenderers[0] != null)
             {
-                bool isHead = false;
-                if (headRenderers != null)
+                ferrymanRoot = headRenderers[0].transform.parent;
+            }
+
+            if (ferrymanRoot != null && ferrymanRoot != transform)
+            {
+                foreach (var r in ferrymanRoot.GetComponentsInChildren<Renderer>(true))
                 {
-                    foreach (var hr in headRenderers)
+                    bool isHead = false;
+                    if (headRenderers != null)
                     {
-                        if (hr == r) { isHead = true; break; }
+                        foreach (var hr in headRenderers)
+                        {
+                            if (hr == r) { isHead = true; break; }
+                        }
                     }
+                    if (!isHead) body.Add(r);
                 }
-                if (!isHead) body.Add(r);
             }
             _bodyRenderers = body.ToArray();
         }
