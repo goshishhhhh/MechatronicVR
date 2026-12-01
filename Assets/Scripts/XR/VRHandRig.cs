@@ -1,10 +1,12 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.XR;
 using UnityEngine.XR;
 
 namespace Ferry.XR
 {
-    // Отслеживает контроллеры/руки в VR и показывает стилизованные кисти в лодке.
+    // Отслеживает кисти в VR через TrackedPoseDriver и XR.InputDevices.
     public sealed class VRHandRig : MonoBehaviour
     {
         [SerializeField] private Transform cameraOffset;
@@ -24,6 +26,24 @@ namespace Ferry.XR
         public Vector3 LeftLocalPos => _left.LocalPos;
         public Vector3 RightLocalPos => _right.LocalPos;
 
+        public string DiagnosticsText
+        {
+            get
+            {
+                if (DesktopLook.Active) return "VR руки: режим ПК (шлем не активен)";
+                var xrDevs = new List<string>();
+                var list = new List<UnityEngine.XR.InputDevice>();
+                InputDevices.GetDevices(list);
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if ((list[i].characteristics & InputDeviceCharacteristics.Controller) != 0)
+                        xrDevs.Add(list[i].name);
+                }
+                string devInfo = xrDevs.Count > 0 ? string.Join(", ", xrDevs) : "нет XR-устройств";
+                return $"VR: L={(_left.Tracked ? _left.LocalPos.ToString("F2") : "нет")} R={(_right.Tracked ? _right.LocalPos.ToString("F2") : "нет")}\nУстр: {devInfo}";
+            }
+        }
+
         private readonly HandState _left = new HandState();
         private readonly HandState _right = new HandState();
 
@@ -36,8 +56,8 @@ namespace Ferry.XR
             {
                 cameraOffset = transform.Find("Camera Offset") ?? transform;
             }
-            _left.Init(this, cameraOffset, XRNode.LeftHand, false, skinMaterial, sleeveMaterial);
-            _right.Init(this, cameraOffset, XRNode.RightHand, true, skinMaterial, sleeveMaterial);
+            _left.Init(cameraOffset, XRNode.LeftHand, false, skinMaterial, sleeveMaterial);
+            _right.Init(cameraOffset, XRNode.RightHand, true, skinMaterial, sleeveMaterial);
         }
 
         private void OnEnable()
@@ -76,17 +96,27 @@ namespace Ferry.XR
                 return;
             }
 
-            _left.UpdatePose();
-            _right.UpdatePose();
+            _left.UpdateState();
+            _right.UpdateState();
             AnyHandTracked = _left.Tracked || _right.Tracked;
         }
 
         public void SendHaptic(bool rightHand, float amplitude, float duration)
         {
-            var device = InputDevices.GetDeviceAtXRNode(rightHand ? XRNode.RightHand : XRNode.LeftHand);
-            if (device.isValid && device.TryGetHapticCapabilities(out HapticCapabilities caps) && caps.supportsImpulse)
+            var chars = InputDeviceCharacteristics.HeldInHand |
+                (rightHand ? InputDeviceCharacteristics.Right : InputDeviceCharacteristics.Left);
+            var devices = new List<UnityEngine.XR.InputDevice>();
+            InputDevices.GetDevicesWithCharacteristics(chars, devices);
+            if (devices.Count == 0)
             {
-                device.SendHapticImpulse(0, amplitude, duration);
+                devices.Add(InputDevices.GetDeviceAtXRNode(rightHand ? XRNode.RightHand : XRNode.LeftHand));
+            }
+            for (int i = 0; i < devices.Count; i++)
+            {
+                if (devices[i].isValid && devices[i].TryGetHapticCapabilities(out HapticCapabilities caps) && caps.supportsImpulse)
+                {
+                    devices[i].SendHapticImpulse(0, amplitude, duration);
+                }
             }
         }
 
@@ -94,13 +124,14 @@ namespace Ferry.XR
         {
             private XRNode _node;
             private bool _isRight;
+            private Vector3 _restingPos;
             private Transform _fingersPivot;
+            private TrackedPoseDriver _driver;
             private InputAction _posAction;
             private InputAction _rotAction;
-            private InputAction _trackedAction;
             private InputAction _gripAction;
             private InputAction _triggerAction;
-            private bool _hasPose;
+            private readonly List<UnityEngine.XR.InputDevice> _foundDevices = new List<UnityEngine.XR.InputDevice>();
 
             public Transform Root { get; private set; }
             public bool Tracked { get; private set; }
@@ -108,49 +139,58 @@ namespace Ferry.XR
             public float GrabValue { get; private set; }
             public Vector3 LocalPos { get; private set; }
 
-            public void Init(VRHandRig owner, Transform parent, XRNode node, bool isRight, Material skinMat, Material sleeveMat)
+            public void Init(Transform parent, XRNode node, bool isRight, Material skinMat, Material sleeveMat)
             {
                 _node = node;
                 _isRight = isRight;
                 string tag = isRight ? "RightHand" : "LeftHand";
+                _restingPos = new Vector3(isRight ? 0.28f : -0.28f, -0.35f, 0.35f);
 
-                var rootGo = new GameObject(isRight ? "RightHand" : "LeftHand");
+                var rootGo = new GameObject(tag);
                 Root = rootGo.transform;
                 Root.SetParent(parent, false);
-                LocalPos = new Vector3(isRight ? 0.28f : -0.28f, -0.35f, 0.35f);
-                Root.localPosition = LocalPos;
+                LocalPos = _restingPos;
+                Root.localPosition = _restingPos;
                 Root.localRotation = Quaternion.identity;
 
-                CreatePart("Sleeve", Root, new Vector3(0f, -0.01f, -0.08f), new Vector3(0.068f, 0.056f, 0.09f), sleeveMat);
-                CreatePart("Palm", Root, new Vector3(0f, 0f, -0.01f), new Vector3(0.072f, 0.032f, 0.085f), skinMat);
+                CreatePart("Sleeve", Root, new Vector3(0f, -0.01f, -0.09f), new Vector3(0.075f, 0.060f, 0.10f), sleeveMat);
+                CreatePart("Palm", Root, new Vector3(0f, 0f, -0.01f), new Vector3(0.085f, 0.036f, 0.095f), skinMat);
                 float thumbSign = isRight ? -1f : 1f;
-                var thumb = CreatePart("Thumb", Root, new Vector3(thumbSign * 0.044f, 0.004f, 0.01f), new Vector3(0.022f, 0.022f, 0.05f), skinMat);
+                var thumb = CreatePart("Thumb", Root, new Vector3(thumbSign * 0.050f, 0.005f, 0.012f), new Vector3(0.025f, 0.025f, 0.056f), skinMat);
                 thumb.localRotation = Quaternion.Euler(0f, thumbSign * 26f, 0f);
 
                 var pivotGo = new GameObject("FingersPivot");
                 _fingersPivot = pivotGo.transform;
                 _fingersPivot.SetParent(Root, false);
-                _fingersPivot.localPosition = new Vector3(0f, 0.002f, 0.032f);
-                CreatePart("Fingers", _fingersPivot, new Vector3(0f, 0f, 0.032f), new Vector3(0.068f, 0.024f, 0.065f), skinMat);
+                _fingersPivot.localPosition = new Vector3(0f, 0.002f, 0.036f);
+                CreatePart("Fingers", _fingersPivot, new Vector3(0f, 0f, 0.036f), new Vector3(0.080f, 0.028f, 0.075f), skinMat);
 
-                _posAction = new InputAction(tag + "Pos", InputActionType.Value);
+                _posAction = new InputAction(tag + "Pos", InputActionType.PassThrough, expectedControlType: "Vector3");
                 _posAction.AddBinding($"<XRController>{{{tag}}}/devicePosition");
                 _posAction.AddBinding($"<XRController>{{{tag}}}/pointerPosition");
                 _posAction.AddBinding($"<XRController>{{{tag}}}/aimPosition");
+                _posAction.AddBinding($"<OculusTouchController>{{{tag}}}/devicePosition");
+                _posAction.AddBinding($"<MetaQuestTouchPlusController>{{{tag}}}/devicePosition");
 
-                _rotAction = new InputAction(tag + "Rot", InputActionType.Value);
+                _rotAction = new InputAction(tag + "Rot", InputActionType.PassThrough, expectedControlType: "Quaternion");
                 _rotAction.AddBinding($"<XRController>{{{tag}}}/deviceRotation");
                 _rotAction.AddBinding($"<XRController>{{{tag}}}/pointerRotation");
                 _rotAction.AddBinding($"<XRController>{{{tag}}}/aimRotation");
+                _rotAction.AddBinding($"<OculusTouchController>{{{tag}}}/deviceRotation");
+                _rotAction.AddBinding($"<MetaQuestTouchPlusController>{{{tag}}}/deviceRotation");
 
-                _trackedAction = new InputAction(tag + "Tracked", InputActionType.Button);
-                _trackedAction.AddBinding($"<XRController>{{{tag}}}/isTracked");
+                _driver = rootGo.AddComponent<TrackedPoseDriver>();
+                _driver.trackingType = TrackedPoseDriver.TrackingType.RotationAndPosition;
+                _driver.updateType = TrackedPoseDriver.UpdateType.UpdateAndBeforeRender;
+                _driver.ignoreTrackingState = true;
+                _driver.positionInput = new InputActionProperty(_posAction);
+                _driver.rotationInput = new InputActionProperty(_rotAction);
 
-                _gripAction = new InputAction(tag + "Grip", InputActionType.Value);
+                _gripAction = new InputAction(tag + "Grip", InputActionType.PassThrough, expectedControlType: "Axis");
                 _gripAction.AddBinding($"<XRController>{{{tag}}}/grip");
                 _gripAction.AddBinding($"<XRController>{{{tag}}}/gripPressed");
 
-                _triggerAction = new InputAction(tag + "Trigger", InputActionType.Value);
+                _triggerAction = new InputAction(tag + "Trigger", InputActionType.PassThrough, expectedControlType: "Axis");
                 _triggerAction.AddBinding($"<XRController>{{{tag}}}/trigger");
                 _triggerAction.AddBinding($"<XRController>{{{tag}}}/triggerPressed");
             }
@@ -171,16 +211,16 @@ namespace Ferry.XR
             {
                 _posAction?.Enable();
                 _rotAction?.Enable();
-                _trackedAction?.Enable();
                 _gripAction?.Enable();
                 _triggerAction?.Enable();
+                if (_driver != null) _driver.enabled = true;
             }
 
             public void Disable()
             {
+                if (_driver != null) _driver.enabled = false;
                 _posAction?.Disable();
                 _rotAction?.Disable();
-                _trackedAction?.Disable();
                 _gripAction?.Disable();
                 _triggerAction?.Disable();
             }
@@ -189,7 +229,6 @@ namespace Ferry.XR
             {
                 _posAction?.Dispose();
                 _rotAction?.Dispose();
-                _trackedAction?.Dispose();
                 _gripAction?.Dispose();
                 _triggerAction?.Dispose();
             }
@@ -205,66 +244,65 @@ namespace Ferry.XR
                 }
             }
 
-            public void UpdatePose()
+            public void UpdateState()
             {
                 if (Root == null) return;
                 if (!Root.gameObject.activeSelf) Root.gameObject.SetActive(true);
 
-                Vector3 pos = _posAction.ReadValue<Vector3>();
-                Quaternion rot = _rotAction.ReadValue<Quaternion>();
-                bool sysTracked = _trackedAction.IsPressed() || pos.sqrMagnitude > 0.0001f;
+                // Если TrackedPoseDriver ещё не сдвинул кисть с дефолтной точки, берём позу из XR.InputDevices.
+                Vector3 driverPos = Root.localPosition;
+                bool driverMoved = (driverPos - _restingPos).sqrMagnitude > 0.00001f && driverPos.sqrMagnitude > 0.0001f;
+
                 float grip = _gripAction.ReadValue<float>();
                 float trig = _triggerAction.ReadValue<float>();
+                bool xrTracked = driverMoved;
 
-                var xrDev = InputDevices.GetDeviceAtXRNode(_node);
-                if (xrDev.isValid)
+                var dev = FindXrHand();
+                if (dev.isValid)
                 {
-                    if (!sysTracked &&
-                        xrDev.TryGetFeatureValue(UnityEngine.XR.CommonUsages.devicePosition, out Vector3 xrPos) &&
+                    if (!driverMoved &&
+                        dev.TryGetFeatureValue(UnityEngine.XR.CommonUsages.devicePosition, out Vector3 xrPos) &&
                         xrPos.sqrMagnitude > 0.0001f)
                     {
-                        pos = xrPos;
-                        if (xrDev.TryGetFeatureValue(UnityEngine.XR.CommonUsages.deviceRotation, out Quaternion xrRot))
+                        Root.localPosition = xrPos;
+                        if (dev.TryGetFeatureValue(UnityEngine.XR.CommonUsages.deviceRotation, out Quaternion xrRot))
                         {
-                            rot = xrRot;
+                            Root.localRotation = xrRot;
                         }
-                        sysTracked = true;
+                        xrTracked = true;
                     }
-                    if (grip < 0.01f && xrDev.TryGetFeatureValue(UnityEngine.XR.CommonUsages.grip, out float xrGrip))
+                    if (grip < 0.01f && dev.TryGetFeatureValue(UnityEngine.XR.CommonUsages.grip, out float xrGrip))
                     {
                         grip = xrGrip;
                     }
-                    if (trig < 0.01f && xrDev.TryGetFeatureValue(UnityEngine.XR.CommonUsages.trigger, out float xrTrig))
+                    if (trig < 0.01f && dev.TryGetFeatureValue(UnityEngine.XR.CommonUsages.trigger, out float xrTrig))
                     {
                         trig = xrTrig;
                     }
                 }
 
-                Tracked = sysTracked;
-                if (sysTracked)
-                {
-                    _hasPose = true;
-                    LocalPos = pos;
-                    Root.localPosition = pos;
-                    if (rot.x != 0f || rot.y != 0f || rot.z != 0f || rot.w != 0f)
-                    {
-                        Root.localRotation = rot;
-                    }
-                }
-                else if (!_hasPose)
-                {
-                    LocalPos = new Vector3(_isRight ? 0.28f : -0.28f, -0.35f, 0.35f);
-                    Root.localPosition = LocalPos;
-                    Root.localRotation = Quaternion.identity;
-                }
+                Tracked = xrTracked;
+                LocalPos = Root.localPosition;
 
                 GrabValue = Mathf.Clamp01(Mathf.Max(grip, trig));
-                Grabbed = GrabValue >= 0.35f;
+                Grabbed = GrabValue >= 0.30f;
 
                 if (_fingersPivot != null)
                 {
                     _fingersPivot.localRotation = Quaternion.Euler(GrabValue * 58f, 0f, 0f);
                 }
+            }
+
+            private UnityEngine.XR.InputDevice FindXrHand()
+            {
+                var d = InputDevices.GetDeviceAtXRNode(_node);
+                if (d.isValid) return d;
+
+                var chars = InputDeviceCharacteristics.HeldInHand |
+                    (_isRight ? InputDeviceCharacteristics.Right : InputDeviceCharacteristics.Left);
+                _foundDevices.Clear();
+                InputDevices.GetDevicesWithCharacteristics(chars, _foundDevices);
+                return _foundDevices.Count > 0 ? _foundDevices[0] : default;
             }
         }
     }

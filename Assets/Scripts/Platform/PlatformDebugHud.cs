@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Ferry.Platform
 {
-    // Экранная панель отладки платформы, bHaptics и VR-рук (F1 - показать/скрыть).
+    // Экранная панель отладки платформы (UDP/COM/2DOF), bHaptics и VR-рук (F1).
     public class PlatformDebugHud : MonoBehaviour
     {
         [SerializeField] private PlatformBridge bridge;
@@ -16,8 +16,10 @@ namespace Ferry.Platform
         [SerializeField] private bool visible;
 
         private VRHandRig _hands;
+        private string _ipEdit;
+        private string _portEdit;
         private Texture2D _pixel, _cardTex, _dividerTex, _trackTex, _fillTex, _btnNormalTex, _btnHoverTex;
-        private GUIStyle _cardStyle, _trackStyle, _fillStyle, _headerStyle, _labelStyle, _btnStyle;
+        private GUIStyle _cardStyle, _trackStyle, _fillStyle, _headerStyle, _labelStyle, _btnStyle, _fieldStyle;
 
         private void Awake()
         {
@@ -34,6 +36,9 @@ namespace Ferry.Platform
                 var camera = Camera.main;
                 head = camera != null ? camera.transform : null;
             }
+
+            _ipEdit = GameSettings.PlatformIp;
+            _portEdit = GameSettings.PlatformPort.ToString();
         }
 
         private void OnDestroy()
@@ -65,7 +70,7 @@ namespace Ferry.Platform
             _fillStyle.normal.background = _fillTex;
             _headerStyle = new GUIStyle(GUI.skin.label) { fontSize = 13, fontStyle = FontStyle.Bold };
             _headerStyle.normal.textColor = FerryUiArt.GoldTitle;
-            _labelStyle = new GUIStyle(GUI.skin.label) { fontSize = 12 };
+            _labelStyle = new GUIStyle(GUI.skin.label) { fontSize = 12, wordWrap = true };
             _labelStyle.normal.textColor = FerryUiArt.CreamText;
             _btnStyle = new GUIStyle(GUI.skin.button)
             {
@@ -81,6 +86,8 @@ namespace Ferry.Platform
             _btnStyle.hover.textColor = FerryUiArt.GoldTitle;
             _btnStyle.active.background = _btnHoverTex;
             _btnStyle.active.textColor = FerryUiArt.GoldTitle;
+
+            _fieldStyle = new GUIStyle(GUI.skin.textField) { fontSize = 12, alignment = TextAnchor.MiddleLeft };
         }
 
         private void Update()
@@ -109,75 +116,89 @@ namespace Ferry.Platform
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             GUI.depth = -200;
 
-            const float w = 356f;
-            const float h = 598f;
+            const float w = 368f;
+            const float h = 668f;
             if (Event.current.type == EventType.Repaint)
             {
                 _cardStyle.Draw(new Rect(14f, 14f, w, h), false, false, false, false);
                 GUI.DrawTexture(new Rect(24f, 40f, w - 20f, 6f), _dividerTex);
             }
 
+            string shmTag = bridge.ShmActive ? "+2DOF" : "";
             string mode = bridge.SendToHardware
-                ? $"Futurift UDP {bridge.EndpointText} ({bridge.SendRateHz} Гц)"
-                : bridge.LabMode ? $"Futurift выключен · F2 ({bridge.EndpointText})" : "Симуляция платформы (редактор)";
+                ? $"{bridge.TransportText} {shmTag} ({bridge.SendRateHz} Гц)"
+                : bridge.LabMode ? $"Платформа выкл · F2 ({bridge.TransportText})" : "Симуляция платформы (редактор)";
             GUI.Label(new Rect(26, 18, w - 24, 22), mode, _headerStyle);
 
-            Bar(new Rect(26, 70, w - 24, 12), "Pitch платформы", bridge.Pitch, bridge.PitchLimits.x, bridge.PitchLimits.y);
-            Bar(new Rect(26, 110, w - 24, 12), "Roll платформы", bridge.Roll, -bridge.RollLimit, bridge.RollLimit);
+            Bar(new Rect(26, 68, w - 24, 12), "Pitch платформы", bridge.Pitch, bridge.PitchLimits.x, bridge.PitchLimits.y);
+            Bar(new Rect(26, 108, w - 24, 12), "Roll платформы", bridge.Roll, -bridge.RollLimit, bridge.RollLimit);
 
             string angles = boat != null
                 ? $"Лодка: pitch {boat.PitchDeg:0.0}°  roll {boat.RollDeg:0.0}°"
                 : "Лодка: не найдена";
-            GUI.Label(new Rect(26, 134, w - 24, 20), angles, _labelStyle);
+            GUI.Label(new Rect(26, 130, w - 24, 18), angles, _labelStyle);
 
             string hmd = head != null
-                ? $"Шлем (локально): pitch {Axis(head.localEulerAngles.x):0.0}°  roll {Axis(head.localEulerAngles.z):0.0}°"
+                ? $"Шлем: pitch {Axis(head.localEulerAngles.x):0.0}°  roll {Axis(head.localEulerAngles.z):0.0}°"
                 : "Шлем: не найден";
-            GUI.Label(new Rect(26, 154, w - 24, 20), hmd, _labelStyle);
+            GUI.Label(new Rect(26, 148, w - 24, 18), hmd, _labelStyle);
 
-            string handsText = DesktopLook.Active
-                ? "VR руки: режим ПК (шлем не активен)"
-                : _hands != null
-                    ? $"VR руки: L={(_hands.LeftTracked ? "OK" : "нет")}  R={(_hands.RightTracked ? "OK" : "нет")}"
-                    : "VR руки: не найдены";
-            GUI.Label(new Rect(26, 174, w - 24, 20), handsText, _labelStyle);
+            string handsText = _hands != null ? _hands.DiagnosticsText : "VR руки: компонент не найден";
+            GUI.Label(new Rect(26, 168, w - 24, 38), handsText, _labelStyle);
+
+            string shmLine = bridge.ShmActive ? "2DOF SharedMem: подключён (2DOFMemoryDataGrabber)"
+                : !string.IsNullOrEmpty(bridge.ShmError) ? "2DOF SharedMem: " + bridge.ShmError : "2DOF SharedMem: выкл";
+            GUI.Label(new Rect(26, 208, w - 24, 18), shmLine, _labelStyle);
 
             if (!string.IsNullOrEmpty(bridge.LastError))
             {
                 GUI.color = FerryUiArt.DangerRed;
-                GUI.Label(new Rect(26, 196, w - 24, 20), "Ошибка отправки: " + bridge.LastError, _labelStyle);
+                GUI.Label(new Rect(26, 226, w - 24, 18), "Ошибка канала: " + bridge.LastError, _labelStyle);
                 GUI.color = Color.white;
             }
 
             if (haptics != null)
             {
-                GUI.Label(new Rect(26, 218, w - 24, 20), haptics.StatusText, _labelStyle);
-                GUI.Label(new Rect(26, 238, w - 24, 20), $"Последний импульс: {haptics.LastEvent}", _labelStyle);
+                GUI.Label(new Rect(26, 246, w - 24, 18), haptics.StatusText, _labelStyle);
+                GUI.Label(new Rect(26, 264, w - 24, 18), $"Последний импульс: {haptics.LastEvent}", _labelStyle);
             }
 
-            string udpBtn = bridge.SendToHardware ? "Futurift UDP: ВКЛ [F2]" : "Futurift UDP: ВЫКЛ [F2]";
-            if (GUI.Button(new Rect(26, 264, 326, 28), udpBtn, _btnStyle))
+            string chanBtn = $"Канал: {bridge.TransportText}  [сменить / COM]";
+            if (GUI.Button(new Rect(26, 288, w - 24, 26), chanBtn, _btnStyle))
+                bridge.CycleComPort();
+
+            GUI.Label(new Rect(26, 320, 26, 22), "IP:", _labelStyle);
+            _ipEdit = GUI.TextField(new Rect(52, 319, 138, 24), _ipEdit ?? "127.0.0.1", _fieldStyle);
+            GUI.Label(new Rect(196, 320, 38, 22), "Порт:", _labelStyle);
+            _portEdit = GUI.TextField(new Rect(236, 319, 64, 24), _portEdit ?? "6065", _fieldStyle);
+            if (GUI.Button(new Rect(306, 319, 64, 24), "OK", _btnStyle))
+            {
+                if (int.TryParse(_portEdit, out int p)) bridge.SetUdp(_ipEdit, p);
+            }
+
+            string udpBtn = bridge.SendToHardware ? "Платформа: ВКЛ [F2]" : "Платформа: ВЫКЛ [F2]";
+            if (GUI.Button(new Rect(26, 350, w - 24, 26), udpBtn, _btnStyle))
                 bridge.SetHardware(!bridge.SendToHardware);
 
-            if (GUI.Button(new Rect(26, 298, 158, 28), $"Pitch: {(bridge.InvertPitch ? "инверсия" : "обычно")}", _btnStyle))
+            if (GUI.Button(new Rect(26, 382, 166, 26), $"Pitch: {(bridge.InvertPitch ? "инверсия" : "обычно")}", _btnStyle))
                 bridge.InvertPitch = !bridge.InvertPitch;
-            if (GUI.Button(new Rect(194, 298, 158, 28), $"Roll: {(bridge.InvertRoll ? "инверсия" : "обычно")}", _btnStyle))
+            if (GUI.Button(new Rect(202, 382, 168, 26), $"Roll: {(bridge.InvertRoll ? "инверсия" : "обычно")}", _btnStyle))
                 bridge.InvertRoll = !bridge.InvertRoll;
 
-            string testLabel = bridge.IsTestingAxes ? $"Стоп ({bridge.AxisTestLabel})" : "Тест осей ±3° [F4]";
-            if (GUI.Button(new Rect(26, 332, 326, 28), testLabel, _btnStyle))
+            string testLabel = bridge.IsTestingAxes ? $"Стоп ({bridge.AxisTestLabel})" : "Тест осей ±5° [F4]";
+            if (GUI.Button(new Rect(26, 414, w - 24, 26), testLabel, _btnStyle))
             {
                 if (bridge.IsTestingAxes) bridge.StopAxisTest();
                 else bridge.StartAxisTest();
             }
 
-            if (GUI.Button(new Rect(26, 366, 326, 28), "Тест жилета bHaptics [F3]", _btnStyle))
+            if (GUI.Button(new Rect(26, 446, w - 24, 26), "Тест жилета bHaptics [F3]", _btnStyle))
             {
                 haptics?.PlayTestPulse();
             }
 
-            GUI.Label(new Rect(26, 404, w - 24, 180),
-                "Ход: WASD, стрелки, стик\nВ VR: Grip/триггер + тянуть руки к себе\nПКМ - обзор · C - смена вида\nF11 - полный экран · Esc - пауза\nR / B - калибровка посадки\nM - звук · F1 - скрыть панель\nF2 - Futurift · F3 - bHaptics · F4 - тест осей", _labelStyle);
+            GUI.Label(new Rect(26, 480, w - 24, 190),
+                "Ход: WASD, стрелки, стик\nВ VR: тянуть руки к себе (с Grip/триггером и без)\nПКМ - обзор · C - смена вида · F11 - экран\nR / B - сброс посадки · M - звук · Esc - пауза\nF1 - скрыть · F2 - платформа · F3 - жилет · F4 - тест осей", _labelStyle);
             GUI.matrix = saved;
         }
 

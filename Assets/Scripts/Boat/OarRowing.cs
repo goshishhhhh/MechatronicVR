@@ -26,6 +26,9 @@ namespace Ferry.Boat
         [SerializeField, Min(0.5f)] private float bladeDistance = 1.50f;
         [SerializeField] private float splashRate = 40f;
 
+        [Header("Хват вёсел в VR")]
+        [SerializeField, Min(0.15f)] private float vrGrabRadius = 0.48f;
+
         private Transform _handLeft;
         private Transform _handRight;
         private Ferry.XR.VRHandRig _vrHands;
@@ -41,6 +44,9 @@ namespace Ferry.Boat
         private float _tuckRight;
         private Quaternion _smoothSpine = Quaternion.identity;
         private Quaternion _smoothHead = Quaternion.identity;
+
+        public bool LeftOarHeld { get; private set; }
+        public bool RightOarHeld { get; private set; }
 
         private void Start()
         {
@@ -94,22 +100,73 @@ namespace Ferry.Boat
         // После аниматора: дыхание гребца, поворот корпуса и следование вёсел за руками.
         private void LateUpdate()
         {
-            if (GameMenu.IsBlocking) return;
+            if (GameMenu.IsBlocking)
+            {
+                LeftOarHeld = false;
+                RightOarHeld = false;
+                return;
+            }
+
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (dt > 0f) ApplyUpperBodyMotion(dt);
 
             bool useVr = !Ferry.XR.DesktopLook.Active && _vrHands != null;
-            Transform rightTarget = useVr && _vrHands.RightTracked && _vrHands.RightHandTransform != null
-                ? _vrHands.RightHandTransform
-                : _handRight;
-            Transform leftTarget = useVr && _vrHands.LeftTracked && _vrHands.LeftHandTransform != null
-                ? _vrHands.LeftHandTransform
-                : _handLeft;
+            if (useVr)
+            {
+                RightOarHeld = UpdateVrOar(rightPivot, _vrHands.RightHandTransform, _vrHands.RightTracked, _vrHands.RightGrabbed, +1f, RightOarHeld, _inWaterRight, ref _featherRight, ref _tuckRight, dt);
+                LeftOarHeld = UpdateVrOar(leftPivot, _vrHands.LeftHandTransform, _vrHands.LeftTracked, _vrHands.LeftGrabbed, -1f, LeftOarHeld, _inWaterLeft, ref _featherLeft, ref _tuckLeft, dt);
+            }
+            else
+            {
+                RightOarHeld = false;
+                LeftOarHeld = false;
+                Follow(rightPivot, _handRight, +1f, false, _inWaterRight, ref _featherRight, ref _tuckRight, dt);
+                Follow(leftPivot, _handLeft, -1f, false, _inWaterLeft, ref _featherLeft, ref _tuckLeft, dt);
+            }
 
-            Follow(rightPivot, rightTarget, +1f, useVr && rightTarget == _vrHands?.RightHandTransform, _inWaterRight, ref _featherRight, ref _tuckRight, dt);
-            Follow(leftPivot, leftTarget, -1f, useVr && leftTarget == _vrHands?.LeftHandTransform, _inWaterLeft, ref _featherLeft, ref _tuckLeft, dt);
             Splash(rightPivot, _splashRight, +1f, _tuckRight, ref _inWaterRight);
             Splash(leftPivot, _splashLeft, -1f, _tuckLeft, ref _inWaterLeft);
+        }
+
+        private bool UpdateVrOar(
+            Transform pivot,
+            Transform hand,
+            bool tracked,
+            bool pressing,
+            float side,
+            bool wasHeld,
+            bool inWater,
+            ref float feather,
+            ref float tuck,
+            float dt)
+        {
+            if (pivot == null)
+            {
+                return false;
+            }
+
+            if (tracked && hand != null && pressing)
+            {
+                if (!wasHeld)
+                {
+                    Vector3 handlePos = pivot.TransformPoint(new Vector3(-side * 0.46f, 0f, 0f));
+                    if (Vector3.Distance(hand.position, handlePos) > vrGrabRadius)
+                    {
+                        Vector3 waitingDir = new Vector3(side * 0.92f, -0.10f, -0.38f).normalized;
+                        ApplyOarPose(pivot, waitingDir, side, inWater, ref feather, ref tuck, dt, 6f);
+                        return false;
+                    }
+
+                    _vrHands.SendHaptic(side > 0f, 0.35f, 0.08f);
+                }
+
+                Follow(pivot, hand, side, true, inWater, ref feather, ref tuck, dt);
+                return true;
+            }
+
+            Vector3 restDir = new Vector3(side * 0.92f, -0.10f, -0.38f).normalized;
+            ApplyOarPose(pivot, restDir, side, inWater, ref feather, ref tuck, dt, 6f);
+            return false;
         }
 
         private void ApplyUpperBodyMotion(float dt)
@@ -235,6 +292,20 @@ namespace Ferry.Boat
             }
 
             Vector3 nominal = outboard.normalized;
+            ApplyOarPose(pivot, nominal, side, inWater, ref feather, ref tuck, dt, isVrHand ? 22f : 0f);
+        }
+
+        private static void ApplyOarPose(
+            Transform pivot,
+            Vector3 nominal,
+            float side,
+            bool inWater,
+            ref float feather,
+            ref float tuck,
+            float dt,
+            float followSpeed)
+        {
+            Transform parent = pivot.parent;
             float targetTuck = ComputeObstacleTuck(pivot, parent.TransformDirection(nominal));
             tuck = dt > 0f
                 ? Mathf.MoveTowards(tuck, targetTuck, (targetTuck > tuck ? 12f : 4.5f) * dt)
@@ -248,7 +319,10 @@ namespace Ferry.Boat
             feather = dt > 0f ? Mathf.Lerp(feather, targetFeather, 1f - Mathf.Exp(-10f * dt)) : targetFeather;
             Quaternion featherRot = Quaternion.AngleAxis(feather, new Vector3(side, 0f, 0f));
 
-            pivot.localRotation = baseRot * featherRot;
+            Quaternion targetRot = baseRot * featherRot;
+            pivot.localRotation = followSpeed > 0f && dt > 0f
+                ? Quaternion.Slerp(pivot.localRotation, targetRot, 1f - Mathf.Exp(-followSpeed * dt))
+                : targetRot;
         }
 
         private static float ComputeObstacleTuck(Transform pivot, Vector3 nominalOutboardWorld)

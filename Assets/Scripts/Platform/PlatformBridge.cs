@@ -1,4 +1,6 @@
 using System;
+using System.IO.MemoryMappedFiles;
+using System.IO.Ports;
 using Ferry.Boat;
 using Ferry.Game;
 using Futurift;
@@ -8,7 +10,7 @@ using UnityEngine;
 
 namespace Ferry.Platform
 {
-    // Передаёт наклон лодки платформе Futurift. В редакторе работает как симулятор углов.
+    // Передаёт углы лодки платформе: Futurift (UDP/COM) и общую память 2DOF (2DOFMemoryDataGrabber).
     public class PlatformBridge : MonoBehaviour
     {
         [Header("Источник")]
@@ -20,14 +22,15 @@ namespace Ferry.Platform
         [SerializeField] private int port = 6065;
         [Tooltip("Частота отправки команд платформе, Гц.")]
         [SerializeField, Range(10, 60)] private int sendRateHz = 40;
-        private const float SafeAngle = 6f;
-        private const float SafeRate = 10f;
-        private const float TestAngle = 3f;
+        private const float SafeAngle = 10f;
+        private const float SafeRate = 18f;
+        private const float TestAngle = 5f;
         private const float TestDuration = 10.4f;
+        private const string ShmMapName = "2DOFMemoryDataGrabber";
 
         [Header("Углы платформы")]
         [Tooltip("Доля реального наклона лодки, передаваемая платформе.")]
-        [SerializeField, Range(0f, 1f)] private float gain = 0.7f;
+        [SerializeField, Range(0f, 1f)] private float gain = 0.85f;
         [SerializeField] private Vector2 pitchLimits = new Vector2(-15f, 21f);
         [SerializeField] private float rollLimit = 18f;
         [Tooltip("Плавность на стороне платформы, 1/сек.")]
@@ -38,11 +41,18 @@ namespace Ferry.Platform
         [SerializeField] private bool invertRoll;
 
         private FutuRiftController _controller;
+        private MemoryMappedFile _shmFile;
+        private MemoryMappedViewAccessor _shmView;
+        private readonly double[] _shmData = new double[6];
+        private float _nextShmWrite;
+        private string _shmError = string.Empty;
+
         private float _pitch;
         private float _roll;
         private bool _canUseHardware;
         private float _axisTestTime = -1f;
         private string _startError = string.Empty;
+        private string[] _comPorts = Array.Empty<string>();
         private LevelDirector _voyage;
 
         public float Pitch => _pitch;
@@ -52,9 +62,17 @@ namespace Ferry.Platform
         public bool SendToHardware => sendToHardware;
         public bool HardwareConnected => _controller != null && _controller.IsConnected;
         public int SendRateHz => sendRateHz;
-        public string LastError => _controller != null ? _controller.LastError : _startError;
+        public string LastError => _controller != null && !string.IsNullOrEmpty(_controller.LastError) ? _controller.LastError : _startError;
         public bool LabMode => _canUseHardware;
-        public string EndpointText => $"{ipAddress}:{port}";
+        public bool ShmActive => _shmView != null;
+        public string ShmError => _shmError;
+        public string EndpointText => string.IsNullOrEmpty(GameSettings.PlatformCom)
+            ? $"{GameSettings.PlatformIp}:{GameSettings.PlatformPort}"
+            : GameSettings.PlatformCom;
+        public string TransportText => string.IsNullOrEmpty(GameSettings.PlatformCom)
+            ? $"UDP {GameSettings.PlatformIp}:{GameSettings.PlatformPort}"
+            : GameSettings.PlatformCom;
+        public string[] AvailableComPorts => _comPorts;
         public bool IsTestingAxes => _axisTestTime >= 0f;
         public string AxisTestLabel { get; private set; } = string.Empty;
         public bool InvertPitch
@@ -67,8 +85,8 @@ namespace Ferry.Platform
             get => GameSettings.InvertRoll;
             set { GameSettings.InvertRoll = value; invertRoll = value; GameSettings.Save(); }
         }
-        public string LabStatus => !string.IsNullOrEmpty(LastError) ? "Futurift / ошибка отправки"
-            : sendToHardware ? $"Futurift UDP {EndpointText} · F2 - выкл" : $"Futurift выключен · F2 - вкл ({EndpointText})";
+        public string LabStatus => !string.IsNullOrEmpty(LastError) ? "Платформа / ошибка: " + LastError
+            : sendToHardware ? $"Платформа {TransportText} · F2 - выкл" : $"Платформа выкл · F2 - вкл ({TransportText})";
 
         private void Awake()
         {
@@ -77,6 +95,7 @@ namespace Ferry.Platform
             sendToHardware = false;
             invertPitch = GameSettings.InvertPitch;
             invertRoll = GameSettings.InvertRoll;
+            RefreshComPorts();
         }
 
         private void Start()
@@ -89,6 +108,58 @@ namespace Ferry.Platform
 
         private void OnDisable() => StopHardware();
         private void OnApplicationQuit() => StopHardware();
+
+        public void RefreshComPorts()
+        {
+            try
+            {
+                _comPorts = SerialPort.GetPortNames();
+                Array.Sort(_comPorts, StringComparer.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                _comPorts = Array.Empty<string>();
+            }
+        }
+
+        public void SetUdp(string ip, int udpPort)
+        {
+            GameSettings.PlatformIp = string.IsNullOrWhiteSpace(ip) ? "127.0.0.1" : ip.Trim();
+            GameSettings.PlatformPort = Mathf.Clamp(udpPort, 1, 65535);
+            GameSettings.PlatformCom = "";
+            ipAddress = GameSettings.PlatformIp;
+            port = GameSettings.PlatformPort;
+            GameSettings.Save();
+            if (sendToHardware)
+            {
+                StopHardware();
+                StartHardware();
+            }
+        }
+
+        public void CycleComPort()
+        {
+            RefreshComPorts();
+            if (_comPorts.Length == 0)
+            {
+                GameSettings.PlatformCom = "";
+            }
+            else if (string.IsNullOrEmpty(GameSettings.PlatformCom))
+            {
+                GameSettings.PlatformCom = _comPorts[0];
+            }
+            else
+            {
+                int idx = Array.FindIndex(_comPorts, p => string.Equals(p, GameSettings.PlatformCom, StringComparison.OrdinalIgnoreCase));
+                GameSettings.PlatformCom = (idx >= 0 && idx + 1 < _comPorts.Length) ? _comPorts[idx + 1] : "";
+            }
+            GameSettings.Save();
+            if (sendToHardware)
+            {
+                StopHardware();
+                StartHardware();
+            }
+        }
 
         public void StartAxisTest() => _axisTestTime = 0f;
 
@@ -117,11 +188,25 @@ namespace Ferry.Platform
                 return;
             }
 
-            var options = new UdpOptions { ip = ipAddress, port = port };
+            StartSharedMemory();
+            string comName = GameSettings.PlatformCom;
+            string udpIp = string.IsNullOrEmpty(GameSettings.PlatformIp) ? ipAddress : GameSettings.PlatformIp;
+            int udpPort = GameSettings.PlatformPort > 0 ? GameSettings.PlatformPort : port;
+
+            IDataSender sender;
+            if (!string.IsNullOrEmpty(comName) && TryParseComNumber(comName, out int comNum))
+            {
+                sender = new ComPortSender(new ComPortOptions { comPort = comNum });
+            }
+            else
+            {
+                sender = new UdpPortSender(new UdpOptions { ip = udpIp, port = udpPort });
+            }
+
             var senderOptions = new FutuRiftOptions { interval = 1000.0 / Mathf.Clamp(sendRateHz, 10, 60) };
             try
             {
-                _controller = new FutuRiftController(new UdpPortSender(options), senderOptions);
+                _controller = new FutuRiftController(sender, senderOptions);
                 _controller.Start();
                 _startError = string.Empty;
                 _pitch = _roll = 0f;
@@ -129,8 +214,13 @@ namespace Ferry.Platform
             }
             catch (Exception error)
             {
-                StopHardware();
+                if (_controller != null)
+                {
+                    try { _controller.Dispose(); } catch { }
+                    _controller = null;
+                }
                 _startError = error.Message;
+                sendToHardware = _shmView != null;
                 Debug.LogWarning("Futurift: " + _startError);
             }
         }
@@ -139,14 +229,70 @@ namespace Ferry.Platform
         {
             StopAxisTest();
             sendToHardware = false;
+            WriteSharedMemory(0f, 0f, true);
+            StopSharedMemory();
             if (_controller == null)
             {
                 return;
             }
 
-            // Возвращаем платформу в ноль до остановки таймера отправки.
-            _controller.StopAtNeutral();
+            try { _controller.StopAtNeutral(); }
+            catch { }
             _controller = null;
+        }
+
+        private void StartSharedMemory()
+        {
+            if (_shmView != null) return;
+            try
+            {
+                _shmFile = MemoryMappedFile.CreateOrOpen(ShmMapName, 48);
+                _shmView = _shmFile.CreateViewAccessor(0, 48);
+                _shmError = string.Empty;
+            }
+            catch (Exception e)
+            {
+                _shmError = e.Message;
+                StopSharedMemory();
+            }
+        }
+
+        private void StopSharedMemory()
+        {
+            try { _shmView?.Dispose(); } catch { }
+            try { _shmFile?.Dispose(); } catch { }
+            _shmView = null;
+            _shmFile = null;
+        }
+
+        private void WriteSharedMemory(float pitch, float roll, bool force)
+        {
+            if (_shmView == null) return;
+            if (!force && Time.unscaledTime < _nextShmWrite) return;
+            _nextShmWrite = Time.unscaledTime + 0.02f;
+            _shmData[0] = pitch;
+            _shmData[1] = 0.0;
+            _shmData[2] = roll;
+            _shmData[3] = 0.0;
+            _shmData[4] = 0.0;
+            _shmData[5] = 0.0;
+            try
+            {
+                _shmView.WriteArray(0, _shmData, 0, 6);
+            }
+            catch (Exception e)
+            {
+                _shmError = e.Message;
+            }
+        }
+
+        private static bool TryParseComNumber(string portName, out int number)
+        {
+            number = 0;
+            if (string.IsNullOrEmpty(portName)) return false;
+            string s = portName.Trim();
+            if (s.StartsWith("COM", StringComparison.OrdinalIgnoreCase)) s = s.Substring(3);
+            return int.TryParse(s, out number) && number > 0;
         }
 
         private void Update()
@@ -192,6 +338,10 @@ namespace Ferry.Platform
             {
                 _controller.SetAngles(_pitch, _roll);
             }
+            if (sendToHardware)
+            {
+                WriteSharedMemory(_pitch, _roll, false);
+            }
         }
 
         private void SampleAxisTest(out float targetPitch, out float targetRoll)
@@ -200,11 +350,11 @@ namespace Ferry.Platform
             float testP = 0f;
             float testR = 0f;
 
-            if (_axisTestTime < 2.0f) { testP = TestAngle; AxisTestLabel = "Pitch +3° (нос вверх)"; }
-            else if (_axisTestTime < 4.0f) { testP = -TestAngle; AxisTestLabel = "Pitch -3° (нос вниз)"; }
+            if (_axisTestTime < 2.0f) { testP = TestAngle; AxisTestLabel = $"Pitch +{TestAngle:0}° (нос вверх)"; }
+            else if (_axisTestTime < 4.0f) { testP = -TestAngle; AxisTestLabel = $"Pitch -{TestAngle:0}° (нос вниз)"; }
             else if (_axisTestTime < 5.2f) { AxisTestLabel = "Нейтраль"; }
-            else if (_axisTestTime < 7.2f) { testR = TestAngle; AxisTestLabel = "Roll +3° (правый борт вверх)"; }
-            else if (_axisTestTime < 9.2f) { testR = -TestAngle; AxisTestLabel = "Roll -3° (левый борт вверх)"; }
+            else if (_axisTestTime < 7.2f) { testR = TestAngle; AxisTestLabel = $"Roll +{TestAngle:0}° (правый вверх)"; }
+            else if (_axisTestTime < 9.2f) { testR = -TestAngle; AxisTestLabel = $"Roll -{TestAngle:0}° (левый вверх)"; }
             else if (_axisTestTime < TestDuration) { AxisTestLabel = "Возврат в ноль"; }
             else
             {
