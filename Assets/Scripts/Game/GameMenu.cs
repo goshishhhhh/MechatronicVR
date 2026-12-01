@@ -443,7 +443,7 @@ namespace Ferry.Game
             if (_page == Page.Playing)
             {
                 var playingMatrix = GUI.matrix;
-                float ps = Mathf.Clamp(Screen.height / 1080f, 0.45f, 1.5f);
+                float ps = Mathf.Clamp(Mathf.Min(Screen.height / 1080f, Screen.width / 1920f), 0.40f, 1.5f);
                 GUI.matrix = Matrix4x4.Scale(new Vector3(ps, ps, 1f));
                 float vh = Screen.height / ps;
                 if (GUI.Button(new Rect(20f, vh - 72f, 200f, 50f), "Пауза [Esc]", _pauseBtn)) Pause();
@@ -499,7 +499,7 @@ namespace Ferry.Game
                 GameSettings.Rocking = Slider("Качка от волн и ударов", GameSettings.Rocking, 3, pulse);
                 GameSettings.Haptics = Slider("Вибрация (bHaptics)", GameSettings.Haptics, 4, pulse);
                 GUILayout.Space(2);
-                GUILayout.Label("Баланс пассажиров сохраняется при любой силе качки.", _small);
+                GUILayout.Label("Волны и удары о скалы плавно передаются на платформу.", _small);
                 GUILayout.Space(6);
                 if (Button(GameSettings.Muted ? "Звук выключен — включить [M]" : "Звук включён — выключить [M]", 5, 42f, pulse))
                 {
@@ -552,11 +552,11 @@ namespace Ferry.Game
                 GUILayout.BeginVertical(_hintStyle);
                 if (DesktopLook.Active)
                 {
-                    GUILayout.Label("WASD / стрелки — гребля · Q / E — баланс корпуса\nПКМ + мышь — осмотр · C / 1–5 — камера · F11 — экран · M — звук", _small);
+                    GUILayout.Label("WASD / стрелки — гребля · ПКМ + мышь — обзор\nC / 1–5 — камера · F11 — экран · M — звук", _small);
                 }
                 else
                 {
-                    GUILayout.Label("Стик — выбор · триггер — подтвердить · Y / меню — назад · M — звук", _small);
+                    GUILayout.Label("Grip / стик — гребля · триггер — выбор · B — посадка · Y — назад", _small);
                 }
                 GUILayout.EndVertical();
 

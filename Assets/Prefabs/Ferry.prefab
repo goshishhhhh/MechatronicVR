@@ -192,6 +192,7 @@ GameObject:
   - component: {fileID: 4527385618498896007}
   - component: {fileID: 8127696488543800245}
   - component: {fileID: 4868484575856916192}
+  - component: {fileID: 542112368526678770}
   m_Layer: 0
   m_Name: XR Origin
   m_TagString: Untagged
@@ -248,6 +249,21 @@ MonoBehaviour:
   head: {fileID: 114651349543703417}
   eyeHeight: 0.95
   startDelay: 1
+--- !u!114 &542112368526678770
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 863707993650745432}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f490fb61d49368c498e6a8ae1ccd5208, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Ferry.XR.VRHandRig
+  cameraOffset: {fileID: 7464463442455998359}
+  skinMaterial: {fileID: 2100000, guid: 138af3bacba229547b85a823fa1d4ee2, type: 2}
+  sleeveMaterial: {fileID: 2100000, guid: 2f840b5fa777ede498a18a572b73dae8, type: 2}
 --- !u!1 &871684913987731391
 GameObject:
   m_ObjectHideFlags: 0
@@ -1721,11 +1737,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Boat.BoatController
   boat: {fileID: 6321157039883429762}
   motionRowing: {fileID: 5498298849062103645}
-  maxForwardSpeed: 3
-  maxReverseSpeed: 1
-  acceleration: 0.8
-  drag: 0.85
-  maxTurnRate: 30
+  maxForwardSpeed: 3.5
+  maxReverseSpeed: 1.4
+  acceleration: 1.35
+  drag: 0.75
+  maxTurnRate: 38
   turnAtStandstill: 0.3
 --- !u!114 &184185107332379908
 MonoBehaviour:
@@ -1809,6 +1825,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.XR.MotionRowing
   trackingSpace: {fileID: 7464463442455998359}
+  handRig: {fileID: 542112368526678770}
 --- !u!114 &6762369629990737791
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1845,17 +1862,6 @@ MonoBehaviour:
   - {fileID: 1932491803594302458}
   - {fileID: 8742809031810045661}
   ferrymanSeat: {fileID: 6956174195301573736}
-  passengerAmplitude: 9.5
-  slideRate: 0.08
-  gustAmplitude: 3
-  heelDegrees: 4
-  leanDegrees: 8
-  headReach: 0.18
-  headDeadzone: 0.03
-  warnDegrees: 6
-  spillDegrees: 10
-  spillHold: 0.9
-  comfortRecovery: 0.35
   splashMaterial: {fileID: 2100000, guid: 93b46e625c381f94189b57448d28c241, type: 2}
 --- !u!1 &4981097684428757163
 GameObject:

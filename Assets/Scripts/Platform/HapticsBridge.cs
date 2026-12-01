@@ -1,5 +1,7 @@
 using System;
 using System.Collections;
+using System.Diagnostics;
+using System.IO;
 using Bhaptics.SDK2;
 using Ferry.Boat;
 using Ferry.Game;
@@ -21,7 +23,7 @@ namespace Ferry.Platform
         [SerializeField] private BoatBalance balance;
 
         [Header("Инициализация bHaptics")]
-        [SerializeField] private bool autoRunPlayer;
+        [SerializeField] private bool autoRunPlayer = true;
         [SerializeField] private string fallbackAppId = "MechatronicVR";
         [SerializeField] private string fallbackApiKey = "";
 
@@ -44,6 +46,7 @@ namespace Ferry.Platform
         private bool _sdkInitialized;
         private bool _hasDeployedEvents;
         private bool _wasBlocking;
+        private bool _launchedPlayer;
         private float _nextRefreshTime;
         private float _nextWarnPulseTime;
         private float _nextRapidsTime;
@@ -86,7 +89,7 @@ namespace Ferry.Platform
         private void Start()
         {
             TryInitialize();
-            RefreshConnection(autoRunPlayer);
+            RefreshConnection(autoRunPlayer || !Application.isEditor);
             _nextRefreshTime = Time.unscaledTime + 2.5f;
         }
 
@@ -147,6 +150,14 @@ namespace Ferry.Platform
                 bool available = BhapticsLibrary.IsBhapticsAvailableForce(tryLaunch);
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
                 bool running = bhaptics_library.isPlayerRunning();
+                if (!running && tryLaunch && !_launchedPlayer && !Application.isEditor)
+                {
+                    if (TryStartDesktopPlayer())
+                    {
+                        available = BhapticsLibrary.IsBhapticsAvailableForce(false);
+                        running = bhaptics_library.isPlayerRunning();
+                    }
+                }
                 IsAvailable = available && running;
 #else
                 IsAvailable = available;
@@ -176,8 +187,40 @@ namespace Ferry.Platform
             }
         }
 
+        private bool TryStartDesktopPlayer()
+        {
+            _launchedPlayer = true;
+            string[] candidates =
+            {
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "bHapticsPlayer", "bHapticsPlayer.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "bHapticsPlayer", "bHapticsPlayer.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "bHapticsPlayer", "bHapticsPlayer.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "bHapticsPlayer", "bHapticsPlayer.exe"),
+            };
+
+            foreach (string exe in candidates)
+            {
+                if (string.IsNullOrEmpty(exe) || !File.Exists(exe)) continue;
+                try
+                {
+                    Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
+                    return true;
+                }
+                catch (Exception e)
+                {
+                    LastError = e.Message;
+                }
+            }
+            return false;
+        }
+
         private void Update()
         {
+            if (Keyboard.current != null && Keyboard.current.f3Key.wasPressedThisFrame)
+            {
+                PlayTestPulse();
+            }
+
             bool blocking = GameMenu.IsBlocking;
             if (blocking && !_wasBlocking)
             {
@@ -191,14 +234,7 @@ namespace Ferry.Platform
                 RefreshConnection(false);
             }
 
-            if (blocking) return;
-
-            if (Keyboard.current != null && Keyboard.current.f3Key.wasPressedThisFrame)
-            {
-                PlayTestPulse();
-            }
-
-            if (!CanPlay) return;
+            if (blocking || !CanPlay) return;
 
             UpdateBalanceWarning();
             UpdateRapidsRumble();
@@ -404,6 +440,10 @@ namespace Ferry.Platform
 
         public void PlayTestPulse()
         {
+            if (!IsAvailable)
+            {
+                RefreshConnection(true);
+            }
             if (!IsAvailable)
             {
                 LastEvent = "Тест (Player не запущен)";

@@ -103,23 +103,24 @@ namespace Ferry.Game
             State.Unloading => "Пассажиры выходят",
             _ => "Рейс завершён"
         };
+        private int VoyageComfort => Mathf.Clamp(100 - (collision != null ? collision.Hits * 15 : 0), 10, 100);
         private string Results
         {
             get
             {
                 string rec = _isNewRecord ? "\nНовый рекорд переправы!"
-                    : GameSettings.BestTime > 0f ? $"\nРекорд: {FormatTime(GameSettings.BestTime)} · комфорт {GameSettings.BestComfort}%"
+                    : GameSettings.BestTime > 0f ? $"\nРекорд: {FormatTime(GameSettings.BestTime)} · точность {GameSettings.BestComfort}%"
                     : string.Empty;
                 return $"Время: {FormatTime(_elapsed)}  ·  ударов: {collision.Hits}\n" +
-                    $"Комфорт: {Mathf.RoundToInt(balance.ComfortPercent)}%  ·  заливаний: {balance.Spills}\n{Farewell}{rec}";
+                    $"Аккуратность: {VoyageComfort}%\n{Farewell}{rec}";
             }
         }
-        private string Farewell => balance.ComfortPercent >= 80f && balance.Spills == 0
+        private string Farewell => collision.Hits <= 1
             ? "«Вот это переправа. Спасибо, паромщик!»"
             : "«Спасибо, что довёз. На берегу передохнём»";
         private string IncidentText => _incidentActive
-            ? "«Фонарь погас! Держи лодку ровно, я его зажгу»"
-            : _steadyRelight ? "«Горит! Спасибо, что придержал лодку»" : "«Зажёг! Теперь видно берег»";
+            ? "«Фонарь погас! Придержи ход, я его зажгу»"
+            : _steadyRelight ? "«Горит! Спасибо, поплыли дальше»" : "«Зажёг! Теперь видно берег»";
         private bool ShowIncident => _incidentActive || Time.time < _toastUntil;
         private bool HasRemark => !string.IsNullOrEmpty(_remarkText) && Time.time < _remarkUntil;
         public string HeadsetStatus
@@ -135,19 +136,16 @@ namespace Ferry.Game
                 string direction = Mathf.Abs(angle) < 12f ? "↑ прямо" : angle < 0f ? "← левее" : "→ правее";
                 string route = $"{Mathf.RoundToInt(offset.magnitude)} м · {direction} · {RiverReach.Name(boat.transform.position.z)}";
                 if (ShowIncident) return IncidentText + "\n" + route;
-                if (balance.SpillToast) return "Зачерпнули воду! Выровняйте лодку\n" + route;
                 if (HasRemark) return _remarkText + "\n" + route;
-                return balance.Active ? route + $"\nКрен {balance.RollBias:+0.0;-0.0;0.0}° · комфорт {balance.ComfortPercent:0}%" : route;
+                return route;
             }
         }
         public string HeadsetHint => IsFinished ? "A — обратный рейс · Триггер — заново · Y — пауза"
             : ShowIncident && _incidentActive ? BalanceHint
             : _dockProgress > 0f ? $"Швартовка · {_dockProgress:P0}"
-            : _state == State.ToDropoff ? "Наклон корпуса — баланс · B — сброс посадки · Y — пауза"
-            : Approaching ? "Сбавьте ход перед кольцом · B — сброс посадки · Y — пауза"
-            : "Гребите руками с зажатыми Grip или используйте стик";
-        private string BalanceHint => Mathf.Abs(balance.RollBias) < 3f ? "Держите ровно"
-            : balance.RollBias > 0f ? "Сместитесь вправо" : "Сместитесь влево";
+            : Approaching ? "Сбавьте ход перед кольцом · B — посадка · Y — пауза"
+            : "Grip или триггер + тяните руки к себе — гребля";
+        private string BalanceHint => "Сбавьте ход, пока зажигается фонарь";
 
         private void Start()
         {
@@ -313,10 +311,7 @@ namespace Ferry.Game
                 case State.ToDropoff:
                     boat.enabled = true;
                     dropoffDock.SetTargeted(true);
-                    // Пассажиры на борту: лодка становится валкой, начинается испытание баланса.
-                    balance.ResetBalance();
-                    balance.Load = 1f;
-                    balance.Active = true;
+                    if (balance != null) balance.ResetBalance();
                     _lastHits = collision.Hits;
                     _seenCurrent = _seenRapids = _seenBasin = false;
                     ShowRemark(GameSettings.Windy
@@ -344,7 +339,7 @@ namespace Ferry.Game
                 case State.Finished:
                     _running = false;
                     _gangwayWantActive = false;
-                    _isNewRecord = GameSettings.RecordVoyage(_elapsed, Mathf.RoundToInt(balance.ComfortPercent));
+                    _isNewRecord = GameSettings.RecordVoyage(_elapsed, VoyageComfort);
                     BoatAudio.Instance?.PlayChime();
                     Ferry.Platform.HapticsBridge.Instance?.PlayChime();
                     break;
@@ -574,14 +569,13 @@ namespace Ferry.Game
             if (!_incidentActive) return;
 
             _incidentTime += dt;
-            balance.IncidentWeight = Mathf.SmoothStep(0f, 7f, _incidentTime / 1.2f);
-            bool steady = Mathf.Abs(balance.RollBias) < 3f && _incidentTime >= 2f;
-            _steadyTime = steady ? _steadyTime + dt : 0f;
-            if (_steadyTime < 2.2f && _incidentTime < 15f) return;
+            bool slow = Mathf.Abs(boat.Speed) < 1.2f && _incidentTime >= 1.2f;
+            _steadyTime = slow ? _steadyTime + dt : 0f;
+            if (_steadyTime < 2.0f && _incidentTime < 6.0f) return;
 
-            _steadyRelight = _steadyTime >= 2.2f;
+            _steadyRelight = _steadyTime >= 2.0f;
             _incidentActive = false;
-            balance.IncidentWeight = 0f;
+            if (balance != null) balance.IncidentWeight = 0f;
             _toastUntil = Time.time + 4f;
             SetLantern(true);
             Ferry.Platform.HapticsBridge.Instance?.PlayLanternRelit();
@@ -698,10 +692,10 @@ namespace Ferry.Game
             EnsureStyles();
             if (_pixel == null) return;
 
-            float s = Screen.height / 1080f;
+            float s = Mathf.Clamp(Mathf.Min(Screen.height / 1080f, Screen.width / 1920f), 0.40f, 1.5f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             float w = Screen.width / s;
-            float h = 1080f;
+            float h = Screen.height / s;
 
             switch (_state)
             {
@@ -712,7 +706,7 @@ namespace Ferry.Game
                     DrawFinish(w, h);
                     break;
                 default:
-                    DrawObjective(w);
+                    DrawObjective(w, h);
                     break;
             }
 
@@ -745,7 +739,7 @@ namespace Ferry.Game
             GUI.color = Color.white;
         }
 
-        private void DrawObjective(float w)
+        private void DrawObjective(float w, float h)
         {
             const float boxW = 760f;
             float x = w * 0.5f - boxW * 0.5f;
@@ -791,29 +785,25 @@ namespace Ferry.Game
                 GUI.matrix = saved;
             }
 
-            if (balance != null && balance.Active)
-            {
-                DrawBalance(w);
-            }
-
             if (ShowIncident)
             {
-                var banner = new Rect(x, 738f, boxW, _incidentActive ? 124f : 72f);
+                float bannerY = Mathf.Max(190f, h - (_incidentActive ? 170f : 118f));
+                var banner = new Rect(x, bannerY, boxW, _incidentActive ? 124f : 72f);
                 DrawCard(banner, _incidentActive);
                 FerryUiArt.DrawShadowedLabel(new Rect(banner.x + 24f, banner.y + 12f, banner.width - 48f, 38f),
                     IncidentText, _small, FerryUiArt.GoldTitle);
                 if (_incidentActive)
                 {
-                    GUI.Label(new Rect(banner.x + 24f, banner.y + 48f, banner.width - 48f, 32f), BalanceHint + " · Q / E", _body);
+                    GUI.Label(new Rect(banner.x + 24f, banner.y + 48f, banner.width - 48f, 32f), BalanceHint, _body);
                     DrawProgressBar(new Rect(banner.x + 120f, banner.y + 88f, banner.width - 240f, 16f),
                         IncidentProgress, FerryUiArt.GoldTitle);
                 }
             }
-            else if ((balance == null || !balance.SpillToast) && HasRemark)
+            else if (HasRemark)
             {
                 float remAlpha = Mathf.Clamp01((_remarkUntil - Time.time) * 1.4f);
                 GUI.color = new Color(1f, 1f, 1f, remAlpha);
-                var remarkRect = new Rect(x + 30f, 774f, boxW - 60f, 64f);
+                var remarkRect = new Rect(x + 30f, Mathf.Max(190f, h - 110f), boxW - 60f, 64f);
                 DrawCard(remarkRect);
                 GUI.Label(new Rect(remarkRect.x + 20f, remarkRect.y + 12f, remarkRect.width - 40f, 40f), _remarkText, _small);
                 GUI.color = Color.white;
@@ -893,9 +883,9 @@ namespace Ferry.Game
             FerryUiArt.DrawShadowedLabel(new Rect(card.x, card.y + 32f, card.width, 74f), title, _title, FerryUiArt.GoldTitle);
             if (_dividerTex != null) GUI.DrawTexture(new Rect(w * 0.5f - 260f, card.y + 114f, 520f, 8f), _dividerTex);
 
-            string grade = balance.ComfortPercent >= 85f && collision.Hits <= 1 && balance.Spills == 0
+            string grade = collision.Hits <= 1
                 ? "★★★  Безупречная переправа"
-                : balance.ComfortPercent >= 65f && balance.Spills <= 1
+                : collision.Hits <= 3
                 ? "★★☆  Уверенный рейс"
                 : "★☆☆  Непростая переправа";
             GUI.Label(new Rect(card.x + 40f, card.y + 134f, card.width - 80f, 40f), grade, _subtitle);
@@ -907,7 +897,7 @@ namespace Ferry.Game
             DrawStatTile(new Rect(startX, tileY, tileW, 124f), "ВРЕМЯ В ПУТИ", FormatTime(_elapsed));
             DrawStatTile(new Rect(startX + tileW + gap, tileY, tileW, 124f), "УДАРЫ О СКАЛЫ", collision.Hits.ToString());
             DrawStatTile(new Rect(startX + (tileW + gap) * 2f, tileY, tileW, 124f),
-                $"ЗАЛИВАНИЙ: {balance.Spills}", $"{Mathf.RoundToInt(balance.ComfortPercent)}%");
+                "АККУРАТНОСТЬ", $"{VoyageComfort}%");
 
             var quoteRect = new Rect(card.x + 70f, card.y + 340f, card.width - 140f, 64f);
             DrawCard(quoteRect);
@@ -921,7 +911,7 @@ namespace Ferry.Game
             else if (GameSettings.BestTime > 0f)
             {
                 GUI.Label(new Rect(card.x + 40f, card.y + 416f, card.width - 80f, 34f),
-                    $"Лучший рейс: {FormatTime(GameSettings.BestTime)}  ·  лучший комфорт: {GameSettings.BestComfort}%  ·  рейсов: {GameSettings.VoyagesCompleted}",
+                    $"Лучший рейс: {FormatTime(GameSettings.BestTime)}  ·  аккуратность: {GameSettings.BestComfort}%  ·  рейсов: {GameSettings.VoyagesCompleted}",
                     _caption);
             }
 

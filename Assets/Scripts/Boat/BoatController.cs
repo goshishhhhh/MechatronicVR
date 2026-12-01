@@ -14,13 +14,13 @@ namespace Ferry.Boat
         [SerializeField] private MotionRowing motionRowing;
 
         [Header("Скорость")]
-        [SerializeField, Min(0.1f)] private float maxForwardSpeed = 3.0f;
-        [SerializeField, Min(0.1f)] private float maxReverseSpeed = 1.0f;
-        [SerializeField, Min(0.1f)] private float acceleration = 0.8f;
-        [SerializeField, Min(0.1f)] private float drag = 0.85f;
+        [SerializeField, Min(0.1f)] private float maxForwardSpeed = 3.5f;
+        [SerializeField, Min(0.1f)] private float maxReverseSpeed = 1.4f;
+        [SerializeField, Min(0.1f)] private float acceleration = 1.35f;
+        [SerializeField, Min(0.1f)] private float drag = 0.75f;
 
         [Header("Поворот")]
-        [SerializeField, Min(1f)] private float maxTurnRate = 30f;
+        [SerializeField, Min(1f)] private float maxTurnRate = 38f;
         [Tooltip("Минимальная доля поворота на нулевой скорости, чтобы можно было развернуться на месте.")]
         [SerializeField, Range(0f, 1f)] private float turnAtStandstill = 0.3f;
 

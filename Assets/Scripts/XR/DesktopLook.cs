@@ -5,8 +5,7 @@ using UnityEngine.XR;
 
 namespace Ferry.XR
 {
-    // Обзор мышью для теста без шлема (правая кнопка мыши + движение).
-    // Включается только если VR-устройства нет, в шлеме ничего не делает.
+    // Обзор мышью для ПК без шлема (ПКМ + мышь). В VR автоматически отключается.
     public class DesktopLook : MonoBehaviour
     {
         [SerializeField] private TrackedPoseDriver poseDriver;
@@ -22,30 +21,32 @@ namespace Ferry.XR
         private InputAction _hold;
         private float _yaw;
         private float _pitch;
+        private Camera _cam;
 
-        // True, если камера управляется мышью, а не шлемом.
         public static bool Active { get; private set; }
 
         private void Awake()
         {
-            Active = !XRSettings.isDeviceActive && InputSystem.GetDevice<XRHMD>() == null;
-            if (Active && poseDriver != null)
-            {
-                poseDriver.enabled = false;
-            }
-
-            if (Active)
-            {
-                _pitch = startPitch;
-                var cam = GetComponent<Camera>();
-                if (cam != null)
-                {
-                    cam.fieldOfView = desktopFov;
-                }
-            }
+            _cam = GetComponent<Camera>();
+            bool xrActive = XRSettings.isDeviceActive || InputSystem.GetDevice<XRHMD>() != null;
+            ApplyMode(!xrActive);
 
             _delta = new InputAction("LookDelta", InputActionType.Value, "<Mouse>/delta");
             _hold = new InputAction("LookHold", InputActionType.Button, "<Mouse>/rightButton");
+        }
+
+        private void ApplyMode(bool desktop)
+        {
+            Active = desktop;
+            if (poseDriver != null)
+            {
+                poseDriver.enabled = !desktop;
+            }
+            if (desktop)
+            {
+                _pitch = startPitch;
+                if (_cam != null) _cam.fieldOfView = desktopFov;
+            }
         }
 
         private void OnEnable()
@@ -69,8 +70,13 @@ namespace Ferry.XR
 
         private void Update()
         {
-            if (Ferry.Game.GameMenu.IsBlocking) return;
-            if (!Active)
+            bool xrActive = XRSettings.isDeviceActive || InputSystem.GetDevice<XRHMD>() != null;
+            if (Active == xrActive)
+            {
+                ApplyMode(!xrActive);
+            }
+
+            if (Ferry.Game.GameMenu.IsBlocking || !Active)
             {
                 return;
             }
@@ -82,10 +88,8 @@ namespace Ferry.XR
                 _pitch = Mathf.Clamp(_pitch - d.y, -maxPitch, maxPitch);
             }
 
-            // Наклон корпуса игрока (Q/E): камера чуть смещается и кренится в ту же сторону.
-            float lean = Ferry.Boat.BoatBalance.Lean;
-            transform.localPosition = new Vector3(lean * 0.12f, 0f, 0f);
-            transform.localRotation = Quaternion.Euler(_pitch, _yaw, -lean * 4f);
+            transform.localPosition = Vector3.zero;
+            transform.localRotation = Quaternion.Euler(_pitch, _yaw, 0f);
         }
     }
 }

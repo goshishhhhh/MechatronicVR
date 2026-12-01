@@ -8,8 +8,7 @@ using UnityEngine;
 
 namespace Ferry.Platform
 {
-    // Передаёт наклон лодки платформе Futurift. Без железа работает как симулятор:
-    // считает и показывает целевые углы, ничего не отправляя.
+    // Передаёт наклон лодки платформе Futurift. В редакторе работает как симулятор углов.
     public class PlatformBridge : MonoBehaviour
     {
         [Header("Источник")]
@@ -19,10 +18,10 @@ namespace Ferry.Platform
         [SerializeField] private bool sendToHardware;
         [SerializeField] private string ipAddress = "127.0.0.1";
         [SerializeField] private int port = 6065;
-        [Tooltip("Частота отправки команд платформе, Гц. Выше — меньше задержка, но больше нагрузка на сеть.")]
+        [Tooltip("Частота отправки команд платформе, Гц.")]
         [SerializeField, Range(10, 60)] private int sendRateHz = 40;
-        private const float LabAngle = 5f;
-        private const float LabRate = 8f;
+        private const float SafeAngle = 6f;
+        private const float SafeRate = 10f;
         private const float TestAngle = 3f;
         private const float TestDuration = 10.4f;
 
@@ -35,31 +34,27 @@ namespace Ferry.Platform
         [SerializeField, Min(0.1f)] private float smoothing = 8f;
 
         [Header("Знаки осей (проверить на железе)")]
-        [Tooltip("Futurift ждёт тангаж как в Unity: положительный - нос вниз.")]
         [SerializeField] private bool invertPitch = true;
         [SerializeField] private bool invertRoll;
 
         private FutuRiftController _controller;
         private float _pitch;
         private float _roll;
-        private bool _labMode;
+        private bool _canUseHardware;
         private float _axisTestTime = -1f;
         private string _startError = string.Empty;
         private LevelDirector _voyage;
 
-        // Текущий угол платформы, градусы, в осях Futurift.
         public float Pitch => _pitch;
-
-        // Текущий крен платформы, градусы, в осях Futurift.
         public float Roll => _roll;
-
         public Vector2 PitchLimits => pitchLimits;
         public float RollLimit => rollLimit;
         public bool SendToHardware => sendToHardware;
         public bool HardwareConnected => _controller != null && _controller.IsConnected;
         public int SendRateHz => sendRateHz;
         public string LastError => _controller != null ? _controller.LastError : _startError;
-        public bool LabMode => _labMode;
+        public bool LabMode => _canUseHardware;
+        public string EndpointText => $"{ipAddress}:{port}";
         public bool IsTestingAxes => _axisTestTime >= 0f;
         public string AxisTestLabel { get; private set; } = string.Empty;
         public bool InvertPitch
@@ -72,17 +67,28 @@ namespace Ferry.Platform
             get => GameSettings.InvertRoll;
             set { GameSettings.InvertRoll = value; invertRoll = value; GameSettings.Save(); }
         }
-        public string LabStatus => !string.IsNullOrEmpty(LastError) ? "Futurift · ошибка отправки"
-            : sendToHardware ? "Futurift · UDP включён · F2 — отключить" : "Futurift · UDP выключен · F2 — включить";
+        public string LabStatus => !string.IsNullOrEmpty(LastError) ? "Futurift / ошибка отправки"
+            : sendToHardware ? $"Futurift UDP {EndpointText} · F2 - выкл" : $"Futurift выключен · F2 - вкл ({EndpointText})";
 
         private void Awake()
         {
-            _labMode = !Application.isEditor && Array.IndexOf(Environment.GetCommandLineArgs(), "-futurift") >= 0;
+            _canUseHardware = !Application.isEditor;
             _voyage = GetComponent<LevelDirector>();
             sendToHardware = false;
             invertPitch = GameSettings.InvertPitch;
             invertRoll = GameSettings.InvertRoll;
         }
+
+        private void Start()
+        {
+            if (_canUseHardware)
+            {
+                StartHardware();
+            }
+        }
+
+        private void OnDisable() => StopHardware();
+        private void OnApplicationQuit() => StopHardware();
 
         public void StartAxisTest() => _axisTestTime = 0f;
 
@@ -92,14 +98,9 @@ namespace Ferry.Platform
             AxisTestLabel = string.Empty;
         }
 
-        private void OnDisable() => StopHardware();
-        private void OnApplicationFocus(bool focused) { if (!focused) SetHardware(false); }
-        private void OnApplicationPause(bool paused) { if (paused) SetHardware(false); }
-
-        // Включить или выключить отправку на платформу без пересборки сцены (F2).
         public void SetHardware(bool enabled)
         {
-            if (enabled && _labMode)
+            if (enabled && _canUseHardware)
             {
                 StartHardware();
             }
@@ -143,8 +144,7 @@ namespace Ferry.Platform
                 return;
             }
 
-            // Успеть вернуть платформу в ноль до остановки таймера,
-            // иначе она останется в последнем наклоне после выхода из игры.
+            // Возвращаем платформу в ноль до остановки таймера отправки.
             _controller.StopAtNeutral();
             _controller = null;
         }
@@ -152,19 +152,14 @@ namespace Ferry.Platform
         private void Update()
         {
             var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (_labMode && kb != null && kb.f2Key.wasPressedThisFrame)
+            if (_canUseHardware && kb != null && kb.f2Key.wasPressedThisFrame)
             {
                 SetHardware(!sendToHardware);
             }
-            if (kb != null && kb.f4Key.wasPressedThisFrame && !GameMenu.IsBlocking)
+            if (kb != null && kb.f4Key.wasPressedThisFrame)
             {
                 if (IsTestingAxes) StopAxisTest();
                 else StartAxisTest();
-            }
-
-            if (GameMenu.IsBlocking)
-            {
-                StopAxisTest();
             }
 
             float targetPitch = 0f;
@@ -181,14 +176,15 @@ namespace Ferry.Platform
 
             targetPitch = Mathf.Clamp(targetPitch, pitchLimits.x, pitchLimits.y);
             targetRoll = Mathf.Clamp(targetRoll, -rollLimit, rollLimit);
-            if (_labMode)
+            if (_canUseHardware)
             {
-                targetPitch = Mathf.Clamp(targetPitch, -LabAngle, LabAngle);
-                targetRoll = Mathf.Clamp(targetRoll, -LabAngle, LabAngle);
+                targetPitch = Mathf.Clamp(targetPitch, -SafeAngle, SafeAngle);
+                targetRoll = Mathf.Clamp(targetRoll, -SafeAngle, SafeAngle);
             }
 
-            float k = 1f - Mathf.Exp(-smoothing * Time.unscaledDeltaTime);
-            float maxStep = _labMode ? LabRate * Mathf.Min(Time.unscaledDeltaTime, .05f) : float.PositiveInfinity;
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            float k = 1f - Mathf.Exp(-smoothing * dt);
+            float maxStep = _canUseHardware ? SafeRate * dt : float.PositiveInfinity;
             _pitch = Mathf.MoveTowards(_pitch, Mathf.Lerp(_pitch, targetPitch, k), maxStep);
             _roll = Mathf.MoveTowards(_roll, Mathf.Lerp(_roll, targetRoll, k), maxStep);
 

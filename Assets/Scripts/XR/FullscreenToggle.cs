@@ -87,10 +87,10 @@ namespace Ferry.XR
 
         private void OnGUI()
         {
-            if (GameMenu.IsBlocking) return;
+            if (GameMenu.IsBlocking || !DesktopLook.Active) return;
             EnsureStyles();
             var saved = GUI.matrix;
-            float s = Mathf.Clamp(Screen.height / 1080f, 0.45f, 1.5f);
+            float s = Mathf.Clamp(Mathf.Min(Screen.height / 1080f, Screen.width / 1920f), 0.40f, 1.5f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
             float vw = Screen.width / s;
 

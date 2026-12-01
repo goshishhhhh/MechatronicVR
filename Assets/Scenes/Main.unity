@@ -3875,7 +3875,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Ferry.Platform.HapticsBridge
   boat: {fileID: 178799340}
   balance: {fileID: 178799345}
-  autoRunPlayer: 0
+  autoRunPlayer: 1
   fallbackAppId: MechatronicVR
   fallbackApiKey: 
   hitEventId: 

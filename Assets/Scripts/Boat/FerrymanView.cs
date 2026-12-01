@@ -1,23 +1,50 @@
+using System.Collections.Generic;
 using Ferry.XR;
 using UnityEngine;
 
 namespace Ferry.Boat
 {
-    // В виде от первого лица голова гребца скрыта (камера стоит на месте глаз), руки и плащ остаются.
-    // В остальных видах видна вся фигура.
+    // В виде от первого лица голова гребца скрыта; в VR также скрываем статичное тело,
+    // чтобы игрок видел собственные отслеживаемые руки.
     public class FerrymanView : MonoBehaviour
     {
         [SerializeField] private Renderer[] headRenderers;
 
+        private Renderer[] _bodyRenderers;
+
+        private void Awake()
+        {
+            var body = new List<Renderer>();
+            foreach (var r in GetComponentsInChildren<Renderer>(true))
+            {
+                bool isHead = false;
+                if (headRenderers != null)
+                {
+                    foreach (var hr in headRenderers)
+                    {
+                        if (hr == r) { isHead = true; break; }
+                    }
+                }
+                if (!isHead) body.Add(r);
+            }
+            _bodyRenderers = body.ToArray();
+        }
+
         private void Update()
         {
-            bool visible = CameraViews.ObserverActive;
-            foreach (var r in headRenderers)
+            bool observer = CameraViews.ObserverActive;
+            if (headRenderers != null)
             {
-                if (r != null && r.enabled != visible)
+                foreach (var r in headRenderers)
                 {
-                    r.enabled = visible;
+                    if (r != null && r.enabled != observer) r.enabled = observer;
                 }
+            }
+
+            bool showBody = DesktopLook.Active || observer;
+            foreach (var r in _bodyRenderers)
+            {
+                if (r != null && r.enabled != showBody) r.enabled = showBody;
             }
         }
     }

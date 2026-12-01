@@ -3,21 +3,36 @@ using UnityEngine.XR;
 
 namespace Ferry.XR
 {
-    // Гребок от движения зажатой руки в калиброванных осях сиденья.
+    // Плавная гребля руками в VR по скорости тяги (Grip или триггер). Стик работает параллельно.
     public sealed class MotionRowing : MonoBehaviour
     {
         [SerializeField] private Transform trackingSpace;
+        [SerializeField] private VRHandRig handRig;
+
         private readonly Oar _left = new Oar();
         private readonly Oar _right = new Oar();
 
+        private void Awake()
+        {
+            if (handRig == null)
+            {
+                handRig = GetComponentInChildren<VRHandRig>() ?? FindAnyObjectByType<VRHandRig>();
+            }
+        }
+
         public Vector2 Read(Vector2 stick, float dt)
         {
-            if (DesktopLook.Active || trackingSpace == null || dt <= 0f)
+            if (DesktopLook.Active || dt <= 0f)
                 return stick;
-            float left = _left.Read(XRNode.LeftHand, trackingSpace.localRotation, dt);
-            float right = _right.Read(XRNode.RightHand, trackingSpace.localRotation, dt);
-            if (stick.sqrMagnitude > .04f) return stick;
-            return Vector2.ClampMagnitude(new Vector2((left - right) * .65f, Mathf.Clamp((left + right) * .61f, -1f, 1f)), 1f);
+
+            Quaternion cal = trackingSpace != null ? trackingSpace.localRotation : Quaternion.identity;
+            float left = _left.Read(handRig, XRNode.LeftHand, cal, dt);
+            float right = _right.Read(handRig, XRNode.RightHand, cal, dt);
+
+            if (stick.sqrMagnitude > 0.04f) return stick;
+            float forward = Mathf.Clamp((left + right) * 0.65f, -1f, 1f);
+            float turn = Mathf.Clamp((left - right) * 0.85f, -1f, 1f);
+            return Vector2.ClampMagnitude(new Vector2(turn, forward), 1f);
         }
 
         public void ResetStroke()
@@ -30,77 +45,92 @@ namespace Ferry.XR
         {
             private Vector3 _previous;
             private bool _gripped;
-            private float _pullTravel;
-            private float _pushTravel;
-            private float _pulse;
-            private float _cooldown;
+            private float _drive;
+            private float _hapticCooldown;
 
             public void Reset()
             {
                 _gripped = false;
-                _pullTravel = _pushTravel = _pulse = _cooldown = 0f;
+                _drive = 0f;
+                _hapticCooldown = 0f;
             }
 
-            public float Read(XRNode hand, Quaternion calibration, float dt)
+            public float Read(VRHandRig rig, XRNode hand, Quaternion calibration, float dt)
             {
-                InputDevice device = InputDevices.GetDeviceAtXRNode(hand);
-                if (!device.isValid ||
-                    (device.TryGetFeatureValue(CommonUsages.isTracked, out bool tracked) && !tracked) ||
-                    !device.TryGetFeatureValue(CommonUsages.devicePosition, out Vector3 position))
+                bool tracked = false;
+                bool grabbed = false;
+                Vector3 position = Vector3.zero;
+                bool isRight = hand == XRNode.RightHand;
+
+                if (rig != null)
                 {
-                    Reset();
-                    return 0f;
+                    tracked = isRight ? rig.RightTracked : rig.LeftTracked;
+                    grabbed = isRight ? rig.RightGrabbed : rig.LeftGrabbed;
+                    position = isRight ? rig.RightLocalPos : rig.LeftLocalPos;
+                }
+                else
+                {
+                    InputDevice device = InputDevices.GetDeviceAtXRNode(hand);
+                    if (device.isValid &&
+                        device.TryGetFeatureValue(CommonUsages.devicePosition, out position) &&
+                        position.sqrMagnitude > 0.0001f)
+                    {
+                        tracked = true;
+                        float grip = 0f;
+                        float trig = 0f;
+                        device.TryGetFeatureValue(CommonUsages.grip, out grip);
+                        device.TryGetFeatureValue(CommonUsages.trigger, out trig);
+                        grabbed = Mathf.Max(grip, trig) >= 0.35f;
+                    }
                 }
 
-                _cooldown = Mathf.Max(0f, _cooldown - dt);
-                _pulse = Mathf.MoveTowards(_pulse, 0f, dt * .85f);
-                Vector3 delta = calibration * (position - _previous);
-                _previous = position;
-                if (!device.TryGetFeatureValue(CommonUsages.grip, out float grip) || grip < .5f)
+                _hapticCooldown = Mathf.Max(0f, _hapticCooldown - dt);
+                _drive = Mathf.MoveTowards(_drive, 0f, dt * 0.55f);
+
+                if (!tracked)
                 {
                     _gripped = false;
-                    _pullTravel = _pushTravel = 0f;
-                    return _pulse;
+                    return _drive;
                 }
-                if (!_gripped || delta.sqrMagnitude > .14f)
+
+                Vector3 delta = calibration * (position - _previous);
+                _previous = position;
+
+                if (!grabbed)
+                {
+                    _gripped = false;
+                    return _drive;
+                }
+
+                if (!_gripped || delta.sqrMagnitude > 0.18f)
                 {
                     _gripped = true;
-                    _pullTravel = _pushTravel = 0f;
-                    return _pulse;
+                    return _drive;
                 }
 
-                float pull = -delta.z;
-                if (pull > dt * .18f && _cooldown == 0f)
+                float pullSpeed = -delta.z / Mathf.Max(dt, 0.005f);
+                if (pullSpeed > 0.08f)
                 {
-                    _pullTravel += pull;
-                    _pushTravel = 0f;
+                    float target = Mathf.Clamp(pullSpeed * 1.15f, 0.25f, 1.15f);
+                    _drive = Mathf.MoveTowards(_drive, target, dt * 4.5f);
+                    TriggerFeedback(rig, isRight, 0.24f, 0.85f);
                 }
-                else if (pull < -dt * .22f && _cooldown == 0f)
+                else if (pullSpeed < -0.10f)
                 {
-                    _pushTravel += -pull;
-                    _pullTravel = 0f;
+                    float target = -Mathf.Clamp(-pullSpeed * 0.9f, 0.2f, 0.9f);
+                    _drive = Mathf.MoveTowards(_drive, target, dt * 4.0f);
+                    TriggerFeedback(rig, isRight, 0.16f, 0.55f);
                 }
 
-                float side = hand == XRNode.RightHand ? 1f : -1f;
-                if (_pullTravel >= .14f)
-                {
-                    _pullTravel = _pushTravel = 0f;
-                    _cooldown = .23f;
-                    _pulse = 1f;
-                    if (device.TryGetHapticCapabilities(out HapticCapabilities haptics) && haptics.supportsImpulse)
-                        device.SendHapticImpulse(0, .22f, .075f);
-                    Ferry.Platform.HapticsBridge.Instance?.PlayOarStroke(side, 0.85f);
-                }
-                else if (_pushTravel >= .17f)
-                {
-                    _pullTravel = _pushTravel = 0f;
-                    _cooldown = .25f;
-                    _pulse = -0.85f;
-                    if (device.TryGetHapticCapabilities(out HapticCapabilities haptics) && haptics.supportsImpulse)
-                        device.SendHapticImpulse(0, .16f, .065f);
-                    Ferry.Platform.HapticsBridge.Instance?.PlayOarStroke(side, 0.55f);
-                }
-                return _pulse;
+                return _drive;
+            }
+
+            private void TriggerFeedback(VRHandRig rig, bool isRight, float amp, float strength)
+            {
+                if (_hapticCooldown > 0f) return;
+                _hapticCooldown = 0.35f;
+                rig?.SendHaptic(isRight, amp, 0.065f);
+                Ferry.Platform.HapticsBridge.Instance?.PlayOarStroke(isRight ? 1f : -1f, strength);
             }
         }
     }

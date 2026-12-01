@@ -11,12 +11,13 @@ namespace Ferry.XR
     {
         [SerializeField] private Camera head;
         [SerializeField] private LevelDirector voyage;
-        private RectTransform _panel;
+        private RectTransform _panel, _dividerRect;
         private RectTransform _progressBar, _progressFill;
         private RectTransform _balanceBar, _balanceMarker;
         private Image _bgImage, _markerImage;
         private Text _title, _body, _hint;
         private bool _large;
+        private bool _layoutReady;
         private PlatformBridge _platform;
 
         private Texture2D _bgTex, _bgWarnTex, _dividerTex, _trackTex, _fillTex, _zonesTex, _markerTex;
@@ -125,11 +126,11 @@ namespace Ferry.XR
         private void MakeDivider()
         {
             var go = new GameObject("Divider", typeof(RectTransform), typeof(Image));
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(_panel, false);
-            rect.anchorMin = new Vector2(0.08f, 0.775f);
-            rect.anchorMax = new Vector2(0.92f, 0.795f);
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            _dividerRect = (RectTransform)go.transform;
+            _dividerRect.SetParent(_panel, false);
+            _dividerRect.anchorMin = new Vector2(0.08f, 0.775f);
+            _dividerRect.anchorMax = new Vector2(0.92f, 0.795f);
+            _dividerRect.offsetMin = _dividerRect.offsetMax = Vector2.zero;
             var img = go.GetComponent<Image>();
             img.sprite = _dividerSprite;
             img.color = Color.white;
@@ -200,8 +201,21 @@ namespace Ferry.XR
             label.fontStyle = style;
             label.color = color;
             label.alignment = TextAnchor.MiddleCenter;
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 12;
+            label.resizeTextMaxSize = size;
             label.raycastTarget = false;
             return label;
+        }
+
+        private static void SetAnchors(RectTransform r, float x0, float y0, float x1, float y1)
+        {
+            if (r == null) return;
+            r.anchorMin = new Vector2(x0, y0);
+            r.anchorMax = new Vector2(x1, y1);
+            r.offsetMin = r.offsetMax = Vector2.zero;
         }
 
         private void LateUpdate()
@@ -216,19 +230,42 @@ namespace Ferry.XR
             _panel.gameObject.SetActive(true);
             var menu = GameMenu.Instance;
             bool large = menu.ShowInHeadset || voyage.IsFinished;
-            if (large != _large || _panel.sizeDelta.x != 790f)
+            if (!_layoutReady || large != _large)
             {
+                _layoutReady = true;
                 _large = large;
-                _panel.sizeDelta = new Vector2(790f, large ? 500f : 230f);
-                _panel.localPosition = new Vector3(0f, large ? -.04f : .43f, 1.65f);
-                _title.fontSize = large ? 35 : 26;
-                _body.fontSize = large ? 28 : 23;
-                _hint.fontSize = large ? 20 : 18;
+                if (large)
+                {
+                    _panel.sizeDelta = new Vector2(880f, 600f);
+                    _panel.localPosition = new Vector3(0f, -0.02f, 1.75f);
+                    SetAnchors(_title.rectTransform, 0.04f, 0.85f, 0.96f, 0.96f);
+                    SetAnchors(_dividerRect, 0.08f, 0.825f, 0.92f, 0.84f);
+                    SetAnchors(_body.rectTransform, 0.05f, 0.23f, 0.95f, 0.80f);
+                    SetAnchors(_hint.rectTransform, 0.05f, 0.04f, 0.95f, 0.19f);
+                    _title.resizeTextMinSize = 22; _title.resizeTextMaxSize = 36;
+                    _body.resizeTextMinSize = 15; _body.resizeTextMaxSize = 26;
+                    _hint.resizeTextMinSize = 13; _hint.resizeTextMaxSize = 19;
+                }
+                else
+                {
+                    _panel.sizeDelta = new Vector2(840f, 290f);
+                    _panel.localPosition = new Vector3(0f, 0.44f, 1.75f);
+                    SetAnchors(_title.rectTransform, 0.04f, 0.77f, 0.96f, 0.95f);
+                    SetAnchors(_dividerRect, 0.08f, 0.73f, 0.92f, 0.75f);
+                    SetAnchors(_body.rectTransform, 0.05f, 0.34f, 0.95f, 0.71f);
+                    SetAnchors(_progressBar, 0.10f, 0.22f, 0.90f, 0.29f);
+                    SetAnchors(_hint.rectTransform, 0.05f, 0.04f, 0.95f, 0.19f);
+                    _title.resizeTextMinSize = 18; _title.resizeTextMaxSize = 26;
+                    _body.resizeTextMinSize = 15; _body.resizeTextMaxSize = 22;
+                    _hint.resizeTextMinSize = 13; _hint.resizeTextMaxSize = 18;
+                }
             }
 
-            BoatBalance balance = voyage.Balance;
-            bool danger = !menu.ShowInHeadset && balance != null && (balance.SpillToast || (balance.Active && balance.Warning));
-            _bgImage.sprite = danger ? _bgWarnSprite : _bgSprite;
+            _bgImage.sprite = _bgSprite;
+            if (_balanceBar != null && _balanceBar.gameObject.activeSelf)
+            {
+                _balanceBar.gameObject.SetActive(false);
+            }
 
             float progress = !menu.ShowInHeadset
                 ? (voyage.IsIncidentActive ? voyage.IncidentProgress : voyage.DockProgress)
@@ -238,17 +275,6 @@ namespace Ferry.XR
             if (showProgress)
             {
                 _progressFill.anchorMax = new Vector2(Mathf.Clamp01(progress), 1f);
-            }
-
-            bool showBalance = !menu.ShowInHeadset && !voyage.IsFinished && !showProgress && balance != null && balance.Active;
-            _balanceBar.gameObject.SetActive(showBalance);
-            if (showBalance)
-            {
-                float norm = Mathf.Clamp(balance.RollBias / 16f, -1f, 1f);
-                float x = 0.5f + norm * 0.48f;
-                _balanceMarker.anchorMin = new Vector2(x, 0.5f);
-                _balanceMarker.anchorMax = new Vector2(x, 0.5f);
-                _markerImage.color = balance.Warning ? FerryUiArt.GoldTitle : Color.white;
             }
 
             _title.text = menu.ShowInHeadset ? menu.ScreenTitle : voyage.Objective;

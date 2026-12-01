@@ -28,6 +28,7 @@ namespace Ferry.Boat
 
         private Transform _handLeft;
         private Transform _handRight;
+        private Ferry.XR.VRHandRig _vrHands;
         private BoneOffset _spineOffset;
         private BoneOffset _headOffset;
         private ParticleSystem _splashLeft;
@@ -48,6 +49,8 @@ namespace Ferry.Boat
                 _splashLeft = CreateSplash("SplashLeft");
                 _splashRight = CreateSplash("SplashRight");
             }
+
+            _vrHands = GetComponentInChildren<Ferry.XR.VRHandRig>() ?? FindAnyObjectByType<Ferry.XR.VRHandRig>();
 
             if (ferryman == null)
             {
@@ -95,8 +98,16 @@ namespace Ferry.Boat
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (dt > 0f) ApplyUpperBodyMotion(dt);
 
-            Follow(rightPivot, _handRight, +1f, _inWaterRight, ref _featherRight, ref _tuckRight, dt);
-            Follow(leftPivot, _handLeft, -1f, _inWaterLeft, ref _featherLeft, ref _tuckLeft, dt);
+            bool useVr = !Ferry.XR.DesktopLook.Active && _vrHands != null;
+            Transform rightTarget = useVr && _vrHands.RightTracked && _vrHands.RightHandTransform != null
+                ? _vrHands.RightHandTransform
+                : _handRight;
+            Transform leftTarget = useVr && _vrHands.LeftTracked && _vrHands.LeftHandTransform != null
+                ? _vrHands.LeftHandTransform
+                : _handLeft;
+
+            Follow(rightPivot, rightTarget, +1f, useVr && rightTarget == _vrHands?.RightHandTransform, _inWaterRight, ref _featherRight, ref _tuckRight, dt);
+            Follow(leftPivot, leftTarget, -1f, useVr && leftTarget == _vrHands?.LeftHandTransform, _inWaterLeft, ref _featherLeft, ref _tuckLeft, dt);
             Splash(rightPivot, _splashRight, +1f, _tuckRight, ref _inWaterRight);
             Splash(leftPivot, _splashLeft, -1f, _tuckLeft, ref _inWaterLeft);
         }
@@ -195,7 +206,7 @@ namespace Ferry.Boat
         }
 
         // side = +1 для правого борта, -1 для левого: наружу от уключины по оси X лодки.
-        private void Follow(Transform pivot, Transform hand, float side, bool inWater, ref float feather, ref float tuck, float dt)
+        private void Follow(Transform pivot, Transform hand, float side, bool isVrHand, bool inWater, ref float feather, ref float tuck, float dt)
         {
             if (pivot == null || hand == null)
             {
@@ -204,7 +215,18 @@ namespace Ferry.Boat
 
             Transform parent = pivot.parent;
             Vector3 pivotPos = parent.InverseTransformPoint(pivot.position);
-            Vector3 handPos = parent.InverseTransformPoint(hand.TransformPoint(new Vector3(0f, 0.04f, 0f)));
+            Vector3 handWorld = isVrHand ? hand.position : hand.TransformPoint(new Vector3(0f, 0.04f, 0f));
+            Vector3 handPos = parent.InverseTransformPoint(handWorld);
+
+            if (isVrHand)
+            {
+                // Ограничиваем хват в пределах кокпита, чтобы весло не выворачивалось внутрь.
+                float minX = side > 0f ? 0.05f : -0.58f;
+                float maxX = side > 0f ? 0.58f : -0.05f;
+                handPos.x = Mathf.Clamp(handPos.x, minX, maxX);
+                handPos.y = Mathf.Clamp(handPos.y, 0.35f, 0.95f);
+                handPos.z = Mathf.Clamp(handPos.z, -0.55f, 0.45f);
+            }
 
             Vector3 outboard = pivotPos - handPos;
             if (outboard.sqrMagnitude < 0.0001f)
