@@ -17,10 +17,12 @@ namespace Ferry.XR
         [Tooltip("Вертикальный угол обзора без шлема: шире, чтобы видеть вёсла по бокам.")]
         [SerializeField] private float desktopFov = 82f;
 
+#if !FERRY_VR_ONLY
         private InputAction _delta;
         private InputAction _hold;
         private float _yaw;
         private float _pitch;
+#endif
         private Camera _cam;
 
         public static bool Active { get; private set; }
@@ -28,11 +30,17 @@ namespace Ferry.XR
         private void Awake()
         {
             _cam = GetComponent<Camera>();
+#if FERRY_VR_ONLY
+            ApplyMode(false);
+            enabled = false;
+            return;
+#else
             bool xrActive = XRSettings.isDeviceActive || InputSystem.GetDevice<XRHMD>() != null;
             ApplyMode(!xrActive);
 
             _delta = new InputAction("LookDelta", InputActionType.Value, "<Mouse>/delta");
             _hold = new InputAction("LookHold", InputActionType.Button, "<Mouse>/rightButton");
+#endif
         }
 
         private void ApplyMode(bool desktop)
@@ -42,34 +50,45 @@ namespace Ferry.XR
             {
                 poseDriver.enabled = !desktop;
             }
+#if !FERRY_VR_ONLY
             if (desktop)
             {
                 _pitch = startPitch;
                 if (_cam != null) _cam.fieldOfView = desktopFov;
             }
+#endif
         }
 
         private void OnEnable()
         {
-            _delta.Enable();
-            _hold.Enable();
+#if !FERRY_VR_ONLY
+            _delta?.Enable();
+            _hold?.Enable();
+#endif
         }
 
         private void OnDisable()
         {
-            _delta.Disable();
-            _hold.Disable();
+#if !FERRY_VR_ONLY
+            _delta?.Disable();
+            _hold?.Disable();
+#endif
         }
 
         private void OnDestroy()
         {
-            _delta.Dispose();
-            _hold.Dispose();
+#if !FERRY_VR_ONLY
+            _delta?.Dispose();
+            _hold?.Dispose();
+#endif
             Active = false;
         }
 
         private void Update()
         {
+#if FERRY_VR_ONLY
+            return;
+#else
             bool xrActive = XRSettings.isDeviceActive || InputSystem.GetDevice<XRHMD>() != null;
             if (Active == xrActive)
             {
@@ -90,6 +109,7 @@ namespace Ferry.XR
 
             transform.localPosition = Vector3.zero;
             transform.localRotation = Quaternion.Euler(_pitch, _yaw, 0f);
+#endif
         }
     }
 }

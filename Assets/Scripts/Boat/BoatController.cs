@@ -71,6 +71,7 @@ namespace Ferry.Boat
             }
 
             _move = new InputAction("Move", InputActionType.Value, expectedControlType: "Vector2");
+#if !FERRY_VR_ONLY
             _move.AddCompositeBinding("2DVector")
                 .With("Up", "<Keyboard>/w")
                 .With("Down", "<Keyboard>/s")
@@ -82,6 +83,7 @@ namespace Ferry.Boat
                 .With("Left", "<Keyboard>/leftArrow")
                 .With("Right", "<Keyboard>/rightArrow");
             _move.AddBinding("<Gamepad>/leftStick");
+#endif
             _move.AddBinding("<XRController>{LeftHand}/primary2DAxis");
             _move.AddBinding("<XRController>{RightHand}/primary2DAxis");
         }
