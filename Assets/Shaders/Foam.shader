@@ -58,8 +58,11 @@ Shader "Ferry/Foam"
             half4 frag(Varyings i) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
-                float d = length(i.uv - 0.5) * 2.0;
-                float alpha = pow(saturate(1.0 - d), _Softness) * i.color.a;
+                float2 puv = (floor(i.uv * 8.0) + 0.5) / 8.0;
+                float d = length(puv - 0.5) * 2.0;
+                float stepped = floor(pow(saturate(1.0 - d), _Softness) * 3.0) / 3.0;
+                if (stepped <= 0.01) discard;
+                float alpha = stepped * i.color.a;
                 half3 rgb = MixFog(_Color.rgb * i.color.rgb, i.fog);
                 return half4(rgb, alpha);
             }

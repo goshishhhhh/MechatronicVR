@@ -12,3 +12,9 @@
 | `oar_creak_*` | [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) (OpenGameArt) | rubberduck | CC0 |
 | `fire_crackle` | [Fire Crackling](https://opengameart.org/content/fire-crackling) (OpenGameArt) | AntumDeluge | CC0 |
 | `music_night.ogg` | [Cathedral in the forest (ambient loop)](https://opengameart.org/content/cathedral-in-the-forest-ambient-loop) (OpenGameArt) | congusbongus | CC0 |
+
+# Шрифт
+
+| Файл | Источник | Автор | Лицензия |
+|---|---|---|---|
+| `Assets/Resources/Fonts/PixelFont.ttf` | [Press Start 2P](https://github.com/google/fonts/tree/main/ofl/pressstart2p) | CodeMan38 | SIL OFL 1.1 |

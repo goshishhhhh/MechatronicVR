@@ -12,18 +12,93 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Boat_Wood
+    second: {fileID: 2100000, guid: f1809273d869ecb4aae1d7f3711bea3d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Boat_WoodDark
+    second: {fileID: 2100000, guid: dba39fa64d2ecb7448345f8336f9b158, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cliff_Rock
+    second: {fileID: 2100000, guid: 240d4049cbb141a4eba7ae7354cbe2aa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Cloak_A
+    second: {fileID: 2100000, guid: 2f840b5fa777ede498a18a572b73dae8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Gauge_Lamp
     second: {fileID: 2100000, guid: e3281f0aec67d0644adec67efb17deb7, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Glove_Leather
+    second: {fileID: 2100000, guid: 2fa2e0babc1859745997e812d5f9a988, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Island_Grass
+    second: {fileID: 2100000, guid: 1770335244fc3c440b6b62ebc5d28429, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Lantern_Glow
+    second: {fileID: 2100000, guid: 064a4e69fcd2b0443a4884bf49c320ec, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Motor_Iron
     second: {fileID: 2100000, guid: ef86839e8efd9f94784bf7b6d1c3bcda, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Reed_Foliage
+    second: {fileID: 2100000, guid: 248053514219ee54d9ba496c2765bfef, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Rock_Stone
+    second: {fileID: 2100000, guid: 36996c46d78e2a244accf7153dc2c3f9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Shore_Foundation
+    second: {fileID: 2100000, guid: 6fce81f9dc0cb0046bae2b18f0fecdc1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Shore_PaintedWood
+    second: {fileID: 2100000, guid: bb8e35edcb218a6468d259267dda997b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Shore_Slate
+    second: {fileID: 2100000, guid: f5b5aae2498fa3c48bde11ace7055de8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Shore_WeatheredWood
+    second: {fileID: 2100000, guid: 544bfb2cb21efb64b8551598eff74d14, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Skin
+    second: {fileID: 2100000, guid: 138af3bacba229547b85a823fa1d4ee2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tree_Pine
+    second: {fileID: 2100000, guid: 4715f89e9e19cbe47bed5639c6e2c080, type: 2}
   materials:
     materialImportMode: 2
     materialName: 1
     materialSearch: 2
-    materialLocation: 0
+    materialLocation: 1
     searchTexturesGlobally: 0
   animations:
     legacyGenerateAnimations: 4

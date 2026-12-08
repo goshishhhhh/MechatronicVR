@@ -196,25 +196,39 @@ Shader "Ferry/Sea"
                 float2 p = i.positionWS.xz;
                 float t = _Time.y;
                 float footprint = max(length(ddx(p)), length(ddy(p)));
-                float3 ripples = RiverRipples(p, t, footprint);
-                float3 macro = normalize(i.normalWS);
+
+                // Привязка ряби и береговой линии к мировой пиксельной сетке с защитой от мерцания вдали.
+                float texel = 0.12;
+                float2 pSnap = (floor(p / texel) + 0.5) * texel;
+                float snapMask = 1.0 - smoothstep(0.08, 0.26, footprint);
+                float2 pStyle = lerp(p, pSnap, snapMask);
+
+                float3 ripples = RiverRipples(pStyle, t, footprint);
+                float3 crossN = cross(ddx(i.positionWS), ddy(i.positionWS));
+                float3 smoothMacro = normalize(i.normalWS);
+                float3 flatNormal = dot(crossN, crossN) > 1e-8 ? normalize(crossN) : smoothMacro;
+                if (flatNormal.y < 0.0) flatNormal = -flatNormal;
+                float3 macro = normalize(lerp(smoothMacro, flatNormal, 0.72));
                 float3 diffuseNormal = normalize(lerp(float3(0, 1, 0), macro, .31));
                 float2 slope = ripples.xy * _DetailStrength;
                 float3 facets = normalize(lerp(float3(0, 1, 0), macro, .44) - float3(slope.x, 0, slope.y));
 
-                // Пена на самых высоких гребнях.
+                // Пена на гребнях волн и у берега.
                 float windScale = saturate(_FerryWindFactor);
                 float crest = smoothstep(0.17 - windScale * 0.04, 0.33 - windScale * 0.04, i.positionWS.y);
                 float breakup = ripples.z;
-                float shore = BankDistance(p);
+                float shore = BankDistance(pStyle);
                 float shallows = 1.0 - smoothstep(-.15, 2.4, shore);
-                float wash = .5 + .5 * sin(shore * 7.2 + t * 1.7 + .65 * sin(p.x * 2.1 + p.y * 2.7));
+                float wash = .5 + .5 * sin(shore * 7.2 + t * 1.7 + .65 * sin(pStyle.x * 2.1 + pStyle.y * 2.7));
                 float shoreFoam = smoothstep(-.8, -.05, shore) * (1.0 - smoothstep(.2, 1.24, shore))
                     * smoothstep(.70, .97, wash) * smoothstep(.37, .78, breakup) * .42;
-                float foam = max(crest * smoothstep(.53 - windScale * .08, .87, breakup) * (.5 + windScale * .22), shoreFoam);
+                float rawFoam = max(crest * smoothstep(.53 - windScale * .08, .87, breakup) * (.5 + windScale * .22), shoreFoam);
+                float foam = lerp(rawFoam, saturate(step(0.28, rawFoam) * 0.80 + smoothstep(0.16, 0.30, rawFoam) * 0.20), snapMask * 0.85);
 
                 SurfaceData surfaceData = (SurfaceData)0;
                 float depth = .63 + .36 * breakup + .24 * saturate(i.positionWS.y + .15);
+                float qDepth = floor(depth * 5.0 + 0.5) / 5.0;
+                depth = lerp(depth, qDepth, 0.65 * snapMask);
                 float3 waterColor = _BaseColor.rgb * depth + float3(.017, .034, .024) * shallows;
                 surfaceData.albedo = lerp(waterColor, _FoamColor.rgb, foam);
                 surfaceData.metallic = 0.0;
@@ -246,9 +260,12 @@ Shader "Ferry/Sea"
                 float halo = exp2((dot(skyRay, moon) - 1.0) / haloWidth);
                 sky += _MoonColor.rgb * _HaloStrength * halo * .16;
                 float fresnel = .025 + .975 * pow(1.0 - saturate(dot(reflectionNormal, V)), 5.0);
+                float qFresnel = floor(fresnel * 4.5 + 0.5) / 4.5;
+                fresnel = lerp(fresnel, qFresnel, 0.55 * snapMask);
                 color.rgb = lerp(color.rgb, sky, saturate(fresnel * _ReflectionStrength * .86) * (1.0 - foam));
                 float crestLight = saturate(.5 + 1.75 * dot(reflectionNormal.xz, moon.xz));
                 float reflectedHaze = crestLight * (.34 + .66 * breakup) * (1.0 - smoothstep(.20, .45, footprint));
+                reflectedHaze = lerp(reflectedHaze, floor(reflectedHaze * 4.0 + 0.5) / 4.0, 0.55 * snapMask);
                 color.rgb += float3(.016, .030, .037) * reflectedHaze * (1.0 - foam);
 
                 // На дистанции, где рябь мельче пикселя, расширяем и приглушаем блик,
@@ -256,6 +273,8 @@ Shader "Ferry/Sea"
                 float unresolvable = smoothstep(.085, .30, footprint);
                 float glintWidth = lerp(.00085, .00275, 1.0 - _Smoothness) + _MoonSize * _MoonSize * .10;
                 float glitter = LightGlint(facets, V, moon, glintWidth + .006 * unresolvable);
+                float qGlitter = floor(saturate(glitter) * 4.0 + 0.25) / 4.0;
+                glitter = lerp(glitter, qGlitter, snapMask * 0.60);
                 float sheen = LightGlint(diffuseNormal, V, moon, .017) * .13;
                 float energy = lerp(.92, .20, unresolvable);
                 color.rgb += _MoonColor.rgb * float3(.77, .90, 1.0) * (glitter * energy + sheen)
@@ -267,6 +286,8 @@ Shader "Ferry/Sea"
                 {
                     float3 lampDir = SafeNormalize(toLamp);
                     float lampGlint = LightGlint(facets, V, lampDir, .006);
+                    float qLamp = floor(saturate(lampGlint) * 3.0 + 0.35) / 3.0;
+                    lampGlint = lerp(lampGlint, qLamp, snapMask * 0.75);
                     float lampGlow = LightGlint(diffuseNormal, V, lampDir, .045) * .22;
                     float falloff = saturate(1.0 - lampDistance / 11.5) / (1.0 + .18 * lampDistance * lampDistance);
                     color.rgb += float3(1.0, .48, .16) * (lampGlint + lampGlow) * falloff * _FerryWaterLantern.w;

@@ -45,12 +45,69 @@ namespace Ferry.EditorTools
             BuildSummary summary = report.summary;
             if (summary.result == BuildResult.Succeeded)
             {
+                bool vrOnly = extraDefines != null && System.Array.IndexOf(extraDefines, "FERRY_VR_ONLY") >= 0;
                 string output = Path.GetDirectoryName(outputPath);
-                foreach (string launcher in new[] { "Launch.cmd", "Play.cmd", "Play-Futurift.cmd" })
-                    File.Copy(Path.Combine("Tools/Release", launcher), Path.Combine(output, launcher), true);
-                File.Copy("Docs/Lab.md", Path.Combine(output, "Lab.md"), true);
+                CleanBuildOutput(output, vrOnly);
+                if (!vrOnly)
+                {
+                    File.Copy(Path.Combine("Tools/Release", "Play-Futurift.cmd"), Path.Combine(output, "Play-Futurift.cmd"), true);
+                    File.Copy("Docs/Lab.md", Path.Combine(output, "Lab.md"), true);
+                }
             }
             Debug.Log($"{label}: {summary.result}, size {summary.totalSize / (1024 * 1024)} MB, errors {summary.totalErrors}");
+        }
+
+        private static void CleanBuildOutput(string outputDir, bool vrOnly)
+        {
+            if (string.IsNullOrEmpty(outputDir) || !Directory.Exists(outputDir))
+            {
+                return;
+            }
+
+            foreach (string dir in Directory.GetDirectories(outputDir))
+            {
+                string name = Path.GetFileName(dir);
+                if (name.EndsWith("_ButDontShipItWithYourGame", System.StringComparison.OrdinalIgnoreCase) ||
+                    name.EndsWith("_DoNotShip", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    Directory.Delete(dir, true);
+                }
+            }
+
+            foreach (string name in new[] { "UnityCrashHandler64.exe", "UnityCrashHandler32.exe", "Launch.cmd", "Play.cmd" })
+            {
+                string path = Path.Combine(outputDir, name);
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+            }
+
+            if (vrOnly)
+            {
+                foreach (string name in new[] { "Play-Futurift.cmd", "Lab.md" })
+                {
+                    string path = Path.Combine(outputDir, name);
+                    if (File.Exists(path))
+                    {
+                        File.Delete(path);
+                    }
+                }
+            }
+
+            foreach (string pdb in Directory.GetFiles(outputDir, "*.pdb", SearchOption.AllDirectories))
+            {
+                File.Delete(pdb);
+            }
+
+            string managedDir = Path.Combine(outputDir, "MechatronicVR_Data", "Managed");
+            if (Directory.Exists(managedDir))
+            {
+                foreach (string xml in Directory.GetFiles(managedDir, "*.xml", SearchOption.AllDirectories))
+                {
+                    File.Delete(xml);
+                }
+            }
         }
     }
 }

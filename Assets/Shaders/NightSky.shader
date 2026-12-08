@@ -105,22 +105,39 @@ Shader "Ferry/NightSky"
                 return o;
             }
 
+            float Bayer4x4(float2 pos)
+            {
+                int2 p = int2(floor(pos)) & 3;
+                int idx = p.x + p.y * 4;
+                static const float m[16] = {
+                     0.0/16.0,  8.0/16.0,  2.0/16.0, 10.0/16.0,
+                    12.0/16.0,  4.0/16.0, 14.0/16.0,  6.0/16.0,
+                     3.0/16.0, 11.0/16.0,  1.0/16.0,  9.0/16.0,
+                    15.0/16.0,  7.0/16.0, 13.0/16.0,  5.0/16.0
+                };
+                return m[idx] - 0.5;
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float3 dir = normalize(i.dir);
                 float h = dir.y;
+                float dither = Bayer4x4(i.positionCS.xy * 0.5);
 
-                float3 col = lerp(_HorizonColor.rgb, _ZenithColor.rgb, pow(saturate(h), 0.45));
+                float grad = saturate(pow(saturate(h), 0.45) + dither * (1.0 / 28.0));
+                grad = floor(grad * 14.0 + 0.5) / 14.0;
+                float3 col = lerp(_HorizonColor.rgb, _ZenithColor.rgb, grad);
                 col = lerp(col, _GroundColor.rgb, saturate(-h * 5.0));
 
-                // Два слоя дрейфующего шума у горизонта формируют редкие полосы облаков.
+                // Два слоя дрейфующего шума у горизонта формируют мягко квантованные полосы облаков.
                 float wind = saturate(_FerryWindFactor);
                 float azimuth = atan2(dir.x, dir.z);
                 float2 cloudUV = float2(azimuth * 1.45 + _Time.y * (.006 + wind * .014), h * 11.0);
                 float cloud = ValueNoise(cloudUV) * .68 + ValueNoise(cloudUV * 2.2 + 12.7) * .32;
                 float cloudBand = smoothstep(.01, .09, h) * (1.0 - smoothstep(.18 + wind * .08, .46 + wind * .12, h));
                 cloud = smoothstep(.38 - wind * .08, .76, cloud) * cloudBand;
+                cloud = floor(saturate(cloud) * 6.0 + 0.5) / 6.0;
 
                 float3 moonDir = normalize(_FerryMoonDir.xyz);
                 float ang = acos(clamp(dot(dir, moonDir), -1.0, 1.0));
@@ -130,7 +147,7 @@ Shader "Ferry/NightSky"
                 float halo = exp(-pow(max(0.0, ang / _HaloSize), 1.4)) * _HaloStrength;
                 halo += exp(-pow(max(0.0, ang / (_MoonSize * 2.2)), 1.2)) * 0.5;
 
-                // Звёзды: яркие точки на ячейках сферы, мягко мерцают и гаснут у горизонта и у луны.
+                // Звёзды: чёткие квадратно-ромбовидные ретро-звёзды без мерцания у горизонта.
                 float3 p = dir * 140.0;
                 float3 cell = floor(p);
                 float3 local = frac(p) - 0.5;
@@ -138,26 +155,28 @@ Shader "Ferry/NightSky"
                 float isStar = step(1.0 - _StarDensity, rnd);
                 float twinkle = 0.78 + 0.22 * sin(_Time.y * (1.2 + rnd * 2.8) + rnd * 62.83);
                 float bright = lerp(0.35, 1.0, Hash13(cell + 17.0)) * twinkle;
-                float star = isStar * bright * smoothstep(0.28, 0.0, length(local));
-                star *= smoothstep(0.02, 0.25, h);
+                float boxDist = max(abs(local.x), max(abs(local.y), abs(local.z)));
+                float star = isStar * bright * step(boxDist, 0.22);
+                star *= smoothstep(0.03, 0.25, h);
                 star *= saturate(1.0 - halo * 1.5) * (1.0 - cloud * .88);
                 half3 starTint = lerp(half3(.82, .91, 1.0), half3(1.0, .93, .80), Hash13(cell + 53.0));
                 col += starTint * (star * _StarBrightness);
 
                 col += _MoonColor.rgb * halo * 0.35;
 
-                // Поверхность луны: тёмные «моря» и мелкие кратеры в плоскости диска.
-                float disc = smoothstep(_MoonSize, _MoonSize * 0.88, ang);
+                // Поверхность луны: пиксельная сетка 10x10 с кратерами и квантованным свечением края.
+                float disc = smoothstep(_MoonSize, _MoonSize * 0.89, ang);
                 if (disc > 0.001)
                 {
                     float3 mRight = normalize(cross(float3(0.0, 1.0, 0.0), moonDir));
                     float3 mUp = cross(moonDir, mRight);
                     float2 ml = float2(dot(dir, mRight), dot(dir, mUp)) / _MoonSize;
-                    float maria = smoothstep(.46, .66, Fbm(ml * 1.7 + 3.1));
-                    float craters = Fbm(ml * 7.0 + 11.0);
-                    float surface = lerp(1.0, .64, maria * .85) * (1.0 - .14 * smoothstep(.55, .85, craters));
-                    float limb = lerp(.70, 1.0, smoothstep(1.0, .25, ang / _MoonSize));
-                    col = lerp(col, _MoonColor.rgb * limb * surface * 1.27, disc * (1.0 - cloud * .28));
+                    float2 mlPx = (floor(ml * 5.0) + 0.5) / 5.0;
+                    float maria = step(0.50, Fbm(mlPx * 1.7 + 3.1));
+                    float craters = step(0.62, Fbm(mlPx * 4.2 + 11.0));
+                    float surface = lerp(1.0, .68, maria * .85) * (1.0 - .18 * craters);
+                    float limb = floor(lerp(.72, 1.0, smoothstep(1.0, .25, ang / _MoonSize)) * 4.0 + 0.5) / 4.0;
+                    col = lerp(col, _MoonColor.rgb * limb * surface * 1.25, disc * (1.0 - cloud * .28));
                 }
 
                 return half4(col, 1.0);

@@ -63,9 +63,11 @@ Shader "Ferry/Glow"
             half4 frag(Varyings i) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
-                float fade = pow(saturate(1.0 - i.uv.y), _FadePower);
-                float wave = 0.86 + 0.14 * sin(i.uv.y * 18.0 - _Time.y * 1.45 + i.uv.x * 6.2831);
-                float pulse = 0.72 + 0.28 * sin(_Time.y * _PulseSpeed * 6.2831);
+                float qv = (floor(i.uv.y * 16.0) + 0.5) / 16.0;
+                float fade = floor(pow(saturate(1.0 - qv), _FadePower) * 4.0) / 4.0;
+                float qt = floor(_Time.y * 10.0) / 10.0;
+                float wave = 0.86 + 0.14 * sin(qv * 18.0 - qt * 1.45 + i.uv.x * 6.2831);
+                float pulse = 0.72 + 0.28 * sin(qt * _PulseSpeed * 6.2831);
                 float edge = _EdgeFade > 0.01
                     ? pow(saturate(abs(dot(normalize(i.normalWS), GetWorldSpaceNormalizeViewDir(i.positionWS)))), _EdgeFade)
                     : 1.0;
