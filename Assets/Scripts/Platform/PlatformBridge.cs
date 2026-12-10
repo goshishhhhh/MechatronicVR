@@ -3,6 +3,7 @@ using System.IO.MemoryMappedFiles;
 using System.IO.Ports;
 using Ferry.Boat;
 using Ferry.Game;
+using Ferry.Water;
 using Futurift;
 using Futurift.DataSenders;
 using Futurift.Options;
@@ -13,8 +14,16 @@ namespace Ferry.Platform
     // Передаёт углы лодки платформе: Futurift (UDP/COM) и общую память 2DOF (2DOFMemoryDataGrabber).
     public class PlatformBridge : MonoBehaviour
     {
+        public static PlatformBridge Instance { get; private set; }
+
         [Header("Источник")]
         [SerializeField] private BoatMotion boat;
+
+        [Header("Динамика капсулы")]
+        [SerializeField] private float accelPitchGain = 1.35f;
+        [SerializeField] private float turnRollGain = 2.6f;
+        [SerializeField] private float turbulenceGain = 1.1f;
+        [SerializeField] private float impactShakeGain = 2.4f;
 
         [Header("Отправка на железо")]
         [SerializeField] private bool sendToHardware;
@@ -37,8 +46,8 @@ namespace Ferry.Platform
         [SerializeField, Min(0.1f)] private float smoothing = 8f;
 
         [Header("Знаки осей (проверить на железе)")]
-        [SerializeField] private bool invertPitch = true;
-        [SerializeField] private bool invertRoll;
+        [SerializeField] private bool invertPitch = false;
+        [SerializeField] private bool invertRoll = true;
 
         private FutuRiftController _controller;
         private MemoryMappedFile _shmFile;
@@ -54,9 +63,18 @@ namespace Ferry.Platform
         private string _startError = string.Empty;
         private string[] _comPorts = Array.Empty<string>();
         private LevelDirector _voyage;
+        private BoatController _boatController;
+        private float _prevSpeed;
+        private float _smoothAccel;
+        private float _impactTime;
+        private float _impactStrength;
+        private float _impactSign = 1f;
+        private float _turbSeed;
 
         public float Pitch => _pitch;
         public float Roll => _roll;
+        public float DynamicPitch { get; private set; }
+        public float DynamicRoll { get; private set; }
         public Vector2 PitchLimits => pitchLimits;
         public float RollLimit => rollLimit;
         public bool SendToHardware => sendToHardware;
@@ -86,12 +104,20 @@ namespace Ferry.Platform
             set { GameSettings.InvertRoll = value; invertRoll = value; GameSettings.Save(); }
         }
         public string LabStatus => !string.IsNullOrEmpty(LastError) ? "Платформа / ошибка: " + LastError
-            : sendToHardware ? $"Платформа {TransportText} · F2 - выкл" : $"Платформа выкл · F2 - вкл ({TransportText})";
+            : sendToHardware ? $"Стенд {TransportText} · вкл" : $"Стенд {TransportText} · выкл";
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Instance = null;
+
+        // Awake задаёт Singleton, подтягивает настройки инверсии осей и сканирует COM-порты.
+        // Вызывается раньше Start и OnEnable любых других скриптов, поэтому Instance уже готов к их обращению.
         private void Awake()
         {
+            Instance = this;
             _canUseHardware = !Application.isEditor;
             _voyage = GetComponent<LevelDirector>();
+            _boatController = boat != null ? boat.GetComponent<BoatController>() : FindAnyObjectByType<BoatController>();
+            _turbSeed = UnityEngine.Random.value * 100f;
             sendToHardware = false;
             invertPitch = GameSettings.InvertPitch;
             invertRoll = GameSettings.InvertRoll;
@@ -106,8 +132,20 @@ namespace Ferry.Platform
             }
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
         private void OnDisable() => StopHardware();
         private void OnApplicationQuit() => StopHardware();
+
+        public void PulseImpact(float side, float strength)
+        {
+            _impactTime = 0.55f;
+            _impactStrength = Mathf.Clamp01(strength);
+            _impactSign = side >= 0f ? 1f : -1f;
+        }
 
         public void RefreshComPorts()
         {
@@ -308,18 +346,85 @@ namespace Ferry.Platform
                 else StartAxisTest();
             }
 
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             float targetPitch = 0f;
             float targetRoll = 0f;
             if (IsTestingAxes)
             {
+                _smoothAccel = 0f;
+                _impactTime = 0f;
+                DynamicPitch = 0f;
+                DynamicRoll = 0f;
+                if (_boatController != null) _prevSpeed = _boatController.Speed;
                 SampleAxisTest(out targetPitch, out targetRoll);
             }
             else if (boat != null && !GameMenu.IsBlocking && (_voyage == null || !_voyage.IsFinished))
             {
-                targetPitch = boat.PitchDeg * gain * (InvertPitch ? -1f : 1f);
-                targetRoll = boat.RollDeg * gain * (InvertRoll ? -1f : 1f);
+                float dynPitch = 0f;
+                float dynRoll = 0f;
+
+                if (_boatController != null)
+                {
+                    if (dt > 0.0001f)
+                    {
+                        float rawAccel = Mathf.Clamp((_boatController.Speed - _prevSpeed) / dt, -6f, 6f);
+                        _prevSpeed = _boatController.Speed;
+                        _smoothAccel = Mathf.Lerp(_smoothAccel, rawAccel, 1f - Mathf.Exp(-5f * dt));
+                    }
+                    dynPitch += Mathf.Clamp(_smoothAccel * accelPitchGain, -3.5f, 3.5f);
+
+                    float speed01 = Mathf.Clamp01(Mathf.Abs(_boatController.Speed) / 3.5f);
+                    dynRoll += Mathf.Clamp(_boatController.TurnInput * speed01 * turnRollGain, -3.0f, 3.0f);
+
+                    if (_boatController.MotorActive)
+                    {
+                        dynPitch += 0.22f * _boatController.MotorThrottle * Mathf.Sin(Time.time * 42f);
+                    }
+                }
+
+                float waveScale = RiverReach.WaveScale(boat.transform.position.x, boat.transform.position.z);
+                float rapids01 = Mathf.Clamp01((waveScale - 1.02f) / 0.85f);
+                if (GameSettings.Windy) rapids01 = Mathf.Clamp01(rapids01 + 0.25f);
+                if (rapids01 > 0.001f)
+                {
+                    float t = Time.time;
+                    float noiseP = (Mathf.PerlinNoise(t * 2.4f + _turbSeed, 0.3f) - 0.5f) * 2f;
+                    float noiseR = (Mathf.PerlinNoise(0.7f, t * 2.8f + _turbSeed) - 0.5f) * 2f;
+                    float chopP = (noiseP * 0.65f + Mathf.Sin(t * 9.5f + _turbSeed) * 0.35f) * rapids01 * turbulenceGain;
+                    float chopR = (noiseR * 0.65f + Mathf.Cos(t * 11.2f + _turbSeed) * 0.35f) * rapids01 * turbulenceGain;
+                    dynPitch += Mathf.Clamp(chopP, -1.2f, 1.2f);
+                    dynRoll += Mathf.Clamp(chopR, -1.2f, 1.2f);
+                }
+
+                if (_impactTime > 0f)
+                {
+                    _impactTime = Mathf.Max(0f, _impactTime - dt);
+                    float elapsed = 0.55f - _impactTime;
+                    float env = Mathf.Exp(-6.5f * elapsed) * _impactStrength * impactShakeGain;
+                    dynPitch += Mathf.Sin(elapsed * 30f) * env * 0.7f;
+                    dynRoll += Mathf.Cos(elapsed * 26f) * env * _impactSign;
+                }
+
+                dynPitch *= GameSettings.Rocking;
+                dynRoll *= GameSettings.Rocking;
+                DynamicPitch = dynPitch;
+                DynamicRoll = dynRoll;
+
+                targetPitch = (boat.PitchDeg + dynPitch) * gain * (InvertPitch ? -1f : 1f);
+                targetRoll = (boat.RollDeg + dynRoll) * gain * (InvertRoll ? -1f : 1f);
+            }
+            else
+            {
+                _smoothAccel = 0f;
+                _impactTime = 0f;
+                DynamicPitch = 0f;
+                DynamicRoll = 0f;
+                if (_boatController != null) _prevSpeed = _boatController.Speed;
             }
 
+            // Итоговое ограничение углов платформы: Clamp защищает механику стенда от опасных углов.
+            if (float.IsNaN(targetPitch) || float.IsInfinity(targetPitch)) targetPitch = 0f;
+            if (float.IsNaN(targetRoll) || float.IsInfinity(targetRoll)) targetRoll = 0f;
             targetPitch = Mathf.Clamp(targetPitch, pitchLimits.x, pitchLimits.y);
             targetRoll = Mathf.Clamp(targetRoll, -rollLimit, rollLimit);
             if (_canUseHardware)
@@ -328,7 +433,7 @@ namespace Ferry.Platform
                 targetRoll = Mathf.Clamp(targetRoll, -SafeAngle, SafeAngle);
             }
 
-            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            // Плавный Lerp + ограничение скорости углов (SafeRate град/с), чтобы капсула двигалась мягко и безопасно.
             float k = 1f - Mathf.Exp(-smoothing * dt);
             float maxStep = _canUseHardware ? SafeRate * dt : float.PositiveInfinity;
             _pitch = Mathf.MoveTowards(_pitch, Mathf.Lerp(_pitch, targetPitch, k), maxStep);

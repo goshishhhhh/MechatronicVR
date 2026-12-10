@@ -2,6 +2,7 @@ using Ferry.XR;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.XR;
 
 namespace Ferry.Game
 {
@@ -50,6 +51,10 @@ namespace Ferry.Game
                     urp.renderScale = 1f;
                     urp.upscalingFilter = UpscalingFilterSelection.Auto;
                     urp.msaaSampleCount = 4;
+                    if (XRSettings.isDeviceActive)
+                    {
+                        XRSettings.eyeTextureResolutionScale = 1f;
+                    }
                     break;
                 case 1:
                     urp.renderScale = desktop ? 0.56f : 0.68f;

@@ -10,11 +10,16 @@ namespace Ferry.Game
 
         private ParticleSystem _flame;
         private ParticleSystem _smoke;
+        private ParticleSystem _embers;
         private bool _lastWindy;
 
         private void Start()
         {
-            if (flameMaterial != null) _flame = CreateFlame();
+            if (flameMaterial != null)
+            {
+                _flame = CreateFlame();
+                _embers = CreateEmbers();
+            }
             if (smokeMaterial != null)
             {
                 _smoke = CreateSmoke();
@@ -24,10 +29,19 @@ namespace Ferry.Game
 
         private void Update()
         {
-            if (_smoke == null || _lastWindy == GameSettings.Windy) return;
+            if (_lastWindy == GameSettings.Windy) return;
             _lastWindy = GameSettings.Windy;
-            var vel = _smoke.velocityOverLifetime;
-            vel.x = new ParticleSystem.MinMaxCurve(_lastWindy ? 0.45f : 0.12f);
+            float drift = _lastWindy ? 0.45f : 0.12f;
+            if (_smoke != null)
+            {
+                var vel = _smoke.velocityOverLifetime;
+                vel.x = new ParticleSystem.MinMaxCurve(drift);
+            }
+            if (_embers != null)
+            {
+                var vel = _embers.velocityOverLifetime;
+                vel.x = new ParticleSystem.MinMaxCurve(drift);
+            }
         }
 
         private ParticleSystem CreateFlame()
@@ -61,6 +75,48 @@ namespace Ferry.Game
             var sizeOverLife = ps.sizeOverLifetime;
             sizeOverLife.enabled = true;
             sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0.15f));
+            return ps;
+        }
+
+        private ParticleSystem CreateEmbers()
+        {
+            var ps = CreateSystem("Embers", new Vector3(0f, 0.24f, 0f), flameMaterial, 16);
+            var main = ps.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.8f, 3.2f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.45f, 0.95f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.02f, 0.04f);
+            main.gravityModifier = -0.18f;
+            main.startColor = new ParticleSystem.MinMaxGradient(
+                new Color(1f, 0.80f, 0.35f, 0.95f),
+                new Color(1f, 0.42f, 0.12f, 0.9f));
+
+            var emission = ps.emission;
+            emission.rateOverTime = 4.5f;
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 22f;
+            shape.radius = 0.16f;
+
+            var vel = ps.velocityOverLifetime;
+            vel.enabled = true;
+            vel.space = ParticleSystemSimulationSpace.World;
+            vel.x = new ParticleSystem.MinMaxCurve(GameSettings.Windy ? 0.45f : 0.12f);
+            vel.y = new ParticleSystem.MinMaxCurve(0f);
+            vel.z = new ParticleSystem.MinMaxCurve(0f);
+
+            var noise = ps.noise;
+            noise.enabled = true;
+            noise.strength = 0.35f;
+            noise.frequency = 0.85f;
+
+            var colorOverLife = ps.colorOverLifetime;
+            colorOverLife.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(new Color(1f, 0.82f, 0.35f), 0f), new GradientColorKey(new Color(1f, 0.3f, 0.05f), 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.8f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            colorOverLife.color = grad;
             return ps;
         }
 

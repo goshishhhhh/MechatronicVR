@@ -32,7 +32,7 @@ namespace Ferry.Water
             new Wave(-115f, 0.025f, 4.6f, 1.15f),
         };
 
-        public static float Height(float x, float z, float time) => Height(x, z, time, RiverReach.WaveScale(z));
+        public static float Height(float x, float z, float time) => Height(x, z, time, RiverReach.WaveScale(x, z));
 
         public static float Height(float x, float z, float time, float waveScale)
         {

@@ -183,6 +183,48 @@ namespace Ferry.Game
             return (center2 - closest).sqrMagnitude < limit * limit;
         }
 
+        public bool TryGetPushAwayFromSegment(Vector3 worldA, Vector3 worldB, float margin, out Vector3 pushAwayWorld, out Vector3 contactWorld)
+        {
+            pushAwayWorld = Vector3.zero;
+            contactWorld = Vector3.zero;
+            if (!IntersectsSegmentXZ(worldA, worldB, margin))
+            {
+                return false;
+            }
+
+            Vector2 bestSample = new Vector2((worldA.x + worldB.x) * 0.5f, (worldA.z + worldB.z) * 0.5f);
+            float bestDistSq = float.MaxValue;
+            Vector2 obsCenter = useBox
+                ? new Vector2(transform.TransformPoint(new Vector3(boxCenter.x, 0f, boxCenter.y)).x, transform.TransformPoint(new Vector3(boxCenter.x, 0f, boxCenter.y)).z)
+                : Position;
+
+            for (int i = 0; i <= 4; i++)
+            {
+                float t = i / 4f;
+                Vector2 sample = new Vector2(Mathf.Lerp(worldA.x, worldB.x, t), Mathf.Lerp(worldA.z, worldB.z, t));
+                float dSq = (sample - obsCenter).sqrMagnitude;
+                if (dSq < bestDistSq)
+                {
+                    bestDistSq = dSq;
+                    bestSample = sample;
+                }
+            }
+
+            contactWorld = new Vector3(bestSample.x, worldA.y, bestSample.y);
+            if (ResolveCirclePush(bestSample, Mathf.Max(0.45f, margin + 0.35f), out Vector2 resolvedPush) && resolvedPush.sqrMagnitude > 1e-6f)
+            {
+                pushAwayWorld = new Vector3(resolvedPush.x, 0f, resolvedPush.y).normalized;
+                return true;
+            }
+
+            Vector2 away2 = new Vector2(worldA.x, worldA.z) - obsCenter;
+            if (away2.sqrMagnitude < 1e-5f) away2 = new Vector2(worldA.x - worldB.x, worldA.z - worldB.z);
+            if (away2.sqrMagnitude < 1e-5f) away2 = Vector2.right;
+            away2.Normalize();
+            pushAwayWorld = new Vector3(away2.x, 0f, away2.y);
+            return true;
+        }
+
         private void EnsureBounds()
         {
             if (_boundsChecked) return;

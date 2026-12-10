@@ -12,14 +12,16 @@ namespace Ferry.Game
     // рейс до второго причала, высадка и финиш. Экранный интерфейс: цель, расстояние, компас.
     public class LevelDirector : MonoBehaviour
     {
-        private enum State { Intro, ToPickup, DockPickup, Boarding, ToDropoff, DockDropoff, Unloading, Finished }
+        // Конечный автомат (State Machine) этапов рейса: от заставки и посадки до промежуточного маяка, высадки и финиша.
+        private enum State { Intro, ToPickup, DockPickup, Boarding, ToMid, DockMid, MidExchange, ToDropoff, DockDropoff, Unloading, Finished }
 
         [Header("Лодка")]
         [SerializeField] private BoatController boat;
         [SerializeField] private BoatCollision collision;
 
-        [Header("Причалы: старт, посадка, высадка")]
+        [Header("Причалы: старт, посадка, промежуточный, высадка")]
         [SerializeField] private DockStop pickupDock;
+        [SerializeField] private DockStop midDock;
         [SerializeField] private DockStop dropoffDock;
 
         [Header("Баланс с грузом")]
@@ -27,6 +29,7 @@ namespace Ferry.Game
 
         [Header("Пассажиры (с аниматорами) и места в лодке")]
         [SerializeField] private Transform[] passengers;
+        [SerializeField] private Transform midPassenger;
         [SerializeField] private Transform[] seatAnchors;
         [SerializeField] private Transform gangway;
         [SerializeField] private GameObject lantern;
@@ -36,16 +39,28 @@ namespace Ferry.Game
         [SerializeField] private float dockSpeedMax = 1.2f;
         [SerializeField] private float dockTime = 1.6f;
         [SerializeField] private float transferTime = 2.8f;
+        [SerializeField, Min(3f)] private float autoReturnDelay = 12f;
 
         private State _state = State.Intro;
         private float _timer;
+        private float _finishCountdown;
         private float _dockProgress;
         private float _elapsed;
         private bool _running;
         private Vector3[] _from;
         private Animator[] _animators;
+        private Animator _midAnimator;
         private float[] _stepTimer;
         private bool[] _transferred;
+        private bool[] _weightShifted;
+        private Vector3 _midOutFrom;
+        private Vector3 _midInFrom;
+        private bool _midOutDone;
+        private bool _midInDone;
+        private bool _midOutWeightDone;
+        private bool _midInWeightDone;
+        private float _midOutStepTimer;
+        private float _midInStepTimer;
         private Vector3 _dockFrom;
         private BoatMotion _motion;
         private float _dockYaw;
@@ -54,12 +69,16 @@ namespace Ferry.Game
         private float _steadyTime;
         private bool _incidentStarted;
         private bool _incidentActive;
+        private bool _matchPlayed;
         private float _toastUntil;
         private bool _steadyRelight;
         private string _remarkText;
         private float _remarkUntil;
+        private int _remarkSeed;
+        private int _farewellIndex;
         private int _lastHits;
-        private bool _seenCurrent;
+        private bool _seenVillage;
+        private bool _seenLighthouse;
         private bool _seenRapids;
         private bool _seenBasin;
         private Renderer _lanternGlass;
@@ -71,6 +90,9 @@ namespace Ferry.Game
         private bool _isReturnLeg;
         private bool _isNewRecord;
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+        private bool _prevXrRestart;
+        private bool _prevXrReturn;
 
         private static readonly int WalkingId = Animator.StringToHash("Walking");
         private static readonly int SeatedId = Animator.StringToHash("Seated");
@@ -78,19 +100,24 @@ namespace Ferry.Game
         private GUIStyle _title, _subtitle, _body, _small, _caption, _hudLine;
         private GUIStyle _trackStyle, _fillStyle, _btnStyle;
         private bool _stylesReady;
+        private bool _stylesSmooth;
         private Texture2D _pixel, _vignetteTex, _dividerTex, _trackTex, _fillTex;
         private Texture2D _dialTex, _arrowTex, _btnClearTex, _btnHoverTex, _btnActiveTex;
         private float _displayAngle;
         private InputAction _restart;
         private InputAction _returnVoyage;
 
-        private DockStop Target => _state <= State.Boarding ? pickupDock : dropoffDock;
-        private bool Approaching => _state == State.ToPickup || _state == State.ToDropoff;
+        private bool HasMidStop => midDock != null && midPassenger != null && passengers != null && passengers.Length >= 2;
+        private DockStop Target => _state <= State.Boarding ? pickupDock
+            : (_state <= State.MidExchange && HasMidStop ? midDock : dropoffDock);
+        private bool Approaching => _state == State.ToPickup || _state == State.ToMid || _state == State.ToDropoff;
         public bool IsFinished => _state == State.Finished;
         public float DockProgress => _dockProgress;
         public BoatBalance Balance => balance;
         public bool IsIncidentActive => _incidentActive;
         public float IncidentProgress => _incidentActive ? Mathf.Clamp01(_steadyTime / 2.2f) : 0f;
+        public int LastSpeakerIndex { get; private set; }
+        public float LastRemarkTime { get; private set; } = -100f;
         public bool HasBanner => ShowIncident || (balance != null && balance.SpillToast) || HasRemark;
         public bool HasHudAlert => _state == State.Intro || ShowIncident || HasRemark || _dockProgress > 0.01f || !Approaching
             || (boat != null && (boat.MotorActive || boat.MotorBattery <= 0.005f));
@@ -99,10 +126,12 @@ namespace Ferry.Game
         public string Objective => _state switch
         {
             State.Intro => "ПОСЛЕДНИЙ РЕЙС",
-            State.ToPickup => pickupDock.StopName,
-            State.ToDropoff => dropoffDock.StopName,
-            State.DockPickup or State.DockDropoff => "Швартовка",
+            State.ToPickup => pickupDock != null ? pickupDock.StopName : "Причал",
+            State.ToMid => midDock != null ? midDock.StopName : "Маяк",
+            State.ToDropoff => dropoffDock != null ? dropoffDock.StopName : "Пристань",
+            State.DockPickup or State.DockMid or State.DockDropoff => "Швартовка",
             State.Boarding => "Посадка",
+            State.MidExchange => "Пересадка",
             State.Unloading => "Высадка",
             _ => "Рейс завершён"
         };
@@ -118,11 +147,11 @@ namespace Ferry.Game
             }
         }
         private string Farewell => collision.Hits <= 1
-            ? "«Вот это переправа. Спасибо, паромщик!»"
-            : "«Спасибо, что довёз. На берегу передохнём»";
+            ? (_farewellIndex % 2 == 0 ? "«Хорошо дошли. Бывай, паромщик.»" : "«Ровно довёз, спасибо.»")
+            : (_farewellIndex % 2 == 0 ? "«Ну, добрались — и ладно. Бывай.»" : "«Тряхнуло знатно… счастливо, паромщик.»");
         private string IncidentText => _incidentActive
-            ? "«Фонарь погас! Придержи ход, я его зажгу»"
-            : _steadyRelight ? "«Горит! Спасибо, поплыли дальше»" : "«Зажёг! Теперь видно берег»";
+            ? "«Фитиль сдуло. Придержи, я чиркну.»"
+            : _steadyRelight ? "«Схватилось. Можно идти.»" : "«Разжёг кое-как. Пошли дальше.»";
         private bool ShowIncident => _incidentActive || Time.time < _toastUntil;
         private bool HasRemark => !string.IsNullOrEmpty(_remarkText) && Time.time < _remarkUntil;
         public string HeadsetStatus
@@ -130,7 +159,12 @@ namespace Ferry.Game
             get
             {
                 if (IsFinished) return Results;
-                if (_state == State.Intro) return $"{pickupDock.StopName} · {dropoffDock.StopName}";
+                if (_state == State.Intro)
+                {
+                    return HasMidStop
+                        ? $"{pickupDock.StopName} · {midDock.StopName} · {dropoffDock.StopName}"
+                        : $"{pickupDock.StopName} · {dropoffDock.StopName}";
+                }
                 if (!Approaching) return "У причала";
                 if (ShowIncident) return IncidentText;
                 if (HasRemark) return _remarkText;
@@ -142,7 +176,7 @@ namespace Ferry.Game
                 return $"{Target.StopName} · {dist} м";
             }
         }
-        public string HeadsetHint => IsFinished ? "A: обратный рейс · Триггер: заново"
+        public string HeadsetHint => IsFinished ? $"A: обратный рейс · Триггер: заново · Меню: {Mathf.Max(1, Mathf.CeilToInt(_finishCountdown))} с"
             : ShowIncident && _incidentActive ? BalanceHint
             : _dockProgress > 0.01f ? $"Швартовка {_dockProgress:P0}"
             : boat != null && boat.MotorActive ? $"Мотор {Mathf.RoundToInt(boat.MotorBattery * 100f)}%"
@@ -150,10 +184,12 @@ namespace Ferry.Game
             : string.Empty;
         private string BalanceHint => "Сбавьте ход, пока зажигается фонарь";
 
+        // Start инициализирует массивы пассажиров, настраивает интерфейс и привязывает кнопки рестарта/обратного рейса.
         private void Start()
         {
             _from = new Vector3[passengers.Length];
             _transferred = new bool[passengers.Length];
+            _weightShifted = new bool[passengers.Length];
             _motion = boat.GetComponent<BoatMotion>();
             var glass = boat.transform.Find("Model/Lantern_Glass");
             if (glass != null)
@@ -161,13 +197,16 @@ namespace Ferry.Game
                 _lanternGlass = glass.GetComponent<Renderer>();
                 _darkGlass = new MaterialPropertyBlock();
                 _darkGlass.SetColor(BaseColor, new Color(.06f, .045f, .032f));
+                _darkGlass.SetColor(EmissionColorId, Color.black);
             }
             LockBoat();
             _stepTimer = new float[passengers.Length];
-            _animators = passengers.Select(p => p.GetComponentInChildren<Animator>()).ToArray();
+            _animators = passengers.Select(p => p != null ? p.GetComponentInChildren<Animator>() : null).ToArray();
+            _midAnimator = midPassenger != null ? midPassenger.GetComponentInChildren<Animator>() : null;
 
-            pickupDock.SetTargeted(false);
-            dropoffDock.SetTargeted(false);
+            pickupDock?.SetTargeted(false);
+            midDock?.SetTargeted(false);
+            dropoffDock?.SetTargeted(false);
             BuildTextures();
 
             // После финиша можно начать заново не только с клавиатуры: в шлеме Enter нет.
@@ -176,12 +215,18 @@ namespace Ferry.Game
             _restart.AddBinding("<Gamepad>/buttonSouth");
             _restart.AddBinding("<XRController>{RightHand}/triggerPressed");
             _restart.AddBinding("<XRController>{LeftHand}/triggerPressed");
+            _restart.AddBinding("<OculusTouchController>{RightHand}/triggerPressed");
+            _restart.AddBinding("<OculusTouchController>{LeftHand}/triggerPressed");
+            _restart.AddBinding("<MetaQuestTouchPlusController>{RightHand}/triggerPressed");
+            _restart.AddBinding("<MetaQuestTouchPlusController>{LeftHand}/triggerPressed");
             _restart.Enable();
 
             _returnVoyage = new InputAction("FerryReturnVoyage", InputActionType.Button);
             _returnVoyage.AddBinding("<Keyboard>/space");
             _returnVoyage.AddBinding("<Gamepad>/buttonWest");
             _returnVoyage.AddBinding("<XRController>{RightHand}/primaryButton");
+            _returnVoyage.AddBinding("<OculusTouchController>{RightHand}/primaryButton");
+            _returnVoyage.AddBinding("<MetaQuestTouchPlusController>{RightHand}/primaryButton");
             _returnVoyage.Enable();
         }
 
@@ -225,6 +270,7 @@ namespace Ferry.Game
                 _displayAngle = Mathf.LerpAngle(_displayAngle, angle, 1f - Mathf.Exp(-10f * dt));
             }
 
+            // switch / case переключает логику кадра в зависимости от текущего этапа рейса (_state).
             switch (_state)
             {
                 case State.Intro:
@@ -243,11 +289,28 @@ namespace Ferry.Game
 
                     break;
                 case State.DockPickup:
+                case State.DockMid:
                 case State.DockDropoff:
                     AlignToBerth(dt);
                     break;
                 case State.Boarding:
                     if (Transfer(dt, true))
+                    {
+                        BeginState(HasMidStop ? State.ToMid : State.ToDropoff);
+                    }
+
+                    break;
+                case State.ToMid:
+                    UpdateRemarks();
+                    UpdateIncident(dt);
+                    if (UpdateDocking(midDock, dt))
+                    {
+                        BeginState(State.DockMid);
+                    }
+
+                    break;
+                case State.MidExchange:
+                    if (TransferMid(dt))
                     {
                         BeginState(State.ToDropoff);
                     }
@@ -270,13 +333,28 @@ namespace Ferry.Game
 
                     break;
                 case State.Finished:
-                    if (!justUnblocked && _returnVoyage.WasPressedThisFrame())
+                    _finishCountdown = Mathf.Max(0f, _finishCountdown - dt);
+                    bool xrReturnNow = ReadXrBtn(UnityEngine.XR.XRNode.RightHand, UnityEngine.XR.CommonUsages.primaryButton);
+                    bool xrRestartNow = ReadXrBtn(UnityEngine.XR.XRNode.RightHand, UnityEngine.XR.CommonUsages.triggerButton)
+                        || ReadXrBtn(UnityEngine.XR.XRNode.LeftHand, UnityEngine.XR.CommonUsages.triggerButton);
+                    bool returnPressed = _returnVoyage.WasPressedThisFrame() || (xrReturnNow && !_prevXrReturn);
+                    bool restartPressed = _restart.WasPressedThisFrame() || (xrRestartNow && !_prevXrRestart);
+                    _prevXrReturn = xrReturnNow;
+                    _prevXrRestart = xrRestartNow;
+
+                    if (!justUnblocked && returnPressed)
                     {
+                        BoatAudio.Instance?.PlayUiConfirm();
                         StartReturnVoyage();
                     }
-                    else if (!justUnblocked && _restart.WasPressedThisFrame())
+                    else if (!justUnblocked && restartPressed)
                     {
+                        BoatAudio.Instance?.PlayUiConfirm();
                         GameMenu.Reload(true);
+                    }
+                    else if (_finishCountdown <= 0f)
+                    {
+                        GameMenu.Reload(false);
                     }
 
                     break;
@@ -289,6 +367,7 @@ namespace Ferry.Game
             _timer = 0f;
             _dockProgress = 0f;
 
+            // switch / case при смене состояния: настраивает причалы, блокировку лодки, баланс и реплики пассажиров.
             switch (next)
             {
                 case State.ToPickup:
@@ -296,9 +375,13 @@ namespace Ferry.Game
                     boat.RefillMotor();
                     _running = true;
                     collision.ResetHits();
-                    pickupDock.SetTargeted(true);
+                    pickupDock?.SetTargeted(true);
+                    midDock?.SetTargeted(false);
+                    dropoffDock?.SetTargeted(false);
+                    Ferry.Platform.HapticsBridge.Instance?.PlayVoyageStart();
                     break;
                 case State.DockPickup:
+                case State.DockMid:
                 case State.DockDropoff:
                     LockBoat();
                     SetLantern(true);
@@ -308,17 +391,78 @@ namespace Ferry.Game
                     _toastUntil = 0f;
                     _dockFrom = boat.transform.position;
                     _dockYaw = _motion.Heading.eulerAngles.y;
-                    Target.SetTargeted(false);
+                    Target?.SetTargeted(false);
+                    break;
+                case State.ToMid:
+                    boat.enabled = true;
+                    midDock?.SetTargeted(true);
+                    dropoffDock?.SetTargeted(false);
+                    if (balance != null) balance.ResetBalance();
+                    _lastHits = collision.Hits;
+                    _matchPlayed = false;
+                    _seenVillage = _seenLighthouse = _seenRapids = _seenBasin = false;
+                    _remarkSeed++;
+                    if (GameSettings.Windy)
+                    {
+                        ShowRemark(_remarkSeed % 2 == 0
+                            ? "«Сыро-то как… и ветер встречный.»"
+                            : "«Задувает сегодня. Держи крепче.»", 1, 4.0f);
+                    }
+                    else
+                    {
+                        ShowRemark(_remarkSeed % 2 == 0
+                            ? $"«Сначала к «{midDock.StopName}», потом дальше.»"
+                            : $"«Ночь ясная. Держим курс на «{midDock.StopName}».»", 0, 4.0f);
+                    }
+                    _gangwayWantActive = false;
+                    break;
+                case State.MidExchange:
+                    BoatAudio.Instance?.PlayDock(boat.transform.position);
+                    Ferry.Platform.HapticsBridge.Instance?.PlayDock();
+                    _gangwayDock = midDock;
+                    _gangwayDeploy = 0f;
+                    _gangwayWantActive = true;
+                    if (gangway != null) gangway.gameObject.SetActive(true);
+                    _midOutFrom = passengers[1].position;
+                    _midInFrom = midPassenger.position;
+                    passengers[1].SetParent(null, true);
+                    _midOutDone = _midInDone = _midOutWeightDone = _midInWeightDone = false;
+                    _midOutStepTimer = _midInStepTimer = 0f;
                     break;
                 case State.ToDropoff:
                     boat.enabled = true;
-                    dropoffDock.SetTargeted(true);
-                    if (balance != null) balance.ResetBalance();
-                    _lastHits = collision.Hits;
-                    _seenCurrent = _seenRapids = _seenBasin = false;
-                    ShowRemark(GameSettings.Windy
-                        ? "«Ну и ветер сегодня… держи вёсла крепче!»"
-                        : $"«Тихая ночь, держим курс на {dropoffDock.StopName}»", 4.2f);
+                    midDock?.SetTargeted(false);
+                    dropoffDock?.SetTargeted(true);
+                    if (!HasMidStop)
+                    {
+                        if (balance != null) balance.ResetBalance();
+                        _lastHits = collision.Hits;
+                        _matchPlayed = false;
+                        _seenVillage = _seenLighthouse = _seenRapids = _seenBasin = false;
+                    }
+                    else
+                    {
+                        boat.AddMotorCharge(0.35f);
+                    }
+                    _remarkSeed++;
+                    if (HasMidStop)
+                    {
+                        ShowRemark(_remarkSeed % 2 == 0
+                            ? $"«Дальше идём к «{dropoffDock.StopName}».»"
+                            : $"«На борту все. Держи на «{dropoffDock.StopName}».»", 1, 4.0f);
+                    }
+                    else if (GameSettings.Windy)
+                    {
+                        ShowRemark(_remarkSeed % 2 == 0
+                            ? "«Сыро-то как… и ветер встречный.»"
+                            : "«Задувает сегодня. Держи крепче.»", 1, 4.0f);
+                    }
+                    else
+                    {
+                        ShowRemark(_remarkSeed % 2 == 0
+                            ? $"«Тихо сегодня. Идём к «{dropoffDock.StopName}».»"
+                            : $"«Ночь ясная. Держим на «{dropoffDock.StopName}».»", 0, 4.0f);
+                    }
                     _gangwayWantActive = false;
                     break;
                 case State.Boarding:
@@ -334,13 +478,16 @@ namespace Ferry.Game
                         _from[i] = passengers[i].position;
                         passengers[i].SetParent(null, true);
                         _transferred[i] = false;
+                        _weightShifted[i] = false;
                         _stepTimer[i] = 0f;
                     }
 
                     break;
                 case State.Finished:
                     _running = false;
+                    _finishCountdown = autoReturnDelay;
                     _gangwayWantActive = false;
+                    _farewellIndex++;
                     _isNewRecord = GameSettings.RecordVoyage(_elapsed, VoyageComfort);
                     BoatAudio.Instance?.PlayChime();
                     Ferry.Platform.HapticsBridge.Instance?.PlayChime();
@@ -364,6 +511,7 @@ namespace Ferry.Game
             _incidentStarted = _incidentActive = false;
             _incidentTime = _steadyTime = _toastUntil = 0f;
             _steadyRelight = false;
+            _seenVillage = _seenLighthouse = _seenRapids = _seenBasin = false;
             _remarkText = null;
             _remarkUntil = 0f;
             collision.ResetHits();
@@ -402,11 +550,17 @@ namespace Ferry.Game
             Vector3 position = Vector3.Lerp(_dockFrom, target.BerthPosition, Mathf.SmoothStep(0f, 1f, t));
             position.y = boat.transform.position.y;
             boat.transform.position = position;
-            // Сначала выходим к центру причала, затем разворачиваем корпус вдоль пирса.
+            // Поворачиваем лодку кормой к торцу пирса (носом в реку) по мере выхода в точку швартовки.
             float yaw = Mathf.LerpAngle(_dockYaw, target.transform.eulerAngles.y,
-                Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.36f, 1f, t)));
+                Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.10f, 0.95f, t)));
             _motion.AddYaw(Mathf.DeltaAngle(_motion.Heading.eulerAngles.y, yaw));
-            if (t >= 1f) BeginState(_state == State.DockPickup ? State.Boarding : State.Unloading);
+            if (t >= 1f)
+            {
+                State next = _state == State.DockPickup ? State.Boarding
+                    : _state == State.DockMid ? State.MidExchange
+                    : State.Unloading;
+                BeginState(next);
+            }
         }
 
         // Пассажиры перебираются на лодку (board) или с лодки на причал. True, когда все дошли.
@@ -414,6 +568,8 @@ namespace Ferry.Game
         {
             _timer += dt;
             bool allDone = true;
+            float t1 = board ? 0.42f : 0.18f;
+            float t2 = board ? 0.82f : 0.58f;
 
             for (int i = 0; i < passengers.Length; i++)
             {
@@ -430,9 +586,9 @@ namespace Ferry.Game
                 Vector3 entry = boat.transform.TransformPoint(Target.BoatEntryLocal);
                 Vector3 first = board ? edge : entry;
                 Vector3 second = board ? entry : edge;
-                Vector3 from = t < .29f ? (board ? _from[i] : seatAnchors[i].position) : t < .68f ? first : second;
-                Vector3 next = t < .29f ? first : t < .68f ? second : to;
-                float localT = t < .29f ? t / .29f : t < .68f ? Mathf.InverseLerp(.29f, .68f, t) : Mathf.InverseLerp(.68f, 1f, t);
+                Vector3 from = t < t1 ? (board ? _from[i] : seatAnchors[i].position) : t < t2 ? first : second;
+                Vector3 next = t < t1 ? first : t < t2 ? second : to;
+                float localT = t < t1 ? t / t1 : t < t2 ? Mathf.InverseLerp(t1, t2, t) : Mathf.InverseLerp(t2, 1f, t);
                 Vector3 dir = next - from;
                 dir.y = 0f;
                 if (dir.sqrMagnitude > 0.01f && t < 1f)
@@ -443,7 +599,7 @@ namespace Ferry.Game
                 passengers[i].position = Vector3.Lerp(from, next, localT);
                 SetPassengerState(i, walking: t < 1f, seated: false);
 
-                // Шаги по настилу, пока пассажир идёт
+                // Шаги по настилу и перенос веса при шаге на борт или на причал.
                 if (t > 0f && t < 1f)
                 {
                     _stepTimer[i] -= dt;
@@ -452,6 +608,15 @@ namespace Ferry.Game
                         _stepTimer[i] = 0.42f;
                         Ferry.Audio.BoatAudio.Instance?.PlayFootstep(passengers[i].position);
                     }
+                }
+
+                if (!_weightShifted[i] && (board ? t >= 0.78f : t >= 0.22f))
+                {
+                    _weightShifted[i] = true;
+                    float roll = i == 0 ? (board ? -3.4f : 2.2f) : (board ? 3.2f : -2.0f);
+                    _motion?.Kick(board ? 1.6f : -1.0f, roll);
+                    Ferry.Audio.BoatAudio.Instance?.PlayBoardCreak(passengers[i].position);
+                    Ferry.Platform.HapticsBridge.Instance?.PlayPassengerStep(board, i == 0 ? -1f : 1f);
                 }
 
                 if (t < 1f)
@@ -481,10 +646,132 @@ namespace Ferry.Game
             return allDone;
         }
 
+        // Пересадка на промежуточном причале: второй пассажир сходит, ожидающий на причале садится на его место.
+        private bool TransferMid(float dt)
+        {
+            _timer += dt;
+            float dur = Mathf.Max(1f, transferTime);
+            Vector3 edge = midDock.DeckEdge;
+            Vector3 entry = boat.transform.TransformPoint(midDock.BoatEntryLocal);
+
+            if (!_midOutDone)
+            {
+                float t = Mathf.Clamp01(_timer / dur);
+                const float t1 = 0.18f;
+                const float t2 = 0.58f;
+                Vector3 to = midDock.PierSpot(0);
+                Vector3 from = t < t1 ? seatAnchors[1].position : t < t2 ? entry : edge;
+                Vector3 next = t < t1 ? entry : t < t2 ? edge : to;
+                float localT = t < t1 ? t / t1 : t < t2 ? Mathf.InverseLerp(t1, t2, t) : Mathf.InverseLerp(t2, 1f, t);
+
+                Vector3 dir = next - from;
+                dir.y = 0f;
+                if (dir.sqrMagnitude > 0.01f && t < 1f)
+                {
+                    passengers[1].rotation = Quaternion.Slerp(passengers[1].rotation, Quaternion.LookRotation(dir), 10f * dt);
+                }
+
+                passengers[1].position = Vector3.Lerp(from, next, localT);
+                SetAnimatorState(_animators[1], walking: t < 1f, seated: false);
+
+                if (t > 0f && t < 1f)
+                {
+                    _midOutStepTimer -= dt;
+                    if (_midOutStepTimer <= 0f)
+                    {
+                        _midOutStepTimer = 0.42f;
+                        BoatAudio.Instance?.PlayFootstep(passengers[1].position);
+                    }
+                }
+
+                if (!_midOutWeightDone && t >= 0.22f)
+                {
+                    _midOutWeightDone = true;
+                    _motion?.Kick(-1.0f, -2.0f);
+                    BoatAudio.Instance?.PlayBoardCreak(passengers[1].position);
+                    Ferry.Platform.HapticsBridge.Instance?.PlayPassengerStep(false, 1f);
+                }
+
+                if (t >= 1f)
+                {
+                    _midOutDone = true;
+                    passengers[1].SetParent(midDock.transform, true);
+                    passengers[1].rotation = midDock.transform.rotation;
+                    SetAnimatorState(_animators[1], walking: false, seated: false);
+                }
+            }
+
+            if (!_midInDone)
+            {
+                float delay = dur * 0.65f;
+                float t = Mathf.Clamp01((_timer - delay) / dur);
+                if (t > 0f)
+                {
+                    const float t1 = 0.42f;
+                    const float t2 = 0.82f;
+                    Vector3 to = seatAnchors[1].position;
+                    Vector3 from = t < t1 ? _midInFrom : t < t2 ? edge : entry;
+                    Vector3 next = t < t1 ? edge : t < t2 ? entry : to;
+                    float localT = t < t1 ? t / t1 : t < t2 ? Mathf.InverseLerp(t1, t2, t) : Mathf.InverseLerp(t2, 1f, t);
+
+                    Vector3 dir = next - from;
+                    dir.y = 0f;
+                    if (dir.sqrMagnitude > 0.01f && t < 1f)
+                    {
+                        midPassenger.rotation = Quaternion.Slerp(midPassenger.rotation, Quaternion.LookRotation(dir), 10f * dt);
+                    }
+
+                    midPassenger.position = Vector3.Lerp(from, next, localT);
+                    SetAnimatorState(_midAnimator, walking: t < 1f, seated: false);
+
+                    if (t < 1f)
+                    {
+                        _midInStepTimer -= dt;
+                        if (_midInStepTimer <= 0f)
+                        {
+                            _midInStepTimer = 0.42f;
+                            BoatAudio.Instance?.PlayFootstep(midPassenger.position);
+                        }
+                    }
+
+                    if (!_midInWeightDone && t >= 0.78f)
+                    {
+                        _midInWeightDone = true;
+                        _motion?.Kick(1.5f, 3.2f);
+                        BoatAudio.Instance?.PlayBoardCreak(midPassenger.position);
+                        Ferry.Platform.HapticsBridge.Instance?.PlayPassengerStep(true, 1f);
+                    }
+
+                    if (t >= 1f)
+                    {
+                        _midInDone = true;
+                        midPassenger.SetParent(seatAnchors[1], false);
+                        midPassenger.localPosition = Vector3.zero;
+                        midPassenger.localRotation = Quaternion.identity;
+                        SetAnimatorState(_midAnimator, walking: false, seated: true);
+                    }
+                }
+            }
+
+            if (_midOutDone && _midInDone)
+            {
+                Transform departed = passengers[1];
+                passengers[1] = midPassenger;
+                midPassenger = departed;
+
+                Animator depAnim = _animators[1];
+                _animators[1] = _midAnimator;
+                _midAnimator = depAnim;
+                return true;
+            }
+
+            return false;
+        }
+
         private void UpdateGangway()
         {
             if (gangway == null || !gangway.gameObject.activeSelf || _gangwayDock == null) return;
-            float dt = Time.deltaTime;
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
             float rate = _gangwayWantActive ? 2.4f : 3.2f;
             _gangwayDeploy = Mathf.MoveTowards(_gangwayDeploy, _gangwayWantActive ? 1f : 0f, rate * dt);
             if (!_gangwayWantActive && _gangwayDeploy <= 0.001f)
@@ -497,17 +784,23 @@ namespace Ferry.Game
             Vector3 edge = _gangwayDock.DeckEdge;
             Vector3 entry = boat.transform.TransformPoint(_gangwayDock.BoatEntryLocal);
             Vector3 span = entry - edge;
-            Vector3 pos = Vector3.Lerp(edge + Vector3.up * 0.28f, (edge + entry) * .5f - Vector3.up * .042f, k);
+            Vector3 pos = Vector3.Lerp(edge + Vector3.up * 0.28f, (edge + entry) * .5f - Vector3.up * .01f, k);
             Quaternion rot = Quaternion.LookRotation(span) * Quaternion.Euler((1f - k) * -28f, 0f, 0f);
             gangway.SetPositionAndRotation(pos, rot);
             gangway.localScale = new Vector3(.63f, .085f, Mathf.Max(0.05f, (span.magnitude + .18f) * k));
         }
 
-        private void ShowRemark(string text, float duration = 3.8f)
+        private void ShowRemark(string text, int speakerSlot = 0, float duration = 3.8f)
         {
             if (_incidentActive) return;
             _remarkText = text;
             _remarkUntil = Time.time + duration;
+            Transform pax = passengers != null && speakerSlot >= 0 && speakerSlot < passengers.Length ? passengers[speakerSlot] : null;
+            var life = pax != null ? pax.GetComponent<PassengerLife>() : null;
+            LastSpeakerIndex = life != null ? life.PassengerIndex : speakerSlot;
+            LastRemarkTime = Time.time;
+            Vector3 speakerPos = pax != null ? pax.position : boat.transform.position;
+            BoatAudio.Instance?.PlayVoiceMurmur(speakerPos, speakerSlot);
         }
 
         private void UpdateRemarks()
@@ -516,57 +809,100 @@ namespace Ferry.Game
             {
                 int hits = collision.Hits;
                 _lastHits = hits;
-                ShowRemark(hits % 2 == 1 ? "«Осторожнее, чуть не вывалились!»" : "«Тряхнуло! Держимся за борт!»", 3.5f);
+                string line = (hits % 3) switch
+                {
+                    1 => "«Ой, тише!»",
+                    2 => "«Дно задели…»",
+                    _ => "«Крепче, тут камни!»"
+                };
+                ShowRemark(line, hits % 2 == 1 ? 1 : 0, 3.2f);
                 return;
             }
 
             float z = boat.transform.position.z;
             if (_isReturnLeg)
             {
-                if (!_seenRapids && z <= 202f)
+                if (_state == State.ToMid)
                 {
-                    _seenRapids = true;
-                    ShowRemark("«Обратно через пороги — держи курс!»");
+                    if (!_seenRapids && z <= 452f)
+                    {
+                        _seenRapids = true;
+                        ShowRemark(_remarkSeed % 2 == 0 ? "«Опять пороги гудят…»" : "«Обратно через бурун — держи.»", 1);
+                    }
+                    else if (!_seenLighthouse && z <= 368f)
+                    {
+                        _seenLighthouse = true;
+                        ShowRemark("«Маяк впереди. Причаливаем.»", 0);
+                    }
                 }
-                else if (!_seenCurrent && z <= 152f)
+                else
                 {
-                    _seenCurrent = true;
-                    ShowRemark("«Здесь течение и коряги, обходим осторожно»");
-                }
-                else if (!_seenBasin && z <= 128f)
-                {
-                    _seenBasin = true;
-                    ShowRemark($"«Вон огни причала «{dropoffDock.StopName}», почти пришли!»");
+                    if (!_seenVillage && z <= 282f)
+                    {
+                        _seenVillage = true;
+                        ShowRemark("«Снова затопленная деревня… осторожнее с брёвнами.»", 0);
+                    }
+                    else if (!_seenBasin && z <= 145f)
+                    {
+                        _seenBasin = true;
+                        ShowRemark($"«Вон огонь у «{dropoffDock.StopName}». Почти пришли.»", 0);
+                    }
                 }
                 return;
             }
 
-            if (!_seenCurrent && z >= 124f)
+            if (_state == State.ToMid || !HasMidStop)
             {
-                _seenCurrent = true;
-                ShowRemark("«Течение подхватывает — обходи коряги!»");
+                if (!_seenVillage && z >= 158f)
+                {
+                    _seenVillage = true;
+                    ShowRemark(_remarkSeed % 2 == 0
+                        ? "«Затопленная деревня… слева тише, но туманнее.»"
+                        : "«Вода пошла живее. Обходи коряги у изб.»", 0);
+                }
+                else if (HasMidStop && !_seenLighthouse && z >= 302f)
+                {
+                    _seenLighthouse = true;
+                    ShowRemark("«Вон огонёк маяка на скале. Скоро пересадка.»", 1);
+                }
             }
-            else if (!_seenRapids && z >= 170f)
+
+            if (_state == State.ToDropoff)
             {
-                _seenRapids = true;
-                ShowRemark("«Пороги! Лодку сильно качает…»");
-            }
-            else if (!_seenBasin && z >= 218f)
-            {
-                _seenBasin = true;
-                ShowRemark("«Вон огни Старой пристани, почти пришли!»");
+                if (!_seenRapids && z >= 378f)
+                {
+                    _seenRapids = true;
+                    ShowRemark(_remarkSeed % 2 == 0 ? "«Вода шумит… это уже ущелье порогов?»" : "«Ох, закрутило на камнях…»", 1);
+                }
+                else if (!_seenBasin && z >= 478f)
+                {
+                    _seenBasin = true;
+                    ShowRemark("«Вон огонь на пристани. Почти дома.»", 0);
+                }
             }
         }
 
         private void UpdateIncident(float dt)
         {
             _loadedDistance += Mathf.Abs(boat.Speed) * dt;
-            if (!_incidentStarted && _loadedDistance >= 32f &&
-                Vector3.Distance(boat.transform.position, pickupDock.BerthPosition) >= 24f &&
-                Vector3.Distance(boat.transform.position, dropoffDock.BerthPosition) >= 22f)
+            Vector3 lanternPos = lantern != null ? lantern.transform.position : boat.transform.position;
+            Vector3 speakerPos = passengers != null && passengers.Length > 0 && passengers[0] != null
+                ? passengers[0].position
+                : boat.transform.position;
+
+            bool farFromDocks = Vector3.Distance(boat.transform.position, pickupDock.BerthPosition) >= 24f
+                && Vector3.Distance(boat.transform.position, dropoffDock.BerthPosition) >= 22f
+                && (!HasMidStop || Vector3.Distance(boat.transform.position, midDock.BerthPosition) >= 22f);
+
+            if (!_incidentStarted && _loadedDistance >= 42f && farFromDocks)
             {
                 _incidentStarted = _incidentActive = true;
+                _matchPlayed = false;
+                LastSpeakerIndex = 0;
+                LastRemarkTime = Time.time;
                 SetLantern(false);
+                BoatAudio.Instance?.PlayLanternSnuff(lanternPos);
+                BoatAudio.Instance?.PlayVoiceMurmur(speakerPos, 0);
                 Ferry.Platform.HapticsBridge.Instance?.PlayLanternOut();
             }
             if (!_incidentActive) return;
@@ -574,13 +910,21 @@ namespace Ferry.Game
             _incidentTime += dt;
             bool slow = Mathf.Abs(boat.Speed) < 1.2f && _incidentTime >= 1.2f;
             _steadyTime = slow ? _steadyTime + dt : 0f;
+            if (!_matchPlayed && (_steadyTime >= 0.55f || _incidentTime >= 4.8f))
+            {
+                _matchPlayed = true;
+                BoatAudio.Instance?.PlayMatchStrike(lanternPos);
+            }
             if (_steadyTime < 2.0f && _incidentTime < 6.0f) return;
 
             _steadyRelight = _steadyTime >= 2.0f;
             _incidentActive = false;
+            LastSpeakerIndex = 0;
+            LastRemarkTime = Time.time;
             if (balance != null) balance.IncidentWeight = 0f;
             _toastUntil = Time.time + 4f;
             SetLantern(true);
+            BoatAudio.Instance?.PlayVoiceMurmur(speakerPos, 0);
             Ferry.Platform.HapticsBridge.Instance?.PlayLanternRelit();
         }
 
@@ -592,12 +936,13 @@ namespace Ferry.Game
 
         private void SetPassengerState(int index, bool walking, bool seated)
         {
-            Animator a = _animators[index];
-            if (a == null)
-            {
-                return;
-            }
+            if (_animators == null || index < 0 || index >= _animators.Length) return;
+            SetAnimatorState(_animators[index], walking, seated);
+        }
 
+        private static void SetAnimatorState(Animator a, bool walking, bool seated)
+        {
+            if (a == null) return;
             a.SetBool(WalkingId, walking);
             a.SetBool(SeatedId, seated);
         }
@@ -622,16 +967,22 @@ namespace Ferry.Game
 
         private void EnsureStyles()
         {
-            if (_stylesReady && _title != null && _title.font != null && _dividerTex != null && _pixel != null) return;
+            bool smooth = GameSettings.Pixelation == 0;
+            if (_stylesReady && _stylesSmooth == smooth && _title != null && _title.font != null && _dividerTex != null && _pixel != null) return;
+            _stylesSmooth = smooth;
             if (_pixel == null) BuildTextures();
+            FerryUiArt.DestroySafely(_dividerTex);
+            _dividerTex = smooth
+                ? FerryUiArt.MakeSmoothDivider(256, 4, new Color(0.75f, 0.58f, 0.32f, 0.45f), FerryUiArt.GoldTitle)
+                : FerryUiArt.MakeDivider(64, 1, new Color(0.75f, 0.58f, 0.32f, 0.45f), FerryUiArt.GoldTitle);
 
             Font uiFont = FerryUiArt.GetUiFont();
-            _title = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 26, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            _subtitle = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 12, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            _body = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 13, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = true };
-            _hudLine = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 13, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, wordWrap = false, clipping = TextClipping.Overflow };
-            _small = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 11, alignment = TextAnchor.MiddleCenter, wordWrap = true };
-            _caption = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 9, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            _title = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            _subtitle = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 10, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            _body = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 11, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            _hudLine = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 11, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, wordWrap = false, clipping = TextClipping.Overflow };
+            _small = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 9, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            _caption = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 8, alignment = TextAnchor.MiddleCenter, wordWrap = true };
 
             _title.normal.textColor = Color.white;
             _subtitle.normal.textColor = Color.white;
@@ -648,11 +999,11 @@ namespace Ferry.Game
             _btnStyle = new GUIStyle(GUI.skin.button)
             {
                 font = uiFont,
-                fontSize = 12,
+                fontSize = 10,
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter,
                 border = new RectOffset(0, 0, 0, 0),
-                padding = new RectOffset(8, 8, 4, 4)
+                padding = new RectOffset(6, 6, 4, 4)
             };
             _btnStyle.normal.background = _btnClearTex;
             _btnStyle.normal.textColor = FerryUiArt.CreamText;
@@ -688,6 +1039,7 @@ namespace Ferry.Game
             float w = Screen.width / s;
             float h = Screen.height / s;
 
+            // switch / case переключает логику кадра в зависимости от текущего этапа рейса (_state).
             switch (_state)
             {
                 case State.Intro:
@@ -764,10 +1116,10 @@ namespace Ferry.Game
             if (ShowIncident)
             {
                 float textY = h - (_incidentActive ? 62f : 38f);
-                FerryUiArt.DrawShadowedLabel(new Rect(w * 0.5f - 230f, textY, 460f, 20f), IncidentText, _small, FerryUiArt.GoldTitle);
+                FerryUiArt.DrawShadowedLabel(new Rect(w * 0.5f - 310f, textY, 620f, 20f), IncidentText, _small, FerryUiArt.GoldTitle);
                 if (_incidentActive)
                 {
-                    FerryUiArt.DrawShadowedLabel(new Rect(w * 0.5f - 230f, h - 42f, 460f, 18f), BalanceHint, _body, FerryUiArt.CreamText);
+                    FerryUiArt.DrawShadowedLabel(new Rect(w * 0.5f - 310f, h - 42f, 620f, 18f), BalanceHint, _body, FerryUiArt.CreamText);
                     DrawProgressBar(new Rect(w * 0.5f - 90f, h - 20f, 180f, 4f), IncidentProgress, FerryUiArt.GoldTitle);
                 }
             }
@@ -775,7 +1127,7 @@ namespace Ferry.Game
             {
                 float remAlpha = Mathf.Clamp01((_remarkUntil - Time.time) * 1.4f);
                 GUI.color = new Color(1f, 1f, 1f, remAlpha);
-                FerryUiArt.DrawShadowedLabel(new Rect(w * 0.5f - 230f, h - 38f, 460f, 22f), _remarkText, _small, FerryUiArt.CreamText);
+                FerryUiArt.DrawShadowedLabel(new Rect(w * 0.5f - 310f, h - 38f, 620f, 22f), _remarkText, _small, FerryUiArt.CreamText);
                 GUI.color = Color.white;
             }
         }
@@ -803,12 +1155,28 @@ namespace Ferry.Game
                     _caption, FerryUiArt.MutedText);
             }
 
-            if (GUI.Button(new Rect(w * 0.5f - 195f, h * 0.5f + 48f, 126f, 26f), "Обратный рейс", _btnStyle))
+            int sec = Mathf.Max(1, Mathf.CeilToInt(_finishCountdown));
+            if (GUI.Button(new Rect(w * 0.5f - 246f, h * 0.5f + 48f, 156f, 26f), "Обратный рейс", _btnStyle))
+            {
+                BoatAudio.Instance?.PlayUiConfirm();
                 StartReturnVoyage();
-            if (GUI.Button(new Rect(w * 0.5f - 63f, h * 0.5f + 48f, 126f, 26f), "Заново", _btnStyle))
+            }
+            if (GUI.Button(new Rect(w * 0.5f - 78f, h * 0.5f + 48f, 156f, 26f), "Заново", _btnStyle))
+            {
+                BoatAudio.Instance?.PlayUiConfirm();
                 GameMenu.Reload(true);
-            if (GUI.Button(new Rect(w * 0.5f + 69f, h * 0.5f + 48f, 126f, 26f), "Меню", _btnStyle))
+            }
+            if (GUI.Button(new Rect(w * 0.5f + 90f, h * 0.5f + 48f, 156f, 26f), $"Меню ({sec} с)", _btnStyle))
+            {
+                BoatAudio.Instance?.PlayUiConfirm();
                 GameMenu.Reload(false);
+            }
+        }
+
+        private static bool ReadXrBtn(UnityEngine.XR.XRNode node, UnityEngine.XR.InputFeatureUsage<bool> usage)
+        {
+            var dev = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(node);
+            return dev.isValid && dev.TryGetFeatureValue(usage, out bool val) && val;
         }
 
         private static string FormatTime(float seconds)

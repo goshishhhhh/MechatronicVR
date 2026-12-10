@@ -8,8 +8,8 @@ namespace Ferry.Game
     {
         [SerializeField] private string stopName = "Причал";
         [Tooltip("Место швартовки лодки в локальных координатах причала.")]
-        [SerializeField] private Vector3 berthLocal = new Vector3(2.2f, 0f, -2.2f);
-        [SerializeField, Min(0.5f)] private float berthRadius = 3.0f;
+        [SerializeField] private Vector3 berthLocal = new Vector3(0f, 0f, 2.85f);
+        [SerializeField, Min(0.5f)] private float berthRadius = 3.2f;
         [SerializeField, Min(0.5f)] private float visualRingRadius = 1.65f;
         [SerializeField] private float visualRingOutboard = 0.95f;
         [SerializeField] private GameObject beacon;
@@ -17,11 +17,10 @@ namespace Ferry.Game
 
         public string StopName => stopName;
         public float BerthRadius => berthRadius;
-        private float Side => Mathf.Sign(berthLocal.x);
-        public Vector3 DeckEdge => transform.TransformPoint(new Vector3(Side * 0.84f, 0.57f, berthLocal.z));
-        public Vector3 BoatEntryLocal => new Vector3(-Side * .63f, .34f, 0f);
+        public Vector3 DeckEdge => transform.TransformPoint(new Vector3(0f, 0.57f, -0.05f));
+        public Vector3 BoatEntryLocal => new Vector3(0f, 0.36f, -1.65f);
 
-        public bool IsWaterSide(Vector3 position) => transform.InverseTransformPoint(position).x * Side > 1.5f;
+        public bool IsWaterSide(Vector3 position) => transform.InverseTransformPoint(position).z > 0.6f;
 
         public Vector3 BerthPosition
         {
@@ -43,7 +42,7 @@ namespace Ferry.Game
 
         private void Awake()
         {
-            Vector3 visualPos = transform.TransformPoint(berthLocal + new Vector3(Side * visualRingOutboard, 0f, 0f));
+            Vector3 visualPos = transform.TransformPoint(berthLocal);
             visualPos.y = 0f;
 
             if (ring != null)

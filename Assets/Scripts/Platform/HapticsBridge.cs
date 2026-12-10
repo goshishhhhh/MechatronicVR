@@ -18,6 +18,7 @@ namespace Ferry.Platform
     {
         public static HapticsBridge Instance { get; private set; }
 
+        // [Header] и [SerializeField] группируют настройки подключения bHaptics и имена Event ID в Инспекторе.
         [Header("Источник")]
         [SerializeField] private BoatMotion boat;
         [SerializeField] private BoatBalance balance;
@@ -28,14 +29,20 @@ namespace Ferry.Platform
         [SerializeField] private string fallbackApiKey = "";
 
         [Header("Необязательные Event ID из bHaptics Designer")]
-        [SerializeField] private string hitEventId = "";
-        [SerializeField] private string spillEventId = "";
-        [SerializeField] private string oarLeftEventId = "";
-        [SerializeField] private string oarRightEventId = "";
-        [SerializeField] private string dockEventId = "";
-        [SerializeField] private string lanternOutEventId = "";
-        [SerializeField] private string lanternRelitEventId = "";
-        [SerializeField] private string chimeEventId = "";
+        [SerializeField] private string hitEventId = "hit";
+        [SerializeField] private string spillEventId = "spill";
+        [SerializeField] private string oarLeftEventId = "oar_left";
+        [SerializeField] private string oarRightEventId = "oar_right";
+        [SerializeField] private string oarPushOffEventId = "oar_push_off";
+        [SerializeField] private string dockEventId = "dock";
+        [SerializeField] private string lanternOutEventId = "lantern_out";
+        [SerializeField] private string lanternRelitEventId = "lantern_relit";
+        [SerializeField] private string chimeEventId = "chime";
+        [SerializeField] private string rapidsEventId = "rapids_rumble";
+        [SerializeField] private string passengerStepEventId = "passenger_step";
+        [SerializeField] private string motorHumEventId = "motor_hum";
+        [SerializeField] private string motorEmptyEventId = "motor_empty";
+        [SerializeField] private string voyageStartEventId = "voyage_start";
 
         private const int VestMotorCount = 32; // 16 спереди (4x4) + 16 сзади (4x4)
         private const int ArmMotorCount = 3;
@@ -50,14 +57,17 @@ namespace Ferry.Platform
         private float _nextRefreshTime;
         private float _nextWarnPulseTime;
         private float _nextRapidsTime;
+        private float _nextMotorHumTime;
+        private float _prevMotorBattery = 1f;
         private float _lastLeftOarTime = -10f;
         private float _lastRightOarTime = -10f;
+        private BoatController _controller;
         private Coroutine _spillRoutine;
         private Coroutine _sequenceRoutine;
 
         public bool IsAvailable { get; private set; }
         public int ConnectedDeviceCount { get; private set; }
-        public string LastEvent { get; private set; } = "—";
+        public string LastEvent { get; private set; } = "-";
         public string LastError { get; private set; } = string.Empty;
 
         public string StatusText
@@ -79,11 +89,14 @@ namespace Ferry.Platform
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Instance = null;
 
+        // Awake регистрирует Singleton Instance и находит ссылки на лодку до старта остальных скриптов.
         private void Awake()
         {
             Instance = this;
             if (boat == null) boat = FindAnyObjectByType<BoatMotion>();
             if (balance == null) balance = FindAnyObjectByType<BoatBalance>();
+            _controller = boat != null ? boat.GetComponent<BoatController>() : FindAnyObjectByType<BoatController>();
+            if (_controller != null) _prevMotorBattery = _controller.MotorBattery;
         }
 
         private void Start()
@@ -167,9 +180,12 @@ namespace Ferry.Platform
                     if (!_sdkInitialized) TryInitialize();
                     var devices = BhapticsLibrary.GetDevices();
                     int connected = 0;
-                    for (int i = 0; i < devices.Count; i++)
+                    if (devices != null)
                     {
-                        if (devices[i].IsConnected) connected++;
+                        for (int i = 0; i < devices.Count; i++)
+                        {
+                            if (devices[i] != null && devices[i].IsConnected) connected++;
+                        }
                     }
                     ConnectedDeviceCount = connected;
                 }
@@ -238,6 +254,7 @@ namespace Ferry.Platform
 
             UpdateBalanceWarning();
             UpdateRapidsRumble();
+            UpdateMotorHum();
         }
 
         private void UpdateBalanceWarning()
@@ -266,12 +283,19 @@ namespace Ferry.Platform
             if (boat == null || Time.time < _nextRapidsTime) return;
             bool windy = GameSettings.Windy;
             float threshold = windy ? 1.05f : 1.12f;
-            float waveScale = RiverReach.WaveScale(boat.transform.position.z);
+            float waveScale = RiverReach.WaveScale(boat.transform.position.x, boat.transform.position.z);
             if (waveScale <= threshold) return;
             _nextRapidsTime = Time.time + 0.45f;
 
             float rapids01 = Mathf.Clamp01((waveScale - threshold) / 0.8f);
             float tilt01 = Mathf.Clamp01(Mathf.Max(Mathf.Abs(boat.RollDeg), Mathf.Abs(boat.PitchDeg)) / 12f);
+            float intensity01 = Mathf.Clamp01(rapids01 * 0.65f + tilt01 * 0.35f + (windy ? 0.12f : 0f));
+            if (TryPlayDesignerEvent(rapidsEventId, Mathf.Lerp(0.45f, 1f, intensity01)))
+            {
+                LastEvent = "Пороги";
+                return;
+            }
+
             int intensity = Mathf.RoundToInt(Mathf.Lerp(12f, 28f, Mathf.Clamp01(rapids01 * 0.65f + tilt01 * 0.35f))) + (windy ? 5 : 0);
 
             ClearVest();
@@ -281,6 +305,33 @@ namespace Ferry.Platform
                 SetVest(false, 3, col, intensity);
             }
             SendVest(220, "Пороги");
+        }
+
+        private void UpdateMotorHum()
+        {
+            if (_controller == null) return;
+            if (_prevMotorBattery > 0.005f && _controller.MotorBattery <= 0.005f)
+            {
+                PlayMotorEmpty();
+            }
+            _prevMotorBattery = _controller.MotorBattery;
+
+            if (!_controller.MotorActive || Time.time < _nextMotorHumTime) return;
+            _nextMotorHumTime = Time.time + 0.38f;
+            float throttle = _controller.MotorThrottle;
+            if (TryPlayDesignerEvent(motorHumEventId, Mathf.Lerp(0.35f, 0.85f, throttle)))
+            {
+                LastEvent = "Электромотор";
+                return;
+            }
+
+            ClearVest();
+            int p = Mathf.RoundToInt(Mathf.Lerp(10f, 22f, throttle));
+            for (int col = 0; col < 4; col++)
+            {
+                SetVest(false, 3, col, p);
+            }
+            SendVest(180, "Электромотор");
         }
 
         public void StopAll()
@@ -387,6 +438,80 @@ namespace Ferry.Platform
             SendArm(right, Mathf.RoundToInt(Mathf.Lerp(32f, 55f, s)), 130);
         }
 
+        public void PlayOarPushOff(float side, float strength)
+        {
+            bool right = side >= 0f;
+            LastEvent = "Толчок веслом";
+            if (!CanPlay) return;
+
+            float s = Mathf.Clamp01(strength);
+            if (TryPlayDesignerEvent(oarPushOffEventId, Mathf.Lerp(0.6f, 1f, s), 1f, right ? 90f : 270f, 0.1f))
+            {
+                return;
+            }
+
+            int power = Mathf.RoundToInt(Mathf.Lerp(45f, 78f, s));
+            int colOuter = right ? 3 : 0;
+            int colInner = right ? 2 : 1;
+            ClearVest();
+            for (int row = 0; row <= 2; row++)
+            {
+                SetVest(true, row, colOuter, power);
+                SetVest(false, row, colOuter, power);
+                SetVest(true, row, colInner, Mathf.RoundToInt(power * 0.65f));
+            }
+            SendVest(160, LastEvent);
+            SendArm(right, Mathf.RoundToInt(Mathf.Lerp(55f, 85f, s)), 150);
+        }
+
+        public void PlayPassengerStep(bool boarding, float side)
+        {
+            LastEvent = boarding ? "Посадка пассажира" : "Высадка пассажира";
+            if (!CanPlay) return;
+            if (TryPlayDesignerEvent(passengerStepEventId, boarding ? 0.85f : 0.65f, 1f, side >= 0f ? 90f : 270f, -0.25f))
+            {
+                return;
+            }
+
+            int colMin = side >= 0f ? 2 : 0;
+            int colMax = side >= 0f ? 3 : 1;
+            int power = boarding ? 44 : 30;
+            ClearVest();
+            for (int row = 2; row <= 3; row++)
+            {
+                for (int col = colMin; col <= colMax; col++)
+                {
+                    SetVest(true, row, col, power);
+                    SetVest(false, row, col, power);
+                }
+            }
+            SendVest(190, LastEvent);
+        }
+
+        public void PlayMotorEmpty()
+        {
+            LastEvent = "Мотор разряжен";
+            if (!CanPlay) return;
+            if (TryPlayDesignerEvent(motorEmptyEventId)) return;
+
+            StartSequence(MotorEmptyRoutine());
+        }
+
+        public void PlayVoyageStart()
+        {
+            LastEvent = "Начало рейса";
+            if (!CanPlay) return;
+            if (TryPlayDesignerEvent(voyageStartEventId)) return;
+
+            ClearVest();
+            for (int row = 1; row <= 2; row++)
+            {
+                SetVest(true, row, 1, 34);
+                SetVest(true, row, 2, 34);
+            }
+            SendVest(170, LastEvent);
+        }
+
         public void PlayDock()
         {
             LastEvent = "Швартовка";
@@ -459,12 +584,15 @@ namespace Ferry.Platform
 
         // ------------------------------------------------------------------ последовательности
 
+        // Запускает корутину последовательного тактильного эффекта, предварительно остановив предыдущую.
         private void StartSequence(IEnumerator routine)
         {
             if (_sequenceRoutine != null) StopCoroutine(_sequenceRoutine);
             _sequenceRoutine = StartCoroutine(routine);
         }
 
+        // Корутина (IEnumerator) выполняет волну заливания пошагово без блокировки основного потока игры.
+        // yield return new WaitForSeconds(0.12f) ставит метод на паузу на 0.12 сек и продолжает со следующей строки.
         private IEnumerator SpillWaveRoutine(bool leftSide)
         {
             int colMin = leftSide ? 0 : 2;
@@ -526,6 +654,27 @@ namespace Ferry.Platform
             _sequenceRoutine = null;
         }
 
+        private IEnumerator MotorEmptyRoutine()
+        {
+            int[] powers = { 42, 22 };
+            for (int step = 0; step < powers.Length; step++)
+            {
+                if (!CanPlay) break;
+                ClearVest();
+                for (int row = 2; row <= 3; row++)
+                {
+                    for (int col = 0; col < 4; col++)
+                    {
+                        SetVest(false, row, col, powers[step]);
+                    }
+                }
+                SendVest(120, "Мотор разряжен");
+                yield return new WaitForSeconds(0.14f);
+            }
+            _sequenceRoutine = null;
+        }
+
+        // Корутина для кнопки теста вибрации: поочерёдно включает передние и задние моторы жилета в реальном времени (даже на паузе).
         private IEnumerator TestPulseRoutine()
         {
             for (int pass = 0; pass < 2; pass++)
@@ -567,6 +716,7 @@ namespace Ferry.Platform
 
         private void ClearVest() => Array.Clear(_vest, 0, VestMotorCount);
 
+        // Ограничиваем координаты (0..3) и мощность мотора (0..100) через Mathf.Clamp, чтобы не выйти за границы массива жилета.
         private void SetVest(bool front, int row, int col, int value)
         {
             int r = Mathf.Clamp(row, 0, 3);

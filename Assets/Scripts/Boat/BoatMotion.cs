@@ -43,6 +43,7 @@ namespace Ferry.Boat
         // Повернуть лодку по курсу на указанное число градусов.
         public void AddYaw(float degrees) => _yaw = Mathf.Repeat(_yaw + degrees, 360f);
 
+        // Запоминаем стартовый курс и высоту в Awake до первого Update.
         private void Awake()
         {
             _yaw = transform.eulerAngles.y;
@@ -52,16 +53,19 @@ namespace Ferry.Boat
         private void Update()
         {
             if (Ferry.Game.GameMenu.IsBlocking) return;
-            float dt = Time.deltaTime;
+            // Ограничиваем dt, чтобы при просадке FPS не происходил резкий скачок качки.
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
             Quaternion heading = Quaternion.Euler(0f, _yaw, 0f);
             Vector3 pos = transform.position;
             float t = Time.time;
 
+            // Сэмплируем высоту воды в 4 точках корпуса: нос, корма, левый и правый борт.
             Vector3 bow = Sample(pos + heading * new Vector3(0f, 0f, halfLength), t);
             Vector3 stern = Sample(pos + heading * new Vector3(0f, 0f, -halfLength), t);
             Vector3 port = Sample(pos + heading * new Vector3(-halfWidth, 0f, 0f), t);
             Vector3 starboard = Sample(pos + heading * new Vector3(halfWidth, 0f, 0f), t);
 
+            // Из векторов вдоль и поперёк корпуса строим нормаль поверхности воды через векторное произведение.
             Vector3 forward = (bow - stern).normalized;
             Vector3 right = (starboard - port).normalized;
             Vector3 up = Vector3.Cross(forward, right).normalized;
@@ -81,11 +85,13 @@ namespace Ferry.Boat
             }
             float targetHeave = (bow.y + stern.y + port.y + starboard.y) * 0.25f + draftOffset;
 
+            // Сглаживаем поворот и вертикальную качку (Slerp/Lerp), затем применяем к Transform.
             _tilt = Quaternion.Slerp(_tilt, targetTilt, 1f - Mathf.Exp(-tiltSmoothing * dt));
             _heave = Mathf.Lerp(_heave, targetHeave, 1f - Mathf.Exp(-heaveSmoothing * dt));
 
             transform.SetPositionAndRotation(new Vector3(pos.x, _heave, pos.z), _tilt * heading);
 
+            // Clamp страхует аргумент Asin от погрешности float за пределами [-1, 1].
             Vector3 f = transform.forward;
             Vector3 r = transform.right;
             PitchDeg = Mathf.Asin(Mathf.Clamp(f.y, -1f, 1f)) * Mathf.Rad2Deg;

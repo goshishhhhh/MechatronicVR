@@ -1,3 +1,4 @@
+using Ferry.Audio;
 using Ferry.XR;
 using Ferry.Platform;
 using UnityEngine;
@@ -9,15 +10,18 @@ namespace Ferry.Game
     [DefaultExecutionOrder(-1000)]
     public class GameMenu : MonoBehaviour
     {
+        // Перечисление экранов меню: Игра (нет блокировки), Главное меню, Пауза, Настройки.
         private enum Page { Playing, Main, Pause, Settings }
         private Page _page, _returnPage;
         private static bool _startAfterReload;
         public static GameMenu Instance { get; private set; }
+        // Пока активна любая страница кроме Playing, физика и гребля остановлены.
         public static bool IsBlocking => Instance != null && Instance._page != Page.Playing;
         private GUIStyle _title, _subtitle, _text, _small, _rightPct;
         private GUIStyle _button, _buttonSelected, _cardStyle;
         private GUIStyle _sliderNormalStyle, _sliderSelectedStyle, _sliderLabelStyle, _sliderLabelSelectedStyle, _sliderTrackHit, _sliderThumbHit;
         private bool _stylesReady;
+        private bool _stylesSmooth;
         public bool ShowInHeadset => _page != Page.Playing;
         public string ScreenTitle => _page == Page.Main ? "ПАРОМЩИК" : _page == Page.Settings ? "НАСТРОЙКИ" : "ПАУЗА";
         private static string WeatherLabel => GameSettings.Windy ? "Погода: Ветер" : "Погода: Штиль";
@@ -60,7 +64,7 @@ namespace Ferry.Game
             {
                 if (_page == Page.Settings)
                     return "Стик · Y: назад";
-                string controls = "Стик · Триггер";
+                string controls = "Стик · Триггер · B: центр";
                 string rec = FormatRecord();
                 return _page == Page.Main && !string.IsNullOrEmpty(rec) ? controls + "\n" + rec : controls;
             }
@@ -81,10 +85,15 @@ namespace Ferry.Game
         private InputAction _navigate, _accept, _back;
         private int _selected;
         private bool _navReady = true;
+        private float _repeatTimer;
+        private bool _prevXrAccept;
+        private bool _prevXrBack;
+        private float _lastSliderTickTime;
         private PlatformBridge _platform;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() { Instance = null; _startAfterReload = false; }
+        // Awake регистрирует Singleton меню, загружает сохранённые настройки и открывает начальный экран.
         private void Awake()
         {
             Instance = this;
@@ -111,6 +120,10 @@ namespace Ferry.Game
             _navigate.AddBinding("<Gamepad>/leftStick");
             _navigate.AddBinding("<XRController>{LeftHand}/primary2DAxis");
             _navigate.AddBinding("<XRController>{RightHand}/primary2DAxis");
+            _navigate.AddBinding("<OculusTouchController>{LeftHand}/thumbstick");
+            _navigate.AddBinding("<OculusTouchController>{RightHand}/thumbstick");
+            _navigate.AddBinding("<MetaQuestTouchPlusController>{LeftHand}/thumbstick");
+            _navigate.AddBinding("<MetaQuestTouchPlusController>{RightHand}/thumbstick");
 
             _accept = new InputAction("MenuAccept", InputActionType.Button);
             _accept.AddBinding("<Keyboard>/enter");
@@ -119,6 +132,10 @@ namespace Ferry.Game
             _accept.AddBinding("<Gamepad>/buttonSouth");
             _accept.AddBinding("<XRController>{RightHand}/triggerPressed");
             _accept.AddBinding("<XRController>{LeftHand}/triggerPressed");
+            _accept.AddBinding("<OculusTouchController>{RightHand}/triggerPressed");
+            _accept.AddBinding("<OculusTouchController>{LeftHand}/triggerPressed");
+            _accept.AddBinding("<MetaQuestTouchPlusController>{RightHand}/triggerPressed");
+            _accept.AddBinding("<MetaQuestTouchPlusController>{LeftHand}/triggerPressed");
 
             _back = new InputAction("MenuBack", InputActionType.Button);
             _back.AddBinding("<Keyboard>/escape");
@@ -126,6 +143,10 @@ namespace Ferry.Game
             _back.AddBinding("<XRController>{LeftHand}/menuButton");
             _back.AddBinding("<XRController>{RightHand}/menuButton");
             _back.AddBinding("<XRController>{LeftHand}/secondaryButton");
+            _back.AddBinding("<OculusTouchController>{LeftHand}/menuButton");
+            _back.AddBinding("<OculusTouchController>{LeftHand}/secondaryButton");
+            _back.AddBinding("<MetaQuestTouchPlusController>{LeftHand}/menuButton");
+            _back.AddBinding("<MetaQuestTouchPlusController>{LeftHand}/secondaryButton");
         }
 
         private void OnEnable()
@@ -172,11 +193,17 @@ namespace Ferry.Game
 
         private void Update()
         {
-            if (_back.WasPressedThisFrame())
+            bool xrBackNow = ReadXrBtn(UnityEngine.XR.XRNode.LeftHand, UnityEngine.XR.CommonUsages.menuButton)
+                || ReadXrBtn(UnityEngine.XR.XRNode.RightHand, UnityEngine.XR.CommonUsages.menuButton)
+                || ReadXrBtn(UnityEngine.XR.XRNode.LeftHand, UnityEngine.XR.CommonUsages.secondaryButton);
+            bool backPressed = _back.WasPressedThisFrame() || (xrBackNow && !_prevXrBack);
+            _prevXrBack = xrBackNow;
+
+            if (backPressed)
             {
-                if (_page == Page.Settings) CloseSettings();
-                else if (_page == Page.Playing) Pause();
-                else if (_page == Page.Pause) Resume();
+                if (_page == Page.Settings) { BoatAudio.Instance?.PlayUiBack(); CloseSettings(); }
+                else if (_page == Page.Playing) { BoatAudio.Instance?.PlayUiBack(); Pause(); }
+                else if (_page == Page.Pause) { BoatAudio.Instance?.PlayUiBack(); Resume(); }
             }
             if (Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame)
             {
@@ -196,13 +223,21 @@ namespace Ferry.Game
         private void UpdateNavigation()
         {
             Vector2 nav = _navigate.ReadValue<Vector2>();
+            if (nav.magnitude < 0.25f)
+            {
+                Vector2 xrNav = ReadXrAxes();
+                if (xrNav.sqrMagnitude > nav.sqrMagnitude) nav = xrNav;
+            }
+
             if (nav.magnitude < 0.5f)
             {
                 _navReady = true;
+                _repeatTimer = 0f;
             }
             else if (_navReady)
             {
                 _navReady = false;
+                _repeatTimer = 0.38f;
                 if (Mathf.Abs(nav.y) >= Mathf.Abs(nav.x))
                 {
                     MoveSelection(nav.y > 0f ? -1 : 1);
@@ -212,8 +247,21 @@ namespace Ferry.Game
                     AdjustSetting(nav.x > 0f ? 1 : -1);
                 }
             }
+            else if (_page == Page.Settings && _selected <= 4 && Mathf.Abs(nav.x) > Mathf.Abs(nav.y))
+            {
+                _repeatTimer -= Time.unscaledDeltaTime;
+                if (_repeatTimer <= 0f)
+                {
+                    _repeatTimer = 0.14f;
+                    AdjustSetting(nav.x > 0f ? 1 : -1);
+                }
+            }
 
-            if (_accept.WasPressedThisFrame())
+            bool xrAcceptNow = ReadXrBtn(UnityEngine.XR.XRNode.RightHand, UnityEngine.XR.CommonUsages.triggerButton)
+                || ReadXrBtn(UnityEngine.XR.XRNode.LeftHand, UnityEngine.XR.CommonUsages.triggerButton);
+            bool acceptPressed = _accept.WasPressedThisFrame() || (xrAcceptNow && !_prevXrAccept);
+            _prevXrAccept = xrAcceptNow;
+            if (acceptPressed)
             {
                 ActivateSelected();
             }
@@ -221,6 +269,7 @@ namespace Ferry.Game
 
         private int SelectionCount
         {
+            // switch / case выбирает количество пунктов меню в зависимости от открытой страницы.
             get
             {
                 switch (_page)
@@ -238,11 +287,13 @@ namespace Ferry.Game
             int count = SelectionCount;
             if (count == 0) return;
             _selected = (_selected + delta + count) % count;
+            BoatAudio.Instance?.PlayUiMove();
         }
 
         private void AdjustSetting(int direction)
         {
             const float step = 0.05f;
+            // switch / case обновляет нужную настройку по индексу выбранного пункта (_selected).
             switch (_selected)
             {
                 case 0: GameSettings.Master = Step(GameSettings.Master, direction * step); break;
@@ -252,9 +303,10 @@ namespace Ferry.Game
                 case 4: GameSettings.Haptics = Step(GameSettings.Haptics, direction * step); break;
                 case 5:
                     GameSettings.Pixelation = (GameSettings.Pixelation + (direction >= 0 ? 1 : 3)) % 4;
-                    GameSettings.Save();
                     break;
             }
+            GameSettings.Save();
+            BoatAudio.Instance?.PlayUiMove();
         }
 
         private static float Step(float value, float delta) =>
@@ -265,12 +317,14 @@ namespace Ferry.Game
             switch (_page)
             {
                 case Page.Main:
+                    BoatAudio.Instance?.PlayUiConfirm();
                     if (_selected == 0) StartVoyage();
                     else if (_selected == 1) { GameSettings.Windy = !GameSettings.Windy; GameSettings.Save(); }
                     else if (_selected == 2) OpenSettings();
                     else if (_selected == 3) QuitGame();
                     break;
                 case Page.Pause:
+                    BoatAudio.Instance?.PlayUiConfirm();
                     if (_selected == 0) Resume();
                     else if (_selected == 1) OpenSettings();
                     else if (_selected == 2) Reload(true);
@@ -280,27 +334,32 @@ namespace Ferry.Game
                 case Page.Settings:
                     if (_selected == 5)
                     {
+                        BoatAudio.Instance?.PlayUiConfirm();
                         GameSettings.Pixelation = (GameSettings.Pixelation + 1) % 4;
                         GameSettings.Save();
                     }
                     else if (_selected == 6)
                     {
+                        BoatAudio.Instance?.PlayUiConfirm();
                         GameSettings.Muted = !GameSettings.Muted;
                         GameSettings.Save();
                     }
                     else if (_selected == 7)
                     {
+                        BoatAudio.Instance?.PlayUiConfirm();
                         GameSettings.Defaults();
                         GameSettings.Save();
                     }
                     else if (_selected == 8)
                     {
+                        BoatAudio.Instance?.PlayUiBack();
                         CloseSettings();
                     }
                     break;
             }
         }
 
+        // Переключение страницы: ставит/снимает глобальную паузу через Time.timeScale и AudioListener.pause.
         private void SetPage(Page page)
         {
             _page = page;
@@ -330,51 +389,82 @@ namespace Ferry.Game
         }
         private void CloseSettings() { GameSettings.Save(); SetPage(_returnPage); }
         private void QuitGame() { GameSettings.Save(); Application.Quit(); }
-        private void OnApplicationFocus(bool focused) { if (!focused) Pause(); }
+        private void OnApplicationFocus(bool focused)
+        {
+            // В шлеме клик по окнам Futurift/bHaptics на ПК-мониторе не должен ставить игру на паузу.
+            if (!focused && DesktopLook.Active) Pause();
+        }
         private void OnApplicationPause(bool paused) { if (paused) Pause(); }
         private void OnApplicationQuit() => GameSettings.Save();
 
+        private static bool ReadXrBtn(UnityEngine.XR.XRNode node, UnityEngine.XR.InputFeatureUsage<bool> usage)
+        {
+            var dev = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(node);
+            return dev.isValid && dev.TryGetFeatureValue(usage, out bool val) && val;
+        }
+
+        private static Vector2 ReadXrAxes()
+        {
+            Vector2 best = Vector2.zero;
+            var left = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.LeftHand);
+            if (left.isValid && left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primary2DAxis, out Vector2 l))
+                best = l;
+            var right = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.RightHand);
+            if (right.isValid && right.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primary2DAxis, out Vector2 r) && r.sqrMagnitude > best.sqrMagnitude)
+                best = r;
+            return best;
+        }
+
         private void Styles()
         {
-            if (_stylesReady && _title != null && _title.font != null && _scrimTex != null && _clearTex != null && _dividerTex != null) return;
+            bool smooth = GameSettings.Pixelation == 0;
+            if (_stylesReady && _stylesSmooth == smooth && _title != null && _title.font != null && _scrimTex != null && _clearTex != null && _dividerTex != null) return;
+            _stylesSmooth = smooth;
+            DestroyTextures();
 
             _vignetteTex = FerryUiArt.MakeVignette(64,
                 new Color(0.015f, 0.032f, 0.058f, 0.48f),
                 new Color(0.008f, 0.016f, 0.032f, 0.88f));
-            _scrimTex = FerryUiArt.MakeRoundedRect(16, 2,
-                new Color(0.02f, 0.04f, 0.07f, 0.56f), new Color(0.015f, 0.03f, 0.055f, 0.62f),
-                new Color(0.75f, 0.58f, 0.32f, 0.24f), 1, Color.clear);
+            _scrimTex = smooth
+                ? FerryUiArt.MakeSmoothRoundedRect(128, 12f,
+                    new Color(0.02f, 0.04f, 0.07f, 0.56f), new Color(0.015f, 0.03f, 0.055f, 0.62f),
+                    new Color(0.75f, 0.58f, 0.32f, 0.24f), 2f)
+                : FerryUiArt.MakeRoundedRect(16, 2,
+                    new Color(0.02f, 0.04f, 0.07f, 0.56f), new Color(0.015f, 0.03f, 0.055f, 0.62f),
+                    new Color(0.75f, 0.58f, 0.32f, 0.24f), 1, Color.clear);
             _clearTex = FerryUiArt.MakeSolid(Color.clear);
             _hoverTex = FerryUiArt.MakeSolid(new Color(0.12f, 0.19f, 0.25f, 0.42f));
             _activeTex = FerryUiArt.MakeSolid(new Color(0.75f, 0.58f, 0.32f, 0.32f));
-            _dividerTex = FerryUiArt.MakeDivider(64, 1, new Color(0.75f, 0.58f, 0.32f, 0.45f), FerryUiArt.GoldTitle);
+            _dividerTex = smooth
+                ? FerryUiArt.MakeSmoothDivider(256, 4, new Color(0.75f, 0.58f, 0.32f, 0.45f), FerryUiArt.GoldTitle)
+                : FerryUiArt.MakeDivider(64, 1, new Color(0.75f, 0.58f, 0.32f, 0.45f), FerryUiArt.GoldTitle);
             _trackTex = FerryUiArt.MakeSolid(new Color(0.18f, 0.24f, 0.32f, 0.72f));
             _fillTex = FerryUiArt.MakeSolid(FerryUiArt.GoldTitle);
             _thumbTex = FerryUiArt.MakeSolid(FerryUiArt.GoldTitle);
 
             Font uiFont = FerryUiArt.GetUiFont();
-            _title = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            _title = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 18, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             _title.normal.textColor = Color.white;
 
             _subtitle = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 8, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             _subtitle.normal.textColor = new Color(0.74f, 0.80f, 0.86f, 0.85f);
 
-            _text = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 10, wordWrap = true, alignment = TextAnchor.MiddleLeft };
+            _text = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 9, wordWrap = true, alignment = TextAnchor.MiddleLeft };
             _text.normal.textColor = FerryUiArt.CreamText;
 
-            _rightPct = new GUIStyle(_text) { alignment = TextAnchor.MiddleRight, fontStyle = FontStyle.Bold, fontSize = 9 };
+            _rightPct = new GUIStyle(_text) { alignment = TextAnchor.MiddleRight, fontStyle = FontStyle.Bold, fontSize = 8 };
             _rightPct.normal.textColor = FerryUiArt.GoldTitle;
 
-            _small = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 8, wordWrap = true, alignment = TextAnchor.MiddleCenter };
+            _small = new GUIStyle(GUI.skin.label) { font = uiFont, fontSize = 7, wordWrap = true, alignment = TextAnchor.MiddleCenter };
             _small.normal.textColor = FerryUiArt.MutedText;
 
-            _cardStyle = new GUIStyle { border = new RectOffset(4, 4, 4, 4) };
+            _cardStyle = new GUIStyle { border = smooth ? new RectOffset(16, 16, 16, 16) : new RectOffset(4, 4, 4, 4) };
             _cardStyle.normal.background = _scrimTex;
 
             _button = new GUIStyle(GUI.skin.button)
             {
                 font = uiFont,
-                fontSize = 11,
+                fontSize = 10,
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter,
                 border = new RectOffset(0, 0, 0, 0),
@@ -397,9 +487,9 @@ namespace Ferry.Game
             _sliderSelectedStyle = new GUIStyle { padding = new RectOffset(4, 4, 1, 1) };
             _sliderSelectedStyle.normal.background = _hoverTex;
 
-            _sliderLabelStyle = new GUIStyle(_text) { fontSize = 9 };
+            _sliderLabelStyle = new GUIStyle(_text) { fontSize = 8 };
             _sliderLabelStyle.normal.textColor = FerryUiArt.CreamText;
-            _sliderLabelSelectedStyle = new GUIStyle(_text) { fontSize = 9, fontStyle = FontStyle.Bold };
+            _sliderLabelSelectedStyle = new GUIStyle(_text) { fontSize = 8, fontStyle = FontStyle.Bold };
             _sliderLabelSelectedStyle.normal.textColor = FerryUiArt.GoldTitle;
 
             _sliderTrackHit = new GUIStyle { fixedHeight = 11f };
@@ -438,19 +528,19 @@ namespace Ferry.Game
 
             if (_page == Page.Settings)
             {
-                var scrimRect = new Rect(185f, 16f, 270f, 328f);
+                var scrimRect = new Rect(165f, 16f, 310f, 328f);
                 if (Event.current.type == EventType.Repaint && _scrimTex != null)
                 {
                     _cardStyle.Draw(scrimRect, false, false, false, false);
                 }
-                GUILayout.BeginArea(new Rect(200f, 24f, 240f, 312f));
+                GUILayout.BeginArea(new Rect(180f, 24f, 280f, 312f));
             }
             else
             {
-                GUILayout.BeginArea(new Rect(195f, 68f, 250f, 232f));
+                GUILayout.BeginArea(new Rect(150f, 68f, 340f, 232f));
             }
 
-            float areaW = _page == Page.Settings ? 240f : 250f;
+            float areaW = _page == Page.Settings ? 280f : 340f;
             Rect titleRect = GUILayoutUtility.GetRect(areaW, 25f);
             FerryUiArt.DrawShadowedLabel(titleRect, ScreenTitle, _title, FerryUiArt.GoldTitle);
             GUILayout.Label(_page == Page.Main ? "НОЧНАЯ ПЕРЕПРАВА" : _page == Page.Settings ? "ЗВУК · КАЧКА · ПИКСЕЛИ" : "РЕЙС ОСТАНОВЛЕН", _subtitle);
@@ -479,13 +569,13 @@ namespace Ferry.Game
                     GameSettings.Save();
                 }
                 GUILayout.BeginHorizontal();
-                if (Button("Сброс", 7, 20f, pulse, addSpace: false, GUILayout.Width(116f)))
+                if (Button("Сброс", 7, 20f, pulse, addSpace: false, GUILayout.Width(134f)))
                 {
                     GameSettings.Defaults();
                     GameSettings.Save();
                 }
                 GUILayout.FlexibleSpace();
-                if (Button("Назад", 8, 20f, pulse, addSpace: false, GUILayout.Width(116f))) CloseSettings();
+                if (Button("Назад", 8, 20f, pulse, addSpace: false, GUILayout.Width(134f))) CloseSettings();
                 GUILayout.EndHorizontal();
             }
             else
@@ -534,6 +624,11 @@ namespace Ferry.Game
             if (selected) GUI.color = new Color(1f, 1f, 1f, _fadeAlpha * pulse);
             bool clicked = GUILayout.Button(text, style, allOptions);
             GUI.color = prev;
+            if (clicked)
+            {
+                if (label == "Назад") BoatAudio.Instance?.PlayUiBack();
+                else BoatAudio.Instance?.PlayUiConfirm();
+            }
             if (addSpace) GUILayout.Space(3);
             return clicked;
         }
@@ -552,7 +647,7 @@ namespace Ferry.Game
                 GUILayout.BeginVertical(_sliderNormalStyle);
             }
 
-            Rect topRect = GUILayoutUtility.GetRect(50f, 11f, GUILayout.ExpandWidth(true));
+            Rect topRect = GUILayoutUtility.GetRect(50f, 14f, GUILayout.ExpandWidth(true));
             GUI.Label(topRect, selected ? "|  " + label : label, selected ? _sliderLabelSelectedStyle : _sliderLabelStyle);
             GUI.Label(topRect, Percent(value), _rightPct);
 
@@ -571,7 +666,15 @@ namespace Ferry.Game
                 GUI.DrawTexture(new Rect(thumbX, sliderRect.y + 2.5f, 6f, 6f), _thumbTex);
             }
             float newValue = GUI.HorizontalSlider(sliderRect, value, 0f, 1f, _sliderTrackHit, _sliderThumbHit);
-            if (!Mathf.Approximately(newValue, value)) _selected = index;
+            if (!Mathf.Approximately(newValue, value))
+            {
+                _selected = index;
+                if (Time.unscaledTime >= _lastSliderTickTime)
+                {
+                    _lastSliderTickTime = Time.unscaledTime + 0.08f;
+                    BoatAudio.Instance?.PlayUiMove();
+                }
+            }
             GUILayout.EndVertical();
             GUILayout.Space(2);
             return newValue;

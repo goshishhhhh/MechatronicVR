@@ -134,7 +134,7 @@ namespace Ferry.Platform
             Bar(new Rect(26, 108, w - 24, 12), "Roll платформы", bridge.Roll, -bridge.RollLimit, bridge.RollLimit);
 
             string angles = boat != null
-                ? $"Лодка: pitch {boat.PitchDeg:0.0}°  roll {boat.RollDeg:0.0}°"
+                ? $"Лодка: P {boat.PitchDeg:0.0}° R {boat.RollDeg:0.0}°  |  Дин: P {bridge.DynamicPitch:+0.0;-0.0;0.0}° R {bridge.DynamicRoll:+0.0;-0.0;0.0}°"
                 : "Лодка: не найдена";
             GUI.Label(new Rect(26, 130, w - 24, 18), angles, _labelStyle);
 
@@ -198,7 +198,7 @@ namespace Ferry.Platform
             }
 
             GUI.Label(new Rect(26, 480, w - 24, 190),
-                "Ход: WASD, стрелки, стик\nВ VR: тянуть руки к себе (с Grip/триггером и без)\nПКМ - обзор · C - смена вида · F11 - экран\nR / B - сброс посадки · M - звук · Esc - пауза\nF1 - скрыть · F2 - платформа · F3 - жилет · F4 - тест осей", _labelStyle);
+                "Ход: WASD, стрелки, стик\nВ VR: грести вёслами (с Grip/триггером)\nПКМ - обзор · C - смена вида · F11 - экран\nR / B - сброс посадки · M - звук · Esc - пауза\nF1 - скрыть · F2 - платформа · F3 - жилет · F4 - тест осей", _labelStyle);
             GUI.matrix = saved;
         }
 

@@ -56,13 +56,14 @@ namespace Ferry.Water
             {
                 float lz = z * cellSize - half;
                 float worldZ = snapZ + lz;
-                float waveScale = RiverReach.WaveScale(worldZ);
                 for (int x = 0; x < side; x++)
                 {
                     float lx = x * cellSize - half;
+                    float worldX = snapX + lx;
+                    float waveScale = RiverReach.WaveScale(worldX, worldZ);
                     float edge = Mathf.Max(Mathf.Abs(lx), Mathf.Abs(lz));
                     float blend = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(half - 9f, half, edge));
-                    float h = WaveField.Height(snapX + lx, worldZ, t, waveScale) * blend;
+                    float h = WaveField.Height(worldX, worldZ, t, waveScale) * blend;
                     _vertices[z * side + x] = new Vector3(lx, h, lz);
                 }
             }

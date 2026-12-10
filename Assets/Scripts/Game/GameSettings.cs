@@ -7,7 +7,7 @@ namespace Ferry.Game
         public static float Master = 1f, Music = 1f, Effects = 1f, Rocking = 1f, Haptics = 1f;
         public static bool Muted, Windy;
         public static int Pixelation = 2;
-        public static bool InvertPitch = true, InvertRoll;
+        public static bool InvertPitch = false, InvertRoll = true;
         public static string PlatformIp = "127.0.0.1";
         public static int PlatformPort = 6065;
         public static string PlatformCom = "";
@@ -22,8 +22,8 @@ namespace Ferry.Game
             Muted = PlayerPrefs.GetInt("Ferry.Muted", 0) != 0;
             Windy = PlayerPrefs.GetInt("Ferry.Windy", 0) != 0;
             Pixelation = Mathf.Clamp(PlayerPrefs.GetInt("Ferry.Pixelation", 2), 0, 3);
-            InvertPitch = PlayerPrefs.GetInt("Ferry.InvertPitch", 1) != 0;
-            InvertRoll = PlayerPrefs.GetInt("Ferry.InvertRoll", 0) != 0;
+            InvertPitch = PlayerPrefs.GetInt("Ferry.InvertPitchV2", 0) != 0;
+            InvertRoll = PlayerPrefs.GetInt("Ferry.InvertRollV2", 1) != 0;
             PlatformIp = PlayerPrefs.GetString("Ferry.PlatformIp", "127.0.0.1");
             if (string.IsNullOrEmpty(PlatformIp)) PlatformIp = "127.0.0.1";
             PlatformPort = Mathf.Clamp(PlayerPrefs.GetInt("Ferry.PlatformPort", 6065), 1, 65535);
@@ -45,8 +45,8 @@ namespace Ferry.Game
             PlayerPrefs.SetInt("Ferry.Muted", Muted ? 1 : 0);
             PlayerPrefs.SetInt("Ferry.Windy", Windy ? 1 : 0);
             PlayerPrefs.SetInt("Ferry.Pixelation", Pixelation);
-            PlayerPrefs.SetInt("Ferry.InvertPitch", InvertPitch ? 1 : 0);
-            PlayerPrefs.SetInt("Ferry.InvertRoll", InvertRoll ? 1 : 0);
+            PlayerPrefs.SetInt("Ferry.InvertPitchV2", InvertPitch ? 1 : 0);
+            PlayerPrefs.SetInt("Ferry.InvertRollV2", InvertRoll ? 1 : 0);
             PlayerPrefs.SetString("Ferry.PlatformIp", PlatformIp ?? "127.0.0.1");
             PlayerPrefs.SetInt("Ferry.PlatformPort", PlatformPort);
             PlayerPrefs.SetString("Ferry.PlatformCom", PlatformCom ?? "");

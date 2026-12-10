@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Ferry.Game;
 using UnityEngine;
 
@@ -31,6 +32,7 @@ namespace Ferry.Boat
 
         private float _compassYaw;
         private MaterialPropertyBlock _barBlock;
+        private readonly List<Material> _runtimeMats = new List<Material>();
 
         private void Awake()
         {
@@ -39,6 +41,73 @@ namespace Ferry.Boat
                 controller = GetComponentInParent<BoatController>();
             }
             _barBlock = new MaterialPropertyBlock();
+            IlluminateCompass();
+        }
+
+        private void OnDestroy()
+        {
+            for (int i = 0; i < _runtimeMats.Count; i++)
+            {
+                if (_runtimeMats[i] != null) Destroy(_runtimeMats[i]);
+            }
+            _runtimeMats.Clear();
+        }
+
+        private void IlluminateCompass()
+        {
+            if (compassPivot != null)
+            {
+                foreach (Renderer r in compassPivot.GetComponentsInChildren<Renderer>(true))
+                {
+                    Material[] mats = r.materials;
+                    for (int i = 0; i < mats.Length; i++)
+                    {
+                        Material m = mats[i];
+                        if (m == null) continue;
+                        m.EnableKeyword("_EMISSION");
+                        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                        m.SetColor(BaseColorId, new Color(1.0f, 0.84f, 0.42f, 1f));
+                        m.SetColor(EmissionColorId, new Color(1.80f, 1.05f, 0.32f, 1f));
+                        _runtimeMats.Add(m);
+                    }
+                    r.materials = mats;
+                }
+            }
+
+            if (compassGroup != null)
+            {
+                Transform housing = compassGroup.transform.Find("CompassBase");
+                if (housing != null)
+                {
+                    foreach (Renderer r in housing.GetComponentsInChildren<Renderer>(true))
+                    {
+                        Material[] mats = r.materials;
+                        for (int i = 0; i < mats.Length; i++)
+                        {
+                            Material m = mats[i];
+                            if (m == null) continue;
+                            m.EnableKeyword("_EMISSION");
+                            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                            m.SetColor(EmissionColorId, new Color(0.14f, 0.10f, 0.05f, 1f));
+                            _runtimeMats.Add(m);
+                        }
+                        r.materials = mats;
+                    }
+                }
+
+                if (compassGroup.transform.Find("CompassGlow") == null)
+                {
+                    var lightGo = new GameObject("CompassGlow");
+                    lightGo.transform.SetParent(compassGroup.transform, false);
+                    lightGo.transform.localPosition = new Vector3(0f, 0.085f, 0f);
+                    var light = lightGo.AddComponent<Light>();
+                    light.type = LightType.Point;
+                    light.color = new Color(1.0f, 0.78f, 0.42f);
+                    light.range = 0.45f;
+                    light.intensity = 0.40f;
+                    light.shadows = LightShadows.None;
+                }
+            }
         }
 
         private void LateUpdate()
@@ -85,11 +154,11 @@ namespace Ferry.Boat
 
             float bat = Mathf.Clamp01(controller.MotorBattery);
             Color litColor = bat > 0.45f
-                ? new Color(0.22f, 0.85f, 0.72f, 1f)
+                ? new Color(0.92f, 0.72f, 0.34f, 1f)
                 : bat > 0.18f
-                ? new Color(0.95f, 0.65f, 0.22f, 1f)
-                : new Color(0.92f, 0.26f, 0.20f, 1f);
-            float pulse = controller.MotorActive ? 1.25f + 0.35f * Mathf.Sin(Time.time * 10f) : 0.95f;
+                ? new Color(0.90f, 0.46f, 0.16f, 1f)
+                : new Color(0.84f, 0.22f, 0.16f, 1f);
+            float pulse = controller.MotorActive ? 1.18f + 0.25f * Mathf.Sin(Time.time * 10f) : 0.85f;
             Color offColor = new Color(0.06f, 0.08f, 0.10f, 1f);
 
             int count = motorGaugeBars.Length;
