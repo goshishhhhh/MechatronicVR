@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.XR;
@@ -18,6 +18,8 @@ namespace Ferry.XR
 
         public Transform LeftHandTransform => _left.Root;
         public Transform RightHandTransform => _right.Root;
+        public Transform LeftVisualTransform => _left.Visual;
+        public Transform RightVisualTransform => _right.Visual;
         public bool LeftTracked => _left.Tracked;
         public bool RightTracked => _right.Tracked;
         public bool LeftGrabbed => _left.Grabbed;
@@ -51,6 +53,7 @@ namespace Ferry.XR
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => AnyHandTracked = false;
 
+        // Awake создаёт и настраивает оба 3D-манипулятора кистей (левый и правый) до первого Start.
         private void Awake()
         {
             if (cameraOffset == null)
@@ -61,6 +64,7 @@ namespace Ferry.XR
             _right.Init(cameraOffset, XRNode.RightHand, true, skinMaterial, sleeveMaterial, handModelPrefab);
         }
 
+        // OnEnable/OnDisable подписывают обновление кистей на событие перед самым рендером кадра, чтобы руки не отставали от вёсел.
         private void OnEnable()
         {
             _left.Enable();
@@ -121,21 +125,49 @@ namespace Ferry.XR
             }
         }
 
+        private const float GripOffsetY = -0.044f;
+        private const float GripOffsetZ = -0.030f;
+        private const float GripMcpDeg = 42f;
+        private const float GripPipDeg = 92f;
+
+        public void SetOarGrip(bool rightHand, Transform pivot, Vector3 localGripPos, float side, float dt)
+        {
+            (rightHand ? _right : _left).SetAttachment(pivot, localGripPos, side, dt);
+        }
+
         private sealed class HandState
         {
-            private XRNode _node;
             private bool _isRight;
+            private XRNode _node;
             private Vector3 _restingPos;
-            private Transform _fingersPivot;
-            private Quaternion _fingersBaseRot = Quaternion.identity;
+            private readonly Transform[] _fingerBase = new Transform[4];
+            private readonly Transform[] _fingerTip = new Transform[4];
+            private readonly Quaternion[] _fingerBaseRest = new Quaternion[4];
+            private readonly Quaternion[] _fingerTipRest = new Quaternion[4];
+            private Transform _thumbBase;
+            private Transform _thumbTip;
+            private Quaternion _thumbBaseRest = Quaternion.identity;
+            private Quaternion _thumbTipRest = Quaternion.identity;
             private TrackedPoseDriver _driver;
+            private readonly List<Material> _runtimeMats = new List<Material>();
             private InputAction _posAction;
             private InputAction _rotAction;
             private InputAction _gripAction;
             private InputAction _triggerAction;
             private readonly List<UnityEngine.XR.InputDevice> _foundDevices = new List<UnityEngine.XR.InputDevice>();
+            private Transform _rigOrigin;
+            private Transform _visual;
+            private Vector3 _visualRestPos;
+            private Quaternion _visualRestRot = Quaternion.identity;
+            private Vector3 _palmLocalOffset = new Vector3(0f, -0.038f, 0.085f);
+            private Transform _attachPivot;
+            private Transform _lastAttachPivot;
+            private Vector3 _attachLocalPos;
+            private float _attachSide = 1f;
+            private float _attachBlend;
 
             public Transform Root { get; private set; }
+            public Transform Visual => _visual;
             public bool Tracked { get; private set; }
             public bool Grabbed { get; private set; }
             public float GrabValue { get; private set; }
@@ -143,8 +175,14 @@ namespace Ferry.XR
 
             public void Init(Transform parent, XRNode node, bool isRight, Material skinMat, Material sleeveMat, GameObject modelPrefab)
             {
+                if (Root != null)
+                {
+                    if (Application.isPlaying) Object.Destroy(Root.gameObject);
+                    else Object.DestroyImmediate(Root.gameObject);
+                }
                 _node = node;
                 _isRight = isRight;
+                _rigOrigin = parent != null && parent.parent != null ? parent.parent : parent;
                 string tag = isRight ? "RightHand" : "LeftHand";
                 string modelName = isRight ? "Hand_R" : "Hand_L";
                 _restingPos = new Vector3(isRight ? 0.28f : -0.28f, -0.35f, 0.35f);
@@ -156,61 +194,149 @@ namespace Ferry.XR
                 Root.localPosition = _restingPos;
                 Root.localRotation = Quaternion.identity;
 
-                bool builtFromPrefab = false;
                 if (modelPrefab != null)
                 {
                     Transform src = modelPrefab.transform.Find(modelName) ?? modelPrefab.transform.Find(tag);
+                    Transform srcSkinned = modelPrefab.transform.Find(modelName + "_Mesh");
                     if (src != null)
                     {
-                        GameObject meshCopy = Object.Instantiate(src.gameObject, Root, false);
-                        meshCopy.name = modelName;
-                        meshCopy.transform.localPosition = Vector3.zero;
-                        meshCopy.transform.localRotation = Quaternion.identity;
-                        meshCopy.transform.localScale = Vector3.one;
+                        GameObject meshCopy;
+                        Quaternion gripAlign = Quaternion.Euler(38f, 0f, isRight ? -90f : 90f);
+                        if (srcSkinned != null)
+                        {
+                            meshCopy = new GameObject(modelName);
+                            meshCopy.transform.SetParent(Root, false);
+                            meshCopy.transform.localPosition = Vector3.zero;
+                            meshCopy.transform.localRotation = gripAlign;
+                            meshCopy.transform.localScale = Vector3.one;
+
+                            GameObject armCopy = Object.Instantiate(src.gameObject, meshCopy.transform, false);
+                            armCopy.name = src.name;
+                            armCopy.transform.localPosition = Vector3.zero;
+                            armCopy.transform.localRotation = src.localRotation;
+                            armCopy.transform.localScale = src.localScale;
+
+                            var boneMap = new Dictionary<string, Transform>();
+                            foreach (Transform bt in armCopy.GetComponentsInChildren<Transform>(true))
+                            {
+                                if (!boneMap.ContainsKey(bt.name))
+                                {
+                                    boneMap.Add(bt.name, bt);
+                                }
+                            }
+
+                            GameObject skinnedCopy = Object.Instantiate(srcSkinned.gameObject, meshCopy.transform, false);
+                            skinnedCopy.name = srcSkinned.name;
+                            skinnedCopy.transform.localPosition = Vector3.zero;
+                            skinnedCopy.transform.localRotation = srcSkinned.localRotation;
+                            skinnedCopy.transform.localScale = srcSkinned.localScale;
+
+                            foreach (SkinnedMeshRenderer smr in skinnedCopy.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                            {
+                                if (smr.rootBone != null && boneMap.TryGetValue(smr.rootBone.name, out Transform newRoot))
+                                {
+                                    smr.rootBone = newRoot;
+                                }
+                                Transform[] oldBones = smr.bones;
+                                Transform[] newBones = new Transform[oldBones.Length];
+                                for (int bi = 0; bi < oldBones.Length; bi++)
+                                {
+                                    Transform ob = oldBones[bi];
+                                    newBones[bi] = (ob != null && boneMap.TryGetValue(ob.name, out Transform nb)) ? nb : ob;
+                                }
+                                smr.bones = newBones;
+                            }
+                        }
+                        else
+                        {
+                            meshCopy = Object.Instantiate(src.gameObject, Root, false);
+                            meshCopy.name = modelName;
+                            meshCopy.transform.localPosition = Vector3.zero;
+                            meshCopy.transform.localRotation = gripAlign * src.localRotation;
+                            meshCopy.transform.localScale = src.localScale;
+                        }
                         foreach (Collider col in meshCopy.GetComponentsInChildren<Collider>(true))
                         {
                             Object.Destroy(col);
                         }
+
+                        foreach (Renderer r in meshCopy.GetComponentsInChildren<Renderer>(true))
+                        {
+                            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                            r.receiveShadows = false;
+                            if (r is SkinnedMeshRenderer smr)
+                            {
+                                smr.updateWhenOffscreen = true;
+                            }
+                            Material[] mats = r.materials;
+                            for (int mi = 0; mi < mats.Length; mi++)
+                            {
+                                Material mat = mats[mi];
+                                if (mat == null) continue;
+                                string mn = mat.name;
+                                Color em = mn.IndexOf("Cloak", System.StringComparison.OrdinalIgnoreCase) >= 0
+                                    ? new Color(0.026f, 0.030f, 0.038f, 1f)
+                                    : mn.IndexOf("Glove", System.StringComparison.OrdinalIgnoreCase) >= 0
+                                    ? new Color(0.038f, 0.030f, 0.022f, 1f)
+                                    : new Color(0.130f, 0.105f, 0.088f, 1f);
+                                mat.EnableKeyword("_EMISSION");
+                                mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                                mat.SetColor("_EmissionColor", em);
+                                _runtimeMats.Add(mat);
+                            }
+                            r.materials = mats;
+                        }
+
+                        string[] fingerNames = { "Index", "Middle", "Ring", "Pinky" };
                         foreach (Transform t in meshCopy.GetComponentsInChildren<Transform>(true))
                         {
-                            if (t.name.StartsWith("FingersPivot"))
+                            string tn = t.name;
+                            for (int i = 0; i < 4; i++)
                             {
-                                _fingersPivot = t;
-                                _fingersBaseRot = t.localRotation;
-                                break;
+                                string mcp = fingerNames[i] + "_MCP";
+                                string pip = fingerNames[i] + "_PIP";
+                                if (tn == mcp || tn.EndsWith("_" + mcp))
+                                {
+                                    _fingerBase[i] = t;
+                                    _fingerBaseRest[i] = t.localRotation;
+                                }
+                                else if (tn == pip || tn.EndsWith("_" + pip))
+                                {
+                                    _fingerTip[i] = t;
+                                    _fingerTipRest[i] = t.localRotation;
+                                }
+                            }
+                            if (tn == "Thumb_MCP" || tn.EndsWith("_Thumb_MCP"))
+                            {
+                                _thumbBase = t;
+                                _thumbBaseRest = t.localRotation;
+                            }
+                            else if (tn == "Thumb_PIP" || tn.EndsWith("_Thumb_PIP"))
+                            {
+                                _thumbTip = t;
+                                _thumbTipRest = t.localRotation;
                             }
                         }
-                        builtFromPrefab = true;
+                        _visual = meshCopy.transform;
+                        _visualRestPos = _visual.localPosition;
+                        _visualRestRot = _visual.localRotation;
+                        if (_fingerBase[1] != null || _fingerBase[2] != null)
+                        {
+                            Transform refKnuckle = _fingerBase[1] != null ? _fingerBase[1] : _fingerBase[2];
+                            Vector3 knuckleLocal = _visual.InverseTransformPoint(refKnuckle.position);
+                            // Центр хвата в локальных координатах _visual: по центру кисти (X=0), под ладонью и перед запястьем с зазором под радиус 2.1 см.
+                            _palmLocalOffset = new Vector3(0f, knuckleLocal.y + GripOffsetY, knuckleLocal.z + GripOffsetZ);
+                        }
                     }
-                }
-
-                if (!builtFromPrefab)
-                {
-                    CreatePart("Sleeve", Root, new Vector3(0f, -0.01f, -0.09f), new Vector3(0.075f, 0.060f, 0.10f), sleeveMat);
-                    CreatePart("Palm", Root, new Vector3(0f, 0f, -0.01f), new Vector3(0.085f, 0.036f, 0.095f), skinMat);
-                    float thumbSign = isRight ? -1f : 1f;
-                    var thumb = CreatePart("Thumb", Root, new Vector3(thumbSign * 0.050f, 0.005f, 0.012f), new Vector3(0.025f, 0.025f, 0.056f), skinMat);
-                    thumb.localRotation = Quaternion.Euler(0f, thumbSign * 26f, 0f);
-
-                    var pivotGo = new GameObject("FingersPivot");
-                    _fingersPivot = pivotGo.transform;
-                    _fingersPivot.SetParent(Root, false);
-                    _fingersPivot.localPosition = new Vector3(0f, 0.002f, 0.036f);
-                    _fingersBaseRot = Quaternion.identity;
-                    CreatePart("Fingers", _fingersPivot, new Vector3(0f, 0f, 0.036f), new Vector3(0.080f, 0.028f, 0.075f), skinMat);
                 }
 
                 _posAction = new InputAction(tag + "Pos", InputActionType.PassThrough, expectedControlType: "Vector3");
                 _posAction.AddBinding($"<XRController>{{{tag}}}/devicePosition");
-                _posAction.AddBinding($"<XRController>{{{tag}}}/pointerPosition");
-                _posAction.AddBinding($"<XRController>{{{tag}}}/aimPosition");
                 _posAction.AddBinding($"<OculusTouchController>{{{tag}}}/devicePosition");
                 _posAction.AddBinding($"<MetaQuestTouchPlusController>{{{tag}}}/devicePosition");
 
                 _rotAction = new InputAction(tag + "Rot", InputActionType.PassThrough, expectedControlType: "Quaternion");
                 _rotAction.AddBinding($"<XRController>{{{tag}}}/deviceRotation");
-                _rotAction.AddBinding($"<XRController>{{{tag}}}/pointerRotation");
-                _rotAction.AddBinding($"<XRController>{{{tag}}}/aimRotation");
                 _rotAction.AddBinding($"<OculusTouchController>{{{tag}}}/deviceRotation");
                 _rotAction.AddBinding($"<MetaQuestTouchPlusController>{{{tag}}}/deviceRotation");
 
@@ -224,22 +350,18 @@ namespace Ferry.XR
                 _gripAction = new InputAction(tag + "Grip", InputActionType.PassThrough, expectedControlType: "Axis");
                 _gripAction.AddBinding($"<XRController>{{{tag}}}/grip");
                 _gripAction.AddBinding($"<XRController>{{{tag}}}/gripPressed");
+                _gripAction.AddBinding($"<OculusTouchController>{{{tag}}}/grip");
+                _gripAction.AddBinding($"<OculusTouchController>{{{tag}}}/gripPressed");
+                _gripAction.AddBinding($"<MetaQuestTouchPlusController>{{{tag}}}/grip");
+                _gripAction.AddBinding($"<MetaQuestTouchPlusController>{{{tag}}}/gripPressed");
 
                 _triggerAction = new InputAction(tag + "Trigger", InputActionType.PassThrough, expectedControlType: "Axis");
                 _triggerAction.AddBinding($"<XRController>{{{tag}}}/trigger");
                 _triggerAction.AddBinding($"<XRController>{{{tag}}}/triggerPressed");
-            }
-
-            private static Transform CreatePart(string partName, Transform parent, Vector3 localPos, Vector3 localScale, Material mat)
-            {
-                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                go.name = partName;
-                Object.Destroy(go.GetComponent<Collider>());
-                go.transform.SetParent(parent, false);
-                go.transform.localPosition = localPos;
-                go.transform.localScale = localScale;
-                if (mat != null) go.GetComponent<Renderer>().sharedMaterial = mat;
-                return go.transform;
+                _triggerAction.AddBinding($"<OculusTouchController>{{{tag}}}/trigger");
+                _triggerAction.AddBinding($"<OculusTouchController>{{{tag}}}/triggerPressed");
+                _triggerAction.AddBinding($"<MetaQuestTouchPlusController>{{{tag}}}/trigger");
+                _triggerAction.AddBinding($"<MetaQuestTouchPlusController>{{{tag}}}/triggerPressed");
             }
 
             public void Enable()
@@ -266,6 +388,11 @@ namespace Ferry.XR
                 _rotAction?.Dispose();
                 _gripAction?.Dispose();
                 _triggerAction?.Dispose();
+                for (int i = 0; i < _runtimeMats.Count; i++)
+                {
+                    if (_runtimeMats[i] != null) Object.Destroy(_runtimeMats[i]);
+                }
+                _runtimeMats.Clear();
             }
 
             public void Hide()
@@ -273,9 +400,94 @@ namespace Ferry.XR
                 Tracked = false;
                 Grabbed = false;
                 GrabValue = 0f;
+                _attachPivot = null;
+                _lastAttachPivot = null;
+                _attachBlend = 0f;
+                ApplyAttachment();
                 if (Root != null && Root.gameObject.activeSelf)
                 {
                     Root.gameObject.SetActive(false);
+                }
+            }
+
+            public void SetAttachment(Transform pivot, Vector3 localGripPos, float side, float dt)
+            {
+                _attachPivot = pivot;
+                if (pivot != null)
+                {
+                    _lastAttachPivot = pivot;
+                    _attachLocalPos = localGripPos;
+                    _attachSide = side;
+                }
+                if (pivot == null && dt <= 0f)
+                {
+                    _attachBlend = 0f;
+                    _lastAttachPivot = null;
+                }
+                else
+                {
+                    float target = pivot != null ? 1f : 0f;
+                    float rate = pivot != null ? 18f : 14f;
+                    _attachBlend = Mathf.MoveTowards(_attachBlend, target, dt * rate);
+                    if (_attachBlend <= 0.001f)
+                    {
+                        _lastAttachPivot = null;
+                    }
+                }
+                ApplyAttachment();
+            }
+
+            // При хвате весла плавно примагничиваем визуальную кисть к рукояти (Vector3.Lerp / Quaternion.Slerp).
+            public void ApplyAttachment()
+            {
+                if (_visual == null || Root == null) return;
+                Transform activePivot = _attachPivot != null ? _attachPivot : _lastAttachPivot;
+                if (activePivot != null && _attachBlend > 0.001f)
+                {
+                    Vector3 freePos = Root.TransformPoint(_visualRestPos);
+                    Quaternion freeRot = Root.rotation * _visualRestRot;
+
+                    // Перпендикулярный рукояти базис + наклон запястья в сторону плеча игрока, чтобы стержень не резал кисть по диагонали.
+                    Vector3 gripCenter = activePivot.TransformPoint(_attachLocalPos);
+                    Vector3 shaftOutboard = activePivot.TransformDirection(new Vector3(_attachSide, 0f, 0f)).normalized;
+                    Vector3 barRight = _attachSide > 0f ? shaftOutboard : -shaftOutboard;
+                    Vector3 upRef = activePivot.parent != null ? activePivot.parent.up : Vector3.up;
+                    Vector3 boatFwd = activePivot.parent != null ? activePivot.parent.forward : Vector3.forward;
+
+                    Vector3 handUpBase = Vector3.ProjectOnPlane(upRef, barRight);
+                    if (handUpBase.sqrMagnitude < 1e-4f) handUpBase = Vector3.up;
+                    else handUpBase.Normalize();
+                    Vector3 handFwdBase = Vector3.Cross(barRight, handUpBase).normalized;
+                    if (Vector3.Dot(handFwdBase, boatFwd) < 0f)
+                    {
+                        handFwdBase = -handFwdBase;
+                        handUpBase = Vector3.Cross(handFwdBase, barRight).normalized;
+                    }
+
+                    Transform torsoFrame = _rigOrigin != null ? _rigOrigin : activePivot.parent;
+                    Vector3 shoulderWorld = torsoFrame != null
+                        ? torsoFrame.TransformPoint(new Vector3(_isRight ? 0.22f : -0.22f, 0.70f, -0.08f))
+                        : gripCenter - boatFwd * 0.45f;
+
+                    Vector3 backFromBar = Vector3.ProjectOnPlane(shoulderWorld - gripCenter, barRight);
+                    float pitchDeg = 12f;
+                    if (backFromBar.sqrMagnitude > 1e-4f)
+                    {
+                        pitchDeg = Mathf.Clamp(Vector3.SignedAngle(-handFwdBase, backFromBar.normalized, barRight), -25f, 35f);
+                    }
+
+                    Quaternion gripBasis = Quaternion.LookRotation(handFwdBase, handUpBase);
+                    Quaternion targetRot = Quaternion.AngleAxis(pitchDeg, barRight) * gripBasis;
+
+                    Vector3 targetPos = gripCenter - targetRot * _palmLocalOffset;
+
+                    float t = Mathf.SmoothStep(0f, 1f, _attachBlend);
+                    _visual.SetPositionAndRotation(Vector3.Lerp(freePos, targetPos, t), Quaternion.Slerp(freeRot, targetRot, t));
+                }
+                else
+                {
+                    _visual.localPosition = _visualRestPos;
+                    _visual.localRotation = _visualRestRot;
                 }
             }
 
@@ -319,12 +531,40 @@ namespace Ferry.XR
                 Tracked = xrTracked;
                 LocalPos = Root.localPosition;
 
+                // Ограничиваем силу хвата [0..1] через Clamp01 и сгибаем кости пальцев пропорционально нажатию Grip/Trigger.
                 GrabValue = Mathf.Clamp01(Mathf.Max(grip, trig));
                 Grabbed = GrabValue >= 0.30f;
 
-                if (_fingersPivot != null)
+                float gFree = Mathf.SmoothStep(0f, 1f, GrabValue);
+                float g = Mathf.Lerp(gFree, 1.0f, _attachBlend);
+                ApplyFingerCurl(g);
+                ApplyAttachment();
+            }
+
+            private void ApplyFingerCurl(float g)
+            {
+                // Углы сгибания пальцев при хвате рукоятки весла.
+                float mcpDeg = Mathf.Lerp(54f, GripMcpDeg, _attachBlend);
+                float pipDeg = Mathf.Lerp(64f, GripPipDeg, _attachBlend);
+                for (int i = 0; i < 4; i++)
                 {
-                    _fingersPivot.localRotation = _fingersBaseRot * Quaternion.Euler(GrabValue * 58f, 0f, 0f);
+                    if (_fingerBase[i] != null)
+                    {
+                        _fingerBase[i].localRotation = _fingerBaseRest[i] * Quaternion.Euler(-g * mcpDeg, 0f, 0f);
+                    }
+                    if (_fingerTip[i] != null)
+                    {
+                        _fingerTip[i].localRotation = _fingerTipRest[i] * Quaternion.Euler(-g * pipDeg, 0f, 0f);
+                    }
+                }
+                float side = _isRight ? 1f : -1f;
+                if (_thumbBase != null)
+                {
+                    _thumbBase.localRotation = _thumbBaseRest * Quaternion.Euler(-g * Mathf.Lerp(28f, 18f, _attachBlend), side * g * Mathf.Lerp(18f, 10f, _attachBlend), 0f);
+                }
+                if (_thumbTip != null)
+                {
+                    _thumbTip.localRotation = _thumbTipRest * Quaternion.Euler(-g * Mathf.Lerp(42f, 32f, _attachBlend), 0f, 0f);
                 }
             }
 
